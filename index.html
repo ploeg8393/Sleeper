@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Fantasy Insights" />
-  <title>Fantasy Insights V4.4 — Multi-Season Analytics</title>
+  <title>Fantasy Insights V4.5 — Multi-Season Analytics</title>
   <style>
     :root {
       color-scheme: dark;
@@ -1003,11 +1003,27 @@
 
     /* Interactive Draft Board Grid */
     .draftboard-scroll {
-      overflow-x: auto;
+      overflow: auto;
+      max-height: 64vh;
+      max-height: 64dvh;
+      overscroll-behavior: contain;
+      touch-action: pan-x pan-y;
       border: 1px solid var(--border);
       border-radius: 9px;
       background: var(--bg-canvas);
       -webkit-overflow-scrolling: touch;
+    }
+
+    .sticky-h2h-bar {
+      position: sticky;
+      top: calc(var(--banner-height) + var(--header-height));
+      z-index: 30;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius);
+      padding: 10px 12px;
+      margin-bottom: 12px;
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.32);
     }
 
     .draftboard-table {
@@ -1954,7 +1970,7 @@
 
   <div class="app-top-banner" id="topAppBanner">
     <span>Fantasy Insights</span>
-    <span class="version-pill" id="appVersionBadge">V4.4</span>
+    <span class="version-pill" id="appVersionBadge">V4.5</span>
   </div>
 
   <div id="loadingSplashScreen" class="loading-splash hidden" role="status" aria-live="polite">
@@ -2391,12 +2407,10 @@
             <table data-sort-table="luck">
               <thead>
                 <tr>
+                  <th class="num" data-col="luck" onclick="sortTable('luck', 'luck')">Luck</th>
                   <th data-col="name" onclick="sortTable('luck', 'name')">Manager</th>
                   <th class="num" data-col="wins" onclick="sortTable('luck', 'wins')">Actual</th>
                   <th class="num" data-col="apWins" onclick="sortTable('luck', 'apWins')">All-Play</th>
-                  <th class="num" data-col="apPct" onclick="sortTable('luck', 'apPct')">AP%</th>
-                  <th class="num" data-col="luck" onclick="sortTable('luck', 'luck')">Luck</th>
-                  <th data-col="luckBar" onclick="sortTable('luck', 'luckBar')">Index</th>
                 </tr>
               </thead>
               <tbody id="luckBody"></tbody>
@@ -2411,7 +2425,7 @@
           <p style="font-size:12px; color:var(--text-secondary); margin-bottom:10px;" id="cutoffLuckCardDesc">
             Tracks <strong>5th</strong> (lowest rank eligible for a 2nd W), <strong>6th</strong> (highest rank stuck with an extra L), <strong>2nd in Pts &amp; Lost</strong>, and <strong>6th + H2H Loss</strong>.
           </p>
-          <div id="cutoffLuckHighlightStrip" style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:10px;"></div>
+
           <div class="table-wrap">
             <table data-sort-table="cutoffLuck">
               <thead>
@@ -2465,17 +2479,20 @@
 
       <!-- TAB 8: HEAD-TO-HEAD -->
       <section id="tab-h2h" class="tab-panel hidden">
-        <div class="card">
-          <div class="card-header">
-            <div class="card-title">Rivalry Matrix</div>
-          </div>
-          <div class="controls-row">
-            <select id="h2hManagerSelect" class="grow" onchange="renderH2H()"></select>
-            <select id="h2hScopeSelect" onchange="renderH2H()">
+        <div class="sticky-h2h-bar">
+          <div style="display:flex; gap:8px; align-items:center; flex-wrap:nowrap;">
+            <select id="h2hManagerSelect" class="grow" onchange="onPrimaryH2HManagerChange()" aria-label="Select Primary Team for Head-to-Head"></select>
+            <select id="h2hScopeSelect" onchange="onPrimaryH2HScopeChange()" aria-label="Select Game Scope for Head-to-Head">
               <option value="all">All Games</option>
               <option value="regular">Regular Season</option>
               <option value="playoffs">Playoffs Only</option>
             </select>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title" id="h2hMatrixTitle">Rivalry Matrix</div>
           </div>
           <div id="h2hGrid" class="h2h-grid"></div>
         </div>
@@ -3217,7 +3234,7 @@
     /* ==========================================================================
        1. HARDCODED LEAGUE ID, CACHE KEYS & AUTOMATIC THEME SYNC
        ========================================================================== */
-    const APP_VERSION = "V4.4";
+    const APP_VERSION = "V4.5";
     const CUSTOM_RULES_LEAGUE_ID = "1389754082821947392";
     const SLEEPER_BASE = "https://api.sleeper.app/v1";
     const ESPN_BASE = "https://lm-api-reads.fantasy.espn.com/apis/v3/games/ffl";
@@ -5304,7 +5321,14 @@
                 st.perfectWeeks += 1;
               }
               if (weekBenchDiff > st.worstBench.diff) {
-                st.worstBench = { diff: weekBenchDiff, season: s.season, week: weekStr };
+                const pair = byMatchup[e.matchup_id] || [];
+                const oppEntry = pair.find(p => p.owner_id !== e.owner_id);
+                st.worstBench = {
+                  diff: weekBenchDiff,
+                  season: s.season,
+                  week: weekStr,
+                  oppUid: oppEntry ? oppEntry.owner_id : ""
+                };
               }
             }
           }
@@ -7520,8 +7544,13 @@
           : r.efficiencyPct < 80
             ? "badge-loss"
             : "badge-neutral";
-        const worstLabel = r.worstBench.diff > 0
+        const worstText = r.worstBench.diff > 0
           ? `-${r.worstBench.diff.toFixed(1)} (${r.worstBench.season} W${r.worstBench.week})`
+          : "-";
+        const worstCellHtml = r.worstBench.diff > 0
+          ? `<button type="button" onclick="openMatchupDetailModal('${r.worstBench.season}', ${Number(r.worstBench.week)}, '${r.user_id}', '${r.worstBench.oppUid || ""}')"
+              style="background:none; border:none; padding:0; color:var(--accent); font:inherit; font-size:12px; font-weight:600; text-decoration:underline; cursor:pointer;"
+              title="Open ${r.worstBench.season} Week ${r.worstBench.week} matchup box score">${worstText}</button>`
           : "-";
         return `
           <tr>
@@ -7536,7 +7565,7 @@
             <td class="num">${r.maxPpg.toFixed(1)}</td>
             <td class="num"><strong style="color:var(--loss);">${r.avgBenchLeft.toFixed(1)}</strong></td>
             <td class="num">${r.perfectWeeks}</td>
-            <td style="font-size:12px; color:var(--text-secondary);">${worstLabel}</td>
+            <td style="font-size:12px; color:var(--text-secondary);">${worstCellHtml}</td>
           </tr>
         `;
       }).join("");
@@ -8060,8 +8089,8 @@
 
       document.getElementById("pickTradeManagerBody").innerHTML = sortedPickMgrRows.length > 0
         ? sortedPickMgrRows.map(r => {
-            const avgGivenTxt = r.avgRoundGiven !== null ? `Rd ${r.avgRoundGiven.toFixed(1)}` : "-";
-            const avgAcqTxt = r.avgRoundAcq !== null ? `Rd ${r.avgRoundAcq.toFixed(1)}` : "-";
+            const avgGivenTxt = r.avgRoundGiven !== null ? `${r.sentCount} Tot (Rd ${r.avgRoundGiven.toFixed(1)} avg)` : "-";
+            const avgAcqTxt = r.avgRoundAcq !== null ? `${r.acqCount} Tot (Rd ${r.avgRoundAcq.toFixed(1)} avg)` : "-";
             return `
               <tr>
                 <td>
@@ -9983,18 +10012,13 @@
         apWins: r => r.apWins + r.apPct * 0.001,
         luckBar: r => r.luck
       });
-      const maxAbsLuck = Math.max(1, ...rows.map(r => Math.abs(r.luck)));
-
       document.getElementById("luckBody").innerHTML = rows.map(r => {
         const luckSign = r.luck > 0 ? "+" : "";
         const badgeCls = r.luck >= 0.5 ? "badge-win" : r.luck <= -0.5 ? "badge-loss" : "badge-neutral";
-        const pctWidth = Math.min(50, (Math.abs(r.luck) / maxAbsLuck) * 50);
-        const barStyle = r.luck >= 0
-          ? `left:50%; width:${pctWidth}%; background:var(--win);`
-          : `right:50%; width:${pctWidth}%; background:var(--loss);`;
 
         return `
           <tr>
+            <td class="num"><span class="badge ${badgeCls}">${luckSign}${r.luck.toFixed(1)}</span></td>
             <td>
               <div class="manager-cell">
                 ${renderAvatar(r)}
@@ -10003,13 +10027,6 @@
             </td>
             <td class="num"><strong>${r.wins}-${r.losses}${r.ties ? `-${r.ties}` : ""}</strong> <span style="color:var(--text-secondary); font-size:11.5px;">(${(r.winPct * 100).toFixed(1)}%)</span></td>
             <td class="num"><strong>${r.apWins}-${r.apLosses}${r.apTies ? `-${r.apTies}` : ""}</strong> <span style="color:var(--text-secondary); font-size:11.5px;">(${(r.apPct * 100).toFixed(1)}%)</span></td>
-            <td class="num">${(r.apPct * 100).toFixed(1)}%</td>
-            <td class="num"><span class="badge ${badgeCls}">${luckSign}${r.luck.toFixed(1)}</span></td>
-            <td>
-              <div class="luck-bar-track">
-                <div class="luck-bar-fill" style="${barStyle}"></div>
-              </div>
-            </td>
           </tr>
         `;
       }).join("");
@@ -10047,29 +10064,7 @@
         : computeStandardH2HMedianLuck(filter);
       const cutoffRows = rawCutoffRows.filter(r => isIncludedTeam(r.user_id));
 
-      if (cutoffRows.length > 0) {
-        const most5th = [...cutoffRows].sort((a, b) => b.fifthCount - a.fifthCount)[0];
-        const most6th = [...cutoffRows].sort((a, b) => b.sixthCount - a.sixthCount)[0];
-        const mostExtraUnlucky = [...cutoffRows].sort((a, b) => b.sixthAndLossCount - a.sixthAndLossCount)[0];
-        const most2ndLost = [...cutoffRows].sort((a, b) => b.secondAndLossCount - a.secondAndLossCount)[0];
 
-        if (usesMedianGame) {
-          document.getElementById("cutoffLuckHighlightStrip").innerHTML = `
-            ${most5th.fifthCount > 0 ? `<span class="badge badge-win">Most 5th (Clutch 2nd W): ${most5th.name} (${most5th.fifthCount}x)</span>` : ""}
-            ${most6th.sixthCount > 0 ? `<span class="badge badge-neutral">Most 6th (Extra L): ${most6th.name} (${most6th.sixthCount}x)</span>` : ""}
-            ${mostExtraUnlucky.sixthAndLossCount > 0 ? `<span class="badge badge-loss">Most 6th + Loss: ${mostExtraUnlucky.name} (${mostExtraUnlucky.sixthAndLossCount}x)</span>` : ""}
-            ${most2ndLost.secondAndLossCount > 0 ? `<span class="badge badge-loss">2nd in Pts &amp; Lost: ${most2ndLost.name} (${most2ndLost.secondAndLossCount}x)</span>` : ""}
-          `;
-        } else {
-          document.getElementById("cutoffLuckHighlightStrip").innerHTML = `
-            ${most5th.fifthCount > 0 ? `<span class="badge badge-win">Most Above Median: ${most5th.name} (${most5th.fifthCount}x)</span>` : ""}
-            ${mostExtraUnlucky.sixthAndLossCount > 0 ? `<span class="badge badge-loss">Most Above Med &amp; Lost: ${mostExtraUnlucky.name} (${mostExtraUnlucky.sixthAndLossCount}x)</span>` : ""}
-            ${most2ndLost.secondAndLossCount > 0 ? `<span class="badge badge-loss">2nd in Pts &amp; Lost: ${most2ndLost.name} (${most2ndLost.secondAndLossCount}x)</span>` : ""}
-          `;
-        }
-      } else {
-        document.getElementById("cutoffLuckHighlightStrip").innerHTML = "";
-      }
 
       const sortedCutoffRows = sortRowsGeneric(cutoffRows, "cutoffLuck");
 
@@ -10753,11 +10748,13 @@
 
       const entries = s.matchups_by_week[String(weekNum)] || [];
       const entryA = entries.find(e => e.owner_id === uidA);
-      const entryB = entries.find(e => e.owner_id === uidB);
+      const entryB = uidB
+        ? entries.find(e => e.owner_id === uidB)
+        : entries.find(e => entryA && e.matchup_id === entryA.matchup_id && e.owner_id !== uidA);
       if (!entryA || !entryB) return;
 
-      const metaA = getManagerMeta(uidA);
-      const metaB = getManagerMeta(uidB);
+      const metaA = getManagerMeta(entryA.owner_id);
+      const metaB = getManagerMeta(entryB.owner_id);
       const playoffStart = s.playoff_week_start || 15;
       const isPlayoff = Number(weekNum) >= playoffStart;
       const slotDefs = buildSeasonSlotDefs(s.roster_positions);
@@ -10966,10 +10963,37 @@
       document.getElementById("matchupDetailModalBackdrop").classList.remove("hidden");
     }
 
+    function onPrimaryH2HManagerChange() {
+      const uid = document.getElementById("h2hManagerSelect")?.value;
+      const selA = document.getElementById("versusTeamASelect");
+      const selB = document.getElementById("versusTeamBSelect");
+      if (uid && selA) {
+        selA.value = uid;
+        if (selB && selB.value === uid && selB.options.length > 1) {
+          const altOpt = Array.from(selB.options).find(o => o.value !== uid);
+          if (altOpt) selB.value = altOpt.value;
+        }
+      }
+      renderH2H();
+      renderTwoTeamMatchup();
+    }
+
+    function onPrimaryH2HScopeChange() {
+      const scope = document.getElementById("h2hScopeSelect")?.value || "all";
+      const vScope = document.getElementById("versusScopeSelect");
+      if (vScope) vScope.value = scope;
+      renderH2H();
+      renderTwoTeamMatchup();
+    }
+
     function renderH2H() {
       const targetUid = document.getElementById("h2hManagerSelect").value;
       const scope = document.getElementById("h2hScopeSelect").value;
       if (!targetUid) return;
+      const titleEl = document.getElementById("h2hMatrixTitle");
+      if (titleEl) {
+        titleEl.textContent = `${getManagerMeta(targetUid).name} — Rivalry Matrix`;
+      }
 
       const rivals = {};
       for (const s of appData.seasons) {
@@ -11046,6 +11070,8 @@
     }
 
     function openTwoTeamMatchupFromRivalry(uidA, uidB, scope = "all") {
+      const topSel = document.getElementById("h2hManagerSelect");
+      if (topSel) topSel.value = uidA;
       const selA = document.getElementById("versusTeamASelect");
       const selB = document.getElementById("versusTeamBSelect");
       const selScope = document.getElementById("versusScopeSelect");
