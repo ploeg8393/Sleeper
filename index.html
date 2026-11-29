@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Fantasy Insights" />
-  <title>Fantasy Insights V4.3 — Multi-Season Analytics</title>
+  <title>Fantasy Insights V4.4 — Multi-Season Analytics</title>
   <style>
     :root {
       color-scheme: dark;
@@ -1954,7 +1954,7 @@
 
   <div class="app-top-banner" id="topAppBanner">
     <span>Fantasy Insights</span>
-    <span class="version-pill" id="appVersionBadge">V4.3</span>
+    <span class="version-pill" id="appVersionBadge">V4.4</span>
   </div>
 
   <div id="loadingSplashScreen" class="loading-splash hidden" role="status" aria-live="polite">
@@ -3217,7 +3217,7 @@
     /* ==========================================================================
        1. HARDCODED LEAGUE ID, CACHE KEYS & AUTOMATIC THEME SYNC
        ========================================================================== */
-    const APP_VERSION = "V4.3";
+    const APP_VERSION = "V4.4";
     const CUSTOM_RULES_LEAGUE_ID = "1389754082821947392";
     const SLEEPER_BASE = "https://api.sleeper.app/v1";
     const ESPN_BASE = "https://lm-api-reads.fantasy.espn.com/apis/v3/games/ffl";
@@ -3526,7 +3526,7 @@
       closeSettingsModal();
       applyLeagueModeUI();
     }
-    const ARCHIVE_CACHE_KEY = "sleeper_vault_seasons_cache_v10";
+    const ARCHIVE_CACHE_KEY = "sleeper_vault_seasons_cache_v11";
     const PLAYERS_CACHE_KEY = "sleeper_vault_players_compact_v5";
     const PLAYERS_TS_KEY = "sleeper_vault_players_ts_v5";
     const MNF_SCHEDULE_CACHE_KEY = "sleeper_vault_mnf_schedule_v1";
@@ -8317,14 +8317,21 @@
       const allWeeks = weekNums.length > 0 ? weekNums : Array.from({ length: 17 }, (_, i) => i + 1);
       const tradeWeek = Number(tx.week || 1);
 
-      // Build lookup of every player's weekly score across the league
+      // Build lookup of every player's weekly points (including bench/non-started points)
       const weeklyPlayerPts = {};
+      const weeklyPlayerInLeague = {};
       for (const wk of allWeeks) {
         weeklyPlayerPts[wk] = {};
+        weeklyPlayerInLeague[wk] = new Set();
         for (const entry of (seasonObj.matchups_by_week[String(wk)] || [])) {
+          for (const pid of (entry.players || [])) {
+            weeklyPlayerInLeague[wk].add(pid);
+          }
           for (const [pid, pts] of Object.entries(entry.players_points || {})) {
-            if (weeklyPlayerPts[wk][pid] === undefined || Number(pts || 0) !== 0) {
-              weeklyPlayerPts[wk][pid] = Number(pts || 0);
+            weeklyPlayerInLeague[wk].add(pid);
+            const numPts = Number(pts || 0);
+            if (weeklyPlayerPts[wk][pid] === undefined || numPts !== 0) {
+              weeklyPlayerPts[wk][pid] = numPts;
             }
           }
         }
@@ -8333,20 +8340,22 @@
       const evalPackageWeek = (pids, wk) => {
         if (!pids || pids.length === 0) return { val: null, details: [] };
         let sum = 0;
-        let activeCount = 0;
+        let playerCount = 0;
         const details = [];
         for (const pid of pids) {
           const raw = weeklyPlayerPts[wk]?.[pid];
-          if (raw !== undefined && raw !== 0) {
-            sum += raw;
-            activeCount++;
-            details.push(`${getPlayerNameOnly(pid)}: ${raw.toFixed(1)}`);
+          const present = raw !== undefined || weeklyPlayerInLeague[wk]?.has(pid);
+          if (present) {
+            const ptsVal = Number(raw || 0);
+            sum += ptsVal;
+            playerCount++;
+            details.push(`${getPlayerNameOnly(pid)}: ${ptsVal.toFixed(1)} pts`);
           } else {
-            details.push(`${getPlayerNameOnly(pid)}: BYE/0`);
+            details.push(`${getPlayerNameOnly(pid)}: 0.0 pts`);
           }
         }
-        if (activeCount === 0) return { val: null, details };
-        const val = metricMode === "TOTAL" ? sum : (sum / activeCount);
+        if (playerCount === 0) return { val: null, details };
+        const val = metricMode === "TOTAL" ? sum : (sum / playerCount);
         return { val, details };
       };
 
@@ -8544,11 +8553,11 @@
             <div class="trade-viz-legend">
               <span>
                 <span class="team-color-dot" style="background:${ownColor.hex}; margin-right:4px;"></span>
-                <strong>Before Wk ${tradeWeek} (Traded Away):</strong> ${sentLabels.join(", ") || "Draft Picks"}
+                <strong>Before Wk ${tradeWeek} (Player Pts):</strong> ${sentLabels.join(", ") || "Draft Picks"}
               </span>
               <span>
                 <span class="team-color-dot" style="background:${otherColor.hex}; margin-right:4px;"></span>
-                <strong>Wk ${tradeWeek}+ (Switched In):</strong> ${gotLabels.join(", ") || "Draft Picks"}
+                <strong>Wk ${tradeWeek}+ (Player Pts):</strong> ${gotLabels.join(", ") || "Draft Picks"}
               </span>
             </div>
           </div>
@@ -9085,18 +9094,28 @@
         (seasonObj.matchups_by_week[String(w)] || []).some(e => e.points > 0 && Object.keys(e.players_points || {}).length > 0)
       );
 
-      // Estimate team game count per season so historical seasons without per-player boxscores don't divide by 1 snapshot week
+      // Estimate team game count per season from actual team points divided by typical weekly team score (~110 pts/wk)
+      // when per-week matchup entries are combined into season/multi-week totals
       const teamGamesByRid = {};
       const teamGamesByUid = {};
+      let maxEstGames = 0;
       for (const wk of playedWeeks) {
         for (const e of (seasonObj.matchups_by_week[String(wk)] || [])) {
-          if (Number(e.points || 0) > 0) {
-            if (e.roster_id !== undefined) teamGamesByRid[Number(e.roster_id)] = (teamGamesByRid[Number(e.roster_id)] || 0) + 1;
-            if (e.owner_id) teamGamesByUid[e.owner_id] = (teamGamesByUid[e.owner_id] || 0) + 1;
+          const pts = Number(e.points || 0);
+          if (pts > 0) {
+            const estWksForEntry = Math.max(1, Math.round(pts / 110));
+            if (e.roster_id !== undefined) {
+              teamGamesByRid[Number(e.roster_id)] = (teamGamesByRid[Number(e.roster_id)] || 0) + estWksForEntry;
+              maxEstGames = Math.max(maxEstGames, teamGamesByRid[Number(e.roster_id)]);
+            }
+            if (e.owner_id) {
+              teamGamesByUid[e.owner_id] = (teamGamesByUid[e.owner_id] || 0) + estWksForEntry;
+              maxEstGames = Math.max(maxEstGames, teamGamesByUid[e.owner_id]);
+            }
           }
         }
       }
-      const fallbackSeasonGames = Math.max(1, ...Object.values(teamGamesByRid), ...Object.values(teamGamesByUid), playedWeeks.length);
+      const fallbackSeasonGames = Math.max(13, maxEstGames || playedWeeks.length || 16);
 
       const playerPtsSum = {};
       const playerActiveWks = {};
@@ -9177,8 +9196,19 @@
         const totPts = Number(playerPtsSum[pid] || 0);
         const rawWks = Number(playerActiveWks[pid] || 0);
         const hasRealWeeklyLog = hasSeasonBoxscores && rawWks > 1;
-        const wks = hasRealWeeklyLog ? rawWks : (totPts > 0 ? fallbackSeasonGames : 0);
-        const ppg = wks > 0 ? totPts / wks : 0;
+        let wks = 0;
+        let ppg = 0;
+        if (hasRealWeeklyLog) {
+          wks = rawWks;
+          ppg = totPts / rawWks;
+        } else if (totPts > 0) {
+          // If totPts looks like a single-week score (< 45 pts on a low-scoring/missing-season archive) vs full-season points
+          const estDivisor = (rawWks === 1 && totPts < 42 && !hasSeasonBoxscores)
+            ? 1
+            : (totPts > 60 ? fallbackSeasonGames : Math.max(1, Math.min(fallbackSeasonGames, Math.round(totPts / 12) || 1)));
+          wks = estDivisor;
+          ppg = totPts / estDivisor;
+        }
 
         if (!posPpgList[pos]) posPpgList[pos] = [];
         if (ppg > 0) posPpgList[pos].push(ppg);
