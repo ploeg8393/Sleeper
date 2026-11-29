@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Fantasy Insights" />
-  <title>Fantasy Insights V4.6 — Multi-Season Analytics</title>
+  <title>Fantasy Insights V4.7 — Multi-Season Analytics</title>
   <style>
     :root {
       color-scheme: dark;
@@ -1003,44 +1003,64 @@
 
     /* Interactive Draft Board Grid */
     #draftBoardModalBackdrop {
-      overflow-y: auto;
-      -webkit-overflow-scrolling: touch;
+      overflow: hidden;
+      padding: calc(env(safe-area-inset-top, 0px) + 8px) 0 0 0;
     }
 
     #draftBoardModalBackdrop .modal-window {
-      height: min(86dvh, 760px);
-      max-height: none;
+      height: 92vh;
+      height: 92dvh;
+      max-height: 92dvh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
     }
 
     #draftBoardModalBackdrop .modal-body {
       display: flex;
       flex-direction: column;
-      overflow-y: auto;
-      touch-action: pan-y;
-      -webkit-overflow-scrolling: touch;
+      flex: 1 1 0;
+      min-height: 0;
+      overflow: hidden;
+      padding: 10px 12px 12px 12px;
+    }
+
+    #draftBoardModalBackdrop .modal-body > .controls-row,
+    #draftBoardModalBackdrop .modal-body > #draftBoardPosButtons,
+    #draftBoardModalBackdrop .modal-body > #draftBoardLegendStrip {
+      flex-shrink: 0;
     }
 
     #draftBoardGridArea {
-      flex: 1 1 auto;
-      min-height: 220px;
+      flex: 1 1 0;
+      min-height: 0;
       display: flex;
       flex-direction: column;
+      overflow: hidden;
     }
 
     .draftboard-scroll {
-      flex: 1 1 auto;
-      min-height: 220px;
-      max-height: 54dvh;
-      overflow-x: scroll;
-      overflow-y: scroll;
+      flex: 1 1 0;
+      min-height: 0;
+      width: 100%;
+      height: 100%;
+      overflow: auto;
       overscroll-behavior: contain;
       touch-action: pan-x pan-y;
       border: 1px solid var(--border);
       border-radius: 9px;
       background: var(--bg-canvas);
       -webkit-overflow-scrolling: touch;
-      position: relative;
-      z-index: 1;
+    }
+
+    .draft-traded-owner {
+      font-size: 9px;
+      font-weight: 700;
+      color: #fcd34d;
+      margin-top: 2px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
 
     .sticky-h2h-bar {
@@ -1990,7 +2010,7 @@
 
   <div class="app-top-banner" id="topAppBanner">
     <span>Fantasy Insights</span>
-    <span class="version-pill" id="appVersionBadge">V4.6</span>
+    <span class="version-pill" id="appVersionBadge">V4.7</span>
   </div>
 
   <div id="loadingSplashScreen" class="loading-splash hidden" role="status" aria-live="polite">
@@ -3254,7 +3274,7 @@
     /* ==========================================================================
        1. HARDCODED LEAGUE ID, CACHE KEYS & AUTOMATIC THEME SYNC
        ========================================================================== */
-    const APP_VERSION = "V4.6";
+    const APP_VERSION = "V4.7";
     const CUSTOM_RULES_LEAGUE_ID = "1389754082821947392";
     const SLEEPER_BASE = "https://api.sleeper.app/v1";
     const ESPN_BASE = "https://lm-api-reads.fantasy.espn.com/apis/v3/games/ffl";
@@ -3563,7 +3583,7 @@
       closeSettingsModal();
       applyLeagueModeUI();
     }
-    const ARCHIVE_CACHE_KEY = "sleeper_vault_seasons_cache_v11";
+    const ARCHIVE_CACHE_KEY = "sleeper_vault_seasons_cache_v12";
     const PLAYERS_CACHE_KEY = "sleeper_vault_players_compact_v5";
     const PLAYERS_TS_KEY = "sleeper_vault_players_ts_v5";
     const MNF_SCHEDULE_CACHE_KEY = "sleeper_vault_mnf_schedule_v1";
@@ -3984,23 +4004,57 @@
       );
 
       let draftPicks = [];
+      let draftSlotToRoster = {};
+      let draftType = "snake";
+      const draftsList = [];
+
       if (Array.isArray(drafts) && drafts.length > 0) {
-        const primaryDraft = drafts.find(d => d.status === "complete") || drafts[0];
-        if (primaryDraft?.draft_id) {
-          const rawPicks = await fetchJson(`/draft/${primaryDraft.draft_id}/picks`);
-          if (Array.isArray(rawPicks)) {
-            draftPicks = rawPicks.map(pk => ({
-              pick_no: pk.pick_no,
-              round: pk.round,
-              roster_id: pk.roster_id,
-              owner_id: pk.picked_by || rosterOwnerMap[pk.roster_id],
-              player_id: pk.player_id,
-              pos: pk.metadata?.position || getPlayerPos(pk.player_id),
-              player_name: pk.metadata
-                ? `${pk.metadata.first_name || ""} ${pk.metadata.last_name || ""}`.trim()
-                : getPlayerLabel(pk.player_id)
-            }));
+        const completedDrafts = drafts.filter(d => d.status === "complete");
+        const targetDrafts = completedDrafts.length > 0 ? completedDrafts : [drafts[0]];
+
+        const fetchedDrafts = await Promise.all(targetDrafts.map(async (d) => {
+          if (!d?.draft_id) return null;
+          try {
+            const rawPicks = await fetchJson(`/draft/${d.draft_id}/picks`);
+            const mappedPicks = Array.isArray(rawPicks)
+              ? rawPicks.map(pk => ({
+                  pick_no: Number(pk.pick_no || 0),
+                  round: Number(pk.round || 1),
+                  draft_slot: Number(pk.draft_slot || 0),
+                  roster_id: Number(pk.roster_id),
+                  owner_id: pk.picked_by || rosterOwnerMap[pk.roster_id],
+                  player_id: pk.player_id,
+                  pos: pk.metadata?.position || getPlayerPos(pk.player_id),
+                  player_name: pk.metadata
+                    ? `${pk.metadata.first_name || ""} ${pk.metadata.last_name || ""}`.trim()
+                    : getPlayerLabel(pk.player_id)
+                }))
+              : [];
+            return {
+              draft_id: d.draft_id,
+              type: d.type || "snake",
+              rounds: Number(d.settings?.rounds || (mappedPicks.length ? Math.max(...mappedPicks.map(p => p.round)) : 0)),
+              teams: Number(d.settings?.teams || Object.keys(d.slot_to_roster_id || {}).length || Object.keys(rosterOwnerMap).length),
+              slot_to_roster_id: d.slot_to_roster_id || {},
+              picks: mappedPicks
+            };
+          } catch (e) {
+            return null;
           }
+        }));
+
+        const validDrafts = fetchedDrafts.filter(d => d && d.picks.length > 0);
+        // Sort largest draft (most picks / most rounds) first so main draft is primary, while keeping rookie/supplemental drafts accessible
+        validDrafts.sort((a, b) => b.picks.length - a.picks.length || b.rounds - a.rounds);
+
+        for (const vd of validDrafts) {
+          draftsList.push(vd);
+        }
+
+        if (validDrafts.length > 0) {
+          draftPicks = validDrafts[0].picks;
+          draftSlotToRoster = validDrafts[0].slot_to_roster_id || {};
+          draftType = validDrafts[0].type || "snake";
         }
       }
 
@@ -4107,6 +4161,9 @@
           reserve: r.reserve || []
         })),
         draft_picks: draftPicks,
+        draft_slot_to_roster_id: draftSlotToRoster,
+        draft_type: draftType,
+        drafts_list: draftsList,
         users: users.map(u => ({
           user_id: u.user_id,
           display_name: u.display_name,
@@ -4859,9 +4916,14 @@
         const rawPid = String(pk.playerId || "");
         const pid = rawPid ? `espn_${rawPid}` : null;
         const metaEntry = pid ? appData.players[pid] : null;
+        const numTeams = Math.max(1, (data.teams || []).length);
+        const rd = Number(pk.roundId || 1);
+        const rdPick = Number(pk.roundPickNumber || (((Number(pk.overallPickNumber || 1) - 1) % numTeams) + 1));
+        const inferredSlot = (rd % 2 === 0) ? (numTeams - rdPick + 1) : rdPick;
         return {
           pick_no: Number(pk.overallPickNumber || 0),
-          round: Number(pk.roundId || 1),
+          round: rd,
+          draft_slot: inferredSlot,
           roster_id: Number(pk.teamId),
           owner_id: rosterOwnerMap[pk.teamId],
           player_id: pid,
@@ -5008,6 +5070,7 @@
           typeof cItem.has_median_game === "boolean" &&
           Array.isArray(cItem.winners_bracket) &&
           Array.isArray(cItem.draft_picks) &&
+          Array.isArray(cItem.drafts_list) &&
           Array.isArray(cItem.rosters_final) &&
           Array.isArray(cItem.wire_transactions) &&
           Array.isArray(cItem.commissioner_transactions)
@@ -9081,20 +9144,54 @@
       OTHER: [123, 136, 150]
     };
 
+    function getSeasonDraftEntries(seasonObj) {
+      if (Array.isArray(seasonObj.drafts_list) && seasonObj.drafts_list.length > 0) {
+        return seasonObj.drafts_list;
+      }
+      if (Array.isArray(seasonObj.draft_picks) && seasonObj.draft_picks.length > 0) {
+        const maxRd = seasonObj.draft_picks.reduce((mx, p) => Math.max(mx, Number(p.round || 1)), 1);
+        return [{
+          draft_id: `${seasonObj.season}_0`,
+          type: seasonObj.draft_type || "snake",
+          rounds: maxRd,
+          teams: Object.keys(seasonObj.roster_owner_map || {}).length,
+          slot_to_roster_id: seasonObj.draft_slot_to_roster_id || {},
+          picks: seasonObj.draft_picks
+        }];
+      }
+      return [];
+    }
+
     function openDraftBoardModal(seasonYear = "") {
       const sel = document.getElementById("draftBoardSeasonSelect");
-      const draftSeasons = [...appData.seasons]
-        .filter(s => Array.isArray(s.draft_picks) && s.draft_picks.length > 0)
-        .reverse();
-      const targetList = draftSeasons.length > 0 ? draftSeasons : [...appData.seasons].reverse();
+      const allOptions = [];
+      for (const s of [...appData.seasons].reverse()) {
+        const entries = getSeasonDraftEntries(s);
+        if (entries.length === 0) continue;
+        entries.forEach((dr, idx) => {
+          const suffix = entries.length > 1
+            ? ` — Draft ${idx + 1} (${dr.rounds} Rds)`
+            : ` Draft Board (${dr.rounds} Rds)`;
+          allOptions.push({
+            value: `${s.season}__${idx}`,
+            season: String(s.season),
+            label: `${s.season}${suffix}`
+          });
+        });
+      }
 
       if (sel) {
-        const prev = seasonYear || (getSelectedSeason() !== "ALL" ? getSelectedSeason() : sel.value);
-        sel.innerHTML = targetList
-          .map(s => `<option value="${s.season}">${s.season} Draft Board</option>`)
-          .join("");
-        if (prev && targetList.some(s => String(s.season) === String(prev))) {
-          sel.value = prev;
+        const targetYr = seasonYear || (getSelectedSeason() !== "ALL" ? getSelectedSeason() : "");
+        const prevVal = sel.value;
+        sel.innerHTML = allOptions.length > 0
+          ? allOptions.map(o => `<option value="${o.value}">${o.label}</option>`).join("")
+          : `<option value="">No Draft Data</option>`;
+
+        if (targetYr) {
+          const matchYr = allOptions.find(o => o.season === String(targetYr));
+          if (matchYr) sel.value = matchYr.value;
+        } else if (prevVal && allOptions.some(o => o.value === prevVal)) {
+          sel.value = prevVal;
         }
       }
 
@@ -9129,9 +9226,11 @@
       renderDraftBoardModal();
     }
 
-    function computeDraftBoardData(seasonObj) {
-      const picks = [...(seasonObj.draft_picks || [])].sort((a, b) => Number(a.pick_no || 0) - Number(b.pick_no || 0));
+    function computeDraftBoardData(seasonObj, draftEntry) {
+      const rawPicks = draftEntry?.picks || seasonObj.draft_picks || [];
+      const picks = [...rawPicks].sort((a, b) => Number(a.pick_no || 0) - Number(b.pick_no || 0));
       const ownerMap = seasonObj.roster_owner_map || {};
+      const slotToRoster = draftEntry?.slot_to_roster_id || seasonObj.draft_slot_to_roster_id || {};
 
       // Build weekly points & ownership timeline for every player
       const playedWeeks = Object.keys(seasonObj.matchups_by_week || {})
@@ -9143,8 +9242,6 @@
         (seasonObj.matchups_by_week[String(w)] || []).some(e => e.points > 0 && Object.keys(e.players_points || {}).length > 0)
       );
 
-      // Estimate team game count per season from actual team points divided by typical weekly team score (~110 pts/wk)
-      // when per-week matchup entries are combined into season/multi-week totals
       const teamGamesByRid = {};
       const teamGamesByUid = {};
       let maxEstGames = 0;
@@ -9212,30 +9309,32 @@
         }
       }
 
-      // Determine draft columns from Round 1 pick order
+      // Determine exact column count (number of teams / draft slots)
+      const slotKeys = Object.keys(slotToRoster).map(Number).filter(n => n > 0).sort((a, b) => a - b);
+      const maxExplicitSlot = picks.reduce((mx, p) => Math.max(mx, Number(p.draft_slot || 0)), 0);
       const round1Picks = picks.filter(p => Number(p.round) === 1);
-      const colTeams = round1Picks.length > 0
-        ? round1Picks.map(p => ({
-            roster_id: p.roster_id,
-            owner_id: p.owner_id || ownerMap[p.roster_id],
-            name: getManagerMeta(p.owner_id || ownerMap[p.roster_id]).name
-          }))
-        : Object.entries(ownerMap).map(([rid, uid]) => ({
-            roster_id: Number(rid),
-            owner_id: uid,
-            name: getManagerMeta(uid).name
-          }));
-
-      const colIndexByRid = {};
-      const colIndexByUid = {};
-      colTeams.forEach((t, idx) => {
-        if (t.roster_id !== undefined) colIndexByRid[t.roster_id] = idx;
-        if (t.owner_id) colIndexByUid[t.owner_id] = idx;
-      });
-
-      const numCols = Math.max(1, colTeams.length);
+      const numCols = Math.max(
+        1,
+        slotKeys.length,
+        maxExplicitSlot,
+        Number(draftEntry?.teams || 0),
+        round1Picks.length,
+        Object.keys(ownerMap).length
+      );
       const maxRound = picks.reduce((mx, p) => Math.max(mx, Number(p.round || 1)), 1);
-      const grid = Array.from({ length: maxRound }, () => Array(numCols).fill(null));
+
+      // Determine if draft is linear or snake when draft_slot isn't explicitly present
+      let isLinearDraft = String(draftEntry?.type || seasonObj.draft_type || "").toLowerCase() === "linear";
+      if (!draftEntry?.type && maxExplicitSlot === 0) {
+        const r1First = round1Picks[0];
+        const r1Last = round1Picks[round1Picks.length - 1];
+        const r2First = picks.find(p => Number(p.round) === 2);
+        if (r1First && r2First && r1Last) {
+          if (Number(r2First.roster_id) === Number(r1First.roster_id) && Number(r2First.roster_id) !== Number(r1Last.roster_id)) {
+            isLinearDraft = true;
+          }
+        }
+      }
 
       // Compute position PPG range so brightness gradient scales cleanly within each position
       const posPpgList = {};
@@ -9251,7 +9350,6 @@
           wks = rawWks;
           ppg = totPts / rawWks;
         } else if (totPts > 0) {
-          // If totPts looks like a single-week score (< 45 pts on a low-scoring/missing-season archive) vs full-season points
           const estDivisor = (rawWks === 1 && totPts < 42 && !hasSeasonBoxscores)
             ? 1
             : (totPts > 60 ? fallbackSeasonGames : Math.max(1, Math.min(fallbackSeasonGames, Math.round(totPts / 12) || 1)));
@@ -9264,6 +9362,7 @@
 
         const rid = Number(pk.roster_id);
         const uid = pk.owner_id || ownerMap[rid];
+        const pickerName = uid ? getManagerMeta(uid).name : `Team ${rid}`;
         const isKept = Boolean(
           finalPlayersByRid[rid]?.has(pid) ||
           (uid && finalPlayersByUid[uid]?.has(pid))
@@ -9286,6 +9385,8 @@
           ...pk,
           pos,
           cleanName,
+          pickerUid: uid,
+          pickerName,
           totPts,
           wks,
           ppg,
@@ -9301,38 +9402,105 @@
         posMinPpg[pos] = arr.length ? Math.min(...arr) : 0;
       }
 
+      // Place EVERY pick into its exact (round, draft_slot) cell — never dropping traded picks!
+      const grid = Array.from({ length: maxRound }, () => Array(numCols).fill(null));
+      const roundPickCounters = {};
+      const unplaced = [];
+
       for (const ep of enrichedPicks) {
-        const rIdx = Math.max(0, Number(ep.round || 1) - 1);
-        let cIdx = colIndexByRid[Number(ep.roster_id)];
-        if (cIdx === undefined && ep.owner_id) cIdx = colIndexByUid[ep.owner_id];
-        if (cIdx === undefined) {
-          const pickIdxInRound = (Number(ep.pick_no || 1) - 1) % numCols;
-          cIdx = Number(ep.round) % 2 === 0 ? (numCols - 1 - pickIdxInRound) : pickIdxInRound;
+        const rd = Math.max(1, Number(ep.round || 1));
+        const rIdx = rd - 1;
+        roundPickCounters[rd] = (roundPickCounters[rd] || 0);
+        const seqInRound = roundPickCounters[rd]++;
+
+        let cIdx = -1;
+        const explicitSlot = Number(ep.draft_slot || 0);
+        if (explicitSlot >= 1 && explicitSlot <= numCols) {
+          cIdx = explicitSlot - 1;
+        } else {
+          const pickPosInRound = ep.pick_no > 0 ? ((Number(ep.pick_no) - 1) % numCols) : (seqInRound % numCols);
+          cIdx = (!isLinearDraft && rd % 2 === 0)
+            ? (numCols - 1 - pickPosInRound)
+            : pickPosInRound;
         }
+
         if (grid[rIdx] && cIdx >= 0 && cIdx < numCols && !grid[rIdx][cIdx]) {
           grid[rIdx][cIdx] = ep;
+        } else {
+          unplaced.push({ rIdx, ep });
         }
       }
 
-      return { colTeams, grid, maxRound, posMaxPpg, posMinPpg, enrichedPicks };
+      // Safety net: place any remaining pick into the first open cell in its round so zero picks are ever hidden
+      for (const { rIdx, ep } of unplaced) {
+        if (!grid[rIdx]) continue;
+        const openIdx = grid[rIdx].findIndex(cell => cell === null);
+        if (openIdx !== -1) {
+          grid[rIdx][openIdx] = ep;
+        }
+      }
+
+      // Build column header owners cleanly from slot_to_roster_id, falling back to most frequent owner in that column
+      const colTeams = Array.from({ length: numCols }, (_, colIdx) => {
+        const slotNum = colIdx + 1;
+        const mappedRid = slotToRoster[String(slotNum)] ?? slotToRoster[slotNum];
+        if (mappedRid !== undefined && mappedRid !== null) {
+          const uid = ownerMap[mappedRid];
+          return {
+            slot: slotNum,
+            roster_id: Number(mappedRid),
+            owner_id: uid || null,
+            name: uid ? getManagerMeta(uid).name : `Slot ${slotNum}`
+          };
+        }
+
+        // Fallback: most frequent picker across all rounds in this column (so traded R1 picks don't duplicate headers)
+        const ownerCounts = {};
+        let bestUid = null;
+        let bestRid = null;
+        let bestCnt = 0;
+        for (let r = 0; r < maxRound; r++) {
+          const cell = grid[r]?.[colIdx];
+          if (!cell || !cell.pickerUid) continue;
+          ownerCounts[cell.pickerUid] = (ownerCounts[cell.pickerUid] || 0) + 1;
+          if (ownerCounts[cell.pickerUid] > bestCnt) {
+            bestCnt = ownerCounts[cell.pickerUid];
+            bestUid = cell.pickerUid;
+            bestRid = Number(cell.roster_id);
+          }
+        }
+        return {
+          slot: slotNum,
+          roster_id: bestRid,
+          owner_id: bestUid,
+          name: bestUid ? getManagerMeta(bestUid).name : `Slot ${slotNum}`
+        };
+      });
+
+      return { colTeams, grid, maxRound, posMaxPpg, posMinPpg, enrichedPicks, isLinearDraft };
     }
 
     function renderDraftBoardModal() {
-      const seasonYr = document.getElementById("draftBoardSeasonSelect")?.value;
+      const selVal = document.getElementById("draftBoardSeasonSelect")?.value || "";
+      const [seasonYr, draftIdxStr] = selVal.split("__");
+      const draftIdx = Number(draftIdxStr || 0);
       const s = appData.seasons.find(item => String(item.season) === String(seasonYr));
       const gridArea = document.getElementById("draftBoardGridArea");
       const legendStrip = document.getElementById("draftBoardLegendStrip");
       if (!s || !gridArea) return;
 
-      document.getElementById("draftBoardModalTitle").textContent = `📋 ${s.season} Season Draft Board`;
+      const entries = getSeasonDraftEntries(s);
+      const activeDraft = entries[draftIdx] || entries[0] || null;
+      const draftTitleSuffix = entries.length > 1 ? ` (Draft ${draftIdx + 1})` : "";
+      document.getElementById("draftBoardModalTitle").textContent = `📋 ${s.season} Season Draft Board${draftTitleSuffix}`;
 
-      if (!Array.isArray(s.draft_picks) || s.draft_picks.length === 0) {
+      if (!activeDraft || !Array.isArray(activeDraft.picks) || activeDraft.picks.length === 0) {
         if (legendStrip) legendStrip.innerHTML = "";
         gridArea.innerHTML = `<p style="font-size:13px; color:var(--text-secondary);">No draft pick data available for ${s.season}.</p>`;
         return;
       }
 
-      const { colTeams, grid, posMaxPpg, posMinPpg, enrichedPicks } = computeDraftBoardData(s);
+      const { colTeams, grid, maxRound, posMaxPpg, posMinPpg, enrichedPicks } = computeDraftBoardData(s, activeDraft);
       const hasPosFilter = draftBoardPosHighlight && draftBoardPosHighlight !== "ALL";
 
       const keptCnt = enrichedPicks.filter(p => p.moveStatus === "KEPT").length;
@@ -9341,7 +9509,7 @@
 
       if (legendStrip) {
         legendStrip.innerHTML = `
-          <span class="badge badge-neutral">${enrichedPicks.length} Picks • ${colTeams.length} Teams</span>
+          <span class="badge badge-neutral">${maxRound} Rds • ${enrichedPicks.length} Picks • ${colTeams.length} Teams</span>
           ${draftBoardShowMoves ? `
             <span class="badge badge-win">Kept: ${keptCnt}</span>
             <span class="badge badge-gold">Traded: ${tradedCnt}</span>
@@ -9355,7 +9523,7 @@
         <thead>
           <tr>
             <th class="rd-col">Rd</th>
-            ${colTeams.map(t => `<th title="${t.name}">${t.name}</th>`).join("")}
+            ${colTeams.map(t => `<th title="Slot ${t.slot}: ${t.name}">${t.name}</th>`).join("")}
           </tr>
         </thead>
       `;
@@ -9363,8 +9531,10 @@
       const bodyRowsHtml = grid.map((rowCells, rIdx) => {
         const rdNum = rIdx + 1;
         const cellsHtml = rowCells.map((pk, cIdx) => {
+          const slotTeam = colTeams[cIdx];
+          const pickCode = `${rdNum}.${String(cIdx + 1).padStart(2, "0")}`;
           if (!pk) {
-            return `<td class="draft-cell" style="opacity:0.35;"><div class="draft-cell-top"><span>${rdNum}.${cIdx + 1}</span></div><div class="draft-cell-name">—</div></td>`;
+            return `<td class="draft-cell" style="opacity:0.35;"><div class="draft-cell-top"><span>${pickCode}</span></div><div class="draft-cell-name">—</div></td>`;
           }
 
           const isMatchPos = !hasPosFilter || pk.pos === draftBoardPosHighlight;
@@ -9393,8 +9563,11 @@
             bgStyle = `background: linear-gradient(155deg, rgba(${rgb[0]},${rgb[1]},${rgb[2]},${alpha}) 0%, rgba(${Math.round(rgb[0]*0.45)},${Math.round(rgb[1]*0.45)},${Math.round(rgb[2]*0.45)},${(Number(alpha)*0.85).toFixed(2)}) 100%); border-color: rgba(${rgb[0]},${rgb[1]},${rgb[2]},${borderAlpha});`;
           }
 
-          const pickCode = `${rdNum}.${String(cIdx + 1).padStart(2, "0")}`;
           const ppgTxt = pk.wks > 0 ? `${pk.ppg.toFixed(1)} PPG` : "0.0 PPG";
+          const isTradedPick = Boolean(slotTeam?.owner_id && pk.pickerUid && pk.pickerUid !== slotTeam.owner_id);
+          const tradedPickHtml = isTradedPick
+            ? `<div class="draft-traded-owner" title="Traded pick — drafted by ${pk.pickerName}">⇄ ${pk.pickerName}</div>`
+            : "";
           const moveCls = pk.moveStatus === "KEPT" ? "kept" : pk.moveStatus === "TRADED" ? "traded" : "dropped";
           const moveTagHtml = draftBoardShowMoves
             ? `<div><span class="draft-move-tag ${moveCls}">${pk.moveLabel}</span></div>`
@@ -9402,13 +9575,14 @@
 
           return `
             <td class="draft-cell ${!isMatchPos ? "dimmed" : (hasPosFilter ? "pos-highlight" : "")}" style="${bgStyle}"
-              title="#${pk.pick_no} ${pk.cleanName} (${pk.pos}) • ${ppgTxt} (${pk.totPts.toFixed(1)} total pts) • ${pk.moveLabel}">
+              title="#${pk.pick_no} ${pk.cleanName} (${pk.pos}) • Drafted by ${pk.pickerName} • ${ppgTxt} (${pk.totPts.toFixed(1)} total pts) • ${pk.moveLabel}">
               <div class="draft-cell-top">
                 <span>${pickCode}</span>
                 <span>${pk.pos}</span>
               </div>
               <div class="draft-cell-name">${pk.cleanName}</div>
               <div class="draft-cell-ppg">${ppgTxt}</div>
+              ${tradedPickHtml}
               ${moveTagHtml}
             </td>
           `;
