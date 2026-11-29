@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Fantasy Insights" />
-  <title>Fantasy Insights V4.1 — Multi-Season Analytics</title>
+  <title>Fantasy Insights V4.2 — Multi-Season Analytics</title>
   <style>
     :root {
       color-scheme: dark;
@@ -1001,6 +1001,161 @@
       }
     }
 
+    /* Interactive Draft Board Grid */
+    .draftboard-scroll {
+      overflow-x: auto;
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      background: var(--bg-canvas);
+      -webkit-overflow-scrolling: touch;
+    }
+
+    .draftboard-table {
+      border-collapse: separate;
+      border-spacing: 3px;
+      width: max-content;
+      min-width: 100%;
+      font-size: 11px;
+    }
+
+    .draftboard-table th {
+      position: sticky;
+      top: 0;
+      z-index: 3;
+      background: var(--bg-surface);
+      color: var(--text-primary);
+      padding: 6px 7px;
+      text-align: center;
+      font-size: 10.5px;
+      border-radius: 5px;
+      border: 1px solid var(--border);
+      cursor: default;
+      max-width: 112px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .draftboard-table th.rd-col {
+      position: sticky;
+      left: 0;
+      z-index: 4;
+      min-width: 38px;
+      max-width: 38px;
+      background: var(--bg-subtle);
+      color: var(--text-secondary);
+    }
+
+    .draftboard-table td.rd-cell {
+      position: sticky;
+      left: 0;
+      z-index: 2;
+      background: var(--bg-subtle);
+      color: var(--text-secondary);
+      font-weight: 800;
+      text-align: center;
+      padding: 4px 5px;
+      border-radius: 5px;
+      border: 1px solid var(--border);
+    }
+
+    .draft-cell {
+      width: 110px;
+      min-width: 104px;
+      max-width: 118px;
+      vertical-align: top;
+      padding: 6px 7px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--bg-subtle);
+      white-space: normal;
+      transition: opacity 0.15s ease, transform 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .draft-cell.dimmed {
+      opacity: 0.24;
+    }
+
+    .draft-cell.pos-highlight {
+      box-shadow: 0 0 0 1.5px rgba(255, 255, 255, 0.55);
+    }
+
+    .draft-cell-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 4px;
+      font-size: 9.5px;
+      font-weight: 700;
+      color: var(--text-secondary);
+      margin-bottom: 2px;
+    }
+
+    .draft-cell-name {
+      font-weight: 700;
+      font-size: 11.5px;
+      color: #ffffff;
+      line-height: 1.25;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+    }
+
+    .draft-cell-ppg {
+      font-size: 10px;
+      font-weight: 700;
+      color: rgba(255, 255, 255, 0.88);
+      margin-top: 3px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .draft-move-tag {
+      display: inline-block;
+      margin-top: 4px;
+      padding: 1px 5px;
+      border-radius: 4px;
+      font-size: 9px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.02em;
+    }
+
+    .draft-move-tag.kept {
+      background: rgba(76, 195, 138, 0.22);
+      color: #6ee7b7;
+      border: 1px solid rgba(76, 195, 138, 0.45);
+    }
+
+    .draft-move-tag.traded {
+      background: rgba(224, 179, 84, 0.22);
+      color: #fcd34d;
+      border: 1px solid rgba(224, 179, 84, 0.45);
+    }
+
+    .draft-move-tag.dropped {
+      background: rgba(229, 115, 115, 0.22);
+      color: #fca5a5;
+      border: 1px solid rgba(229, 115, 115, 0.45);
+    }
+
+    .pos-filter-pill {
+      padding: 4px 9px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-subtle);
+      color: var(--text-secondary);
+      cursor: pointer;
+    }
+
+    .pos-filter-pill.active {
+      background: var(--accent);
+      color: #ffffff;
+      border-color: var(--accent);
+    }
+
     .trade-card {
       background: var(--bg-subtle);
       border: 1px solid var(--border);
@@ -1799,7 +1954,7 @@
 
   <div class="app-top-banner" id="topAppBanner">
     <span>Fantasy Insights</span>
-    <span class="version-pill" id="appVersionBadge">V4.1</span>
+    <span class="version-pill" id="appVersionBadge">V4.2</span>
   </div>
 
   <div id="loadingSplashScreen" class="loading-splash hidden" role="status" aria-live="polite">
@@ -2107,6 +2262,21 @@
 
       <!-- TAB 5: COMPREHENSIVE DRAFT ANALYSIS -->
       <section id="tab-draft" class="tab-panel hidden">
+        <!-- Top Draftboard Launcher Card -->
+        <div class="card" style="padding:11px 14px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;">
+            <div>
+              <div class="card-title">📋 Season Draft Board &amp; Pick Outcomes</div>
+              <div style="font-size:11.5px; color:var(--text-secondary); margin-top:2px;">
+                Inspect full year-by-year draft boards, position PPG heatmaps, and kept/traded/dropped status.
+              </div>
+            </div>
+            <button type="button" class="btn-primary" onclick="openDraftBoardModal()" style="white-space:nowrap;">
+              View Draftboard
+            </button>
+          </div>
+        </div>
+
         <!-- Card 1: Manager Draft Retention & No-Transactions Simulation -->
         <div class="card">
           <div class="card-header">
@@ -2711,7 +2881,8 @@
         <div class="controls-row">
           <select id="modalInjurySourceSelect" onchange="renderInjuryModalContent()">
             <option value="ALL">All Rostered IR / Out</option>
-            <option value="DRAFTED">Drafted Only</option>
+            <option value="RDS_1_5">Drafted Rounds 1–5</option>
+            <option value="DRAFTED">All Drafted Only</option>
             <option value="NON_DRAFTED">Waiver / Trade Only</option>
           </select>
           <select id="modalInjurySortSelect" class="grow" onchange="renderInjuryModalContent()">
@@ -2976,6 +3147,39 @@
     </div>
   </div>
 
+  <!-- MODAL WINDOW 9: FULL SEASON DRAFT BOARD POPUP -->
+  <div id="draftBoardModalBackdrop" class="modal-backdrop hidden" onclick="closeDraftBoardModalOnBackdrop(event)">
+    <div class="modal-window" onclick="event.stopPropagation()" style="max-width:960px;">
+      <div class="modal-head">
+        <div>
+          <div class="card-title" id="draftBoardModalTitle">📋 Season Draft Board</div>
+          <div style="font-size:11px; color:var(--text-secondary);" id="draftBoardModalSub">Full snake/linear draft grid with PPG heatmap &amp; roster moves</div>
+        </div>
+        <button class="btn-icon" onclick="closeDraftBoardModal()">✕ Close</button>
+      </div>
+      <div class="modal-body">
+        <div class="controls-row" style="margin-bottom:8px;">
+          <select id="draftBoardSeasonSelect" onchange="renderDraftBoardModal()"></select>
+          <button type="button" class="btn-icon" id="draftBoardShowMovesBtn" onclick="toggleDraftBoardMoves()">
+            📦 Show Moves: OFF
+          </button>
+        </div>
+        <div style="display:flex; gap:5px; flex-wrap:wrap; align-items:center; margin-bottom:10px;" id="draftBoardPosButtons">
+          <span style="font-size:11px; font-weight:700; color:var(--text-secondary); margin-right:2px;">Highlight Pos:</span>
+          <button type="button" class="pos-filter-pill active" data-pos="ALL" onclick="setDraftBoardPosHighlight('ALL')">All</button>
+          <button type="button" class="pos-filter-pill" data-pos="QB" onclick="setDraftBoardPosHighlight('QB')">QB</button>
+          <button type="button" class="pos-filter-pill" data-pos="RB" onclick="setDraftBoardPosHighlight('RB')">RB</button>
+          <button type="button" class="pos-filter-pill" data-pos="WR" onclick="setDraftBoardPosHighlight('WR')">WR</button>
+          <button type="button" class="pos-filter-pill" data-pos="TE" onclick="setDraftBoardPosHighlight('TE')">TE</button>
+          <button type="button" class="pos-filter-pill" data-pos="K" onclick="setDraftBoardPosHighlight('K')">K</button>
+          <button type="button" class="pos-filter-pill" data-pos="DEF" onclick="setDraftBoardPosHighlight('DEF')">DEF</button>
+        </div>
+        <div id="draftBoardLegendStrip" style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:10px;"></div>
+        <div id="draftBoardGridArea"></div>
+      </div>
+    </div>
+  </div>
+
   <!-- BOTTOM NAVIGATION (SCROLLABLE TABS + SETTINGS GEAR) -->
   <nav class="bottom-nav">
     <button class="nav-btn active" data-tab="standings" onclick="switchTab('standings')">
@@ -3024,7 +3228,7 @@
     /* ==========================================================================
        1. HARDCODED LEAGUE ID, CACHE KEYS & AUTOMATIC THEME SYNC
        ========================================================================== */
-    const APP_VERSION = "V4.1";
+    const APP_VERSION = "V4.2";
     const CUSTOM_RULES_LEAGUE_ID = "1389754082821947392";
     const SLEEPER_BASE = "https://api.sleeper.app/v1";
     const ESPN_BASE = "https://lm-api-reads.fantasy.espn.com/apis/v3/games/ffl";
@@ -3333,7 +3537,7 @@
       closeSettingsModal();
       applyLeagueModeUI();
     }
-    const ARCHIVE_CACHE_KEY = "sleeper_vault_seasons_cache_v8";
+    const ARCHIVE_CACHE_KEY = "sleeper_vault_seasons_cache_v9";
     const PLAYERS_CACHE_KEY = "sleeper_vault_players_compact_v5";
     const PLAYERS_TS_KEY = "sleeper_vault_players_ts_v5";
     const MNF_SCHEDULE_CACHE_KEY = "sleeper_vault_mnf_schedule_v1";
@@ -4651,10 +4855,16 @@
         await Promise.all(txWeeks.map(async (wk) => {
           try {
             const txData = await fetchEspnJson(`${ESPN_BASE}/seasons/${yrNum}/segments/0/leagues/${leagueId}?view=mTransactions2&scoringPeriodId=${wk}`);
-            for (const tx of (txData.transactions || [])) {
+            const rawTxList = Array.isArray(txData.transactions)
+              ? txData.transactions
+              : Array.isArray(txData.events)
+                ? txData.events
+                : [];
+            for (const tx of rawTxList) {
               const txId = String(tx.id || `${yrNum}_${wk}_${seenTxIds.size}`);
               if (seenTxIds.has(txId)) continue;
-              if (tx.status && tx.status !== "EXECUTED") continue;
+              const statusStr = String(tx.status || "EXECUTED").toUpperCase();
+              if (statusStr !== "EXECUTED" && statusStr !== "COMPLETE") continue;
               seenTxIds.add(txId);
 
               const txWk = Number(tx.scoringPeriodId || wk);
@@ -4663,11 +4873,13 @@
               const rosterIdsSet = new Set();
               if (tx.teamId) rosterIdsSet.add(Number(tx.teamId));
 
-              for (const item of (tx.items || [])) {
+              const itemsArr = Array.isArray(tx.items) ? tx.items : [];
+              for (const item of itemsArr) {
                 const rawPid = String(item.playerId || "");
                 if (!rawPid) continue;
                 const pid = `espn_${rawPid}`;
-                if (item.type === "ADD") {
+                const itemType = String(item.type || "").toUpperCase();
+                if (itemType === "ADD" || itemType === "WAIVER") {
                   if (item.toTeamId) {
                     adds[pid] = Number(item.toTeamId);
                     rosterIdsSet.add(Number(item.toTeamId));
@@ -4676,10 +4888,10 @@
                     drops[pid] = Number(item.fromTeamId);
                     rosterIdsSet.add(Number(item.fromTeamId));
                   }
-                } else if (item.type === "DROP" && item.fromTeamId) {
+                } else if (itemType === "DROP" && item.fromTeamId) {
                   drops[pid] = Number(item.fromTeamId);
                   rosterIdsSet.add(Number(item.fromTeamId));
-                } else if (item.type === "TRADE") {
+                } else if (itemType === "TRADE") {
                   if (item.toTeamId) {
                     adds[pid] = Number(item.toTeamId);
                     rosterIdsSet.add(Number(item.toTeamId));
@@ -4691,9 +4903,13 @@
                 }
               }
 
-              const rosterIds = Array.from(rosterIdsSet);
+              const rosterIds = Array.from(rosterIdsSet).filter(Boolean);
               const txType = String(tx.type || tx.executionType || "").toUpperCase();
-              if (txType === "TRADE") {
+              const isTradeTx = txType.includes("TRADE") ||
+                itemsArr.some(it => String(it.type || "").toUpperCase() === "TRADE") ||
+                (rosterIds.length >= 2 && Object.keys(adds).length >= 2);
+
+              if (isTradeTx && rosterIds.length >= 2) {
                 trades.push({
                   transaction_id: txId,
                   week: txWk,
@@ -4703,10 +4919,10 @@
                   drops,
                   draft_picks: []
                 });
-              } else if (txType === "WAIVER" || txType === "FREEAGENT" || txType === "FREE_AGENT") {
+              } else if (txType.includes("WAIVER") || txType.includes("FREE") || Object.keys(adds).length > 0 || Object.keys(drops).length > 0) {
                 wireTransactions.push({
                   transaction_id: txId,
-                  type: txType === "WAIVER" ? "waiver" : "free_agent",
+                  type: txType.includes("WAIVER") ? "waiver" : "free_agent",
                   week: txWk,
                   roster_ids: rosterIds,
                   adds,
@@ -5086,11 +5302,13 @@
               highestScore = { pts: e.points, manager: st.name, season: s.season, week: weekStr };
             }
 
-            if (e.points > 0 && Array.isArray(e.players) && e.players.length > 0) {
-              const rawOpt = computeOptimalLineupPoints(e.players, slots, e.players_points || {});
+            const hasPlayerPtsMap = e.players_points && Object.keys(e.players_points).length > 0;
+            if (e.points > 0 && Array.isArray(e.players) && e.players.length > 0 && hasPlayerPtsMap) {
+              const rawOpt = computeOptimalLineupPoints(e.players, slots, e.players_points);
               const weekMaxPf = Math.max(e.points, rawOpt);
               const weekBenchDiff = Math.max(0, weekMaxPf - e.points);
 
+              st.effActualPf = (st.effActualPf || 0) + e.points;
               st.maxPf += weekMaxPf;
               st.weeksLogged += 1;
               if (weekBenchDiff < 0.05) {
@@ -5126,13 +5344,16 @@
         const winPct = games ? (r.wins + 0.5 * r.ties) / games : 0;
         const apPct = apGames ? (r.apWins + 0.5 * r.apTies) / apGames : 0;
         const luck = r.wins - (apPct * games);
-        const benchLeft = Math.max(0, r.maxPf - r.pf);
-        const efficiencyPct = r.maxPf > 0 ? (r.pf / r.maxPf) * 100 : 0;
-        const actualPpg = r.weeksLogged > 0 ? r.pf / r.weeksLogged : 0;
-        const maxPpg = r.weeksLogged > 0 ? r.maxPf / r.weeksLogged : 0;
+        const effActual = Number(r.effActualPf || 0);
+        const effMax = Math.max(effActual, Number(r.maxPf || 0));
+        const benchLeft = Math.max(0, effMax - effActual);
+        const efficiencyPct = effMax > 0 ? Math.min(100, (effActual / effMax) * 100) : 0;
+        const actualPpg = r.weeksLogged > 0 ? effActual / r.weeksLogged : 0;
+        const maxPpg = r.weeksLogged > 0 ? effMax / r.weeksLogged : 0;
         const avgBenchLeft = r.weeksLogged > 0 ? benchLeft / r.weeksLogged : 0;
         return {
           ...r,
+          maxPf: effMax,
           games,
           winPct,
           apPct,
@@ -7554,15 +7775,21 @@
         appData.tableSorts.positions.col = slotKeys[0] || "QB";
       }
 
+      const visiblePosRows = rows.filter(r => isIncludedTeam(r.user_id));
+      const poolForAvg = visiblePosRows.length > 0 ? visiblePosRows : rows;
       const leagueAvgs = {};
       for (const k of slotKeys) {
-        const activeRows = rows.filter(r => r[k] !== null && r[k] !== undefined);
-        leagueAvgs[k] = activeRows.length
-          ? activeRows.reduce((sum, r) => sum + r[k], 0) / activeRows.length
-          : null;
+        let totPts = 0;
+        let totWks = 0;
+        for (const r of poolForAvg) {
+          const wks = Number(r.slotWeeks?.[k] || 0);
+          if (wks > 0) {
+            totPts += Number(r.slotTotals?.[k] || 0);
+            totWks += wks;
+          }
+        }
+        leagueAvgs[k] = totWks > 0 ? totPts / totWks : null;
       }
-
-      const visiblePosRows = rows.filter(r => isIncludedTeam(r.user_id));
       const posSorted = sortRowsGeneric(visiblePosRows, "positions");
 
       const pieSel = document.getElementById("positionsPieTeamSelect");
@@ -8761,6 +8988,318 @@
         : `<p style="font-size:13px; color:var(--text-secondary);">Not enough completed healthy weeks yet to evaluate early-round busts.</p>`;
     }
 
+    /* ==========================================================================
+       7B. INTERACTIVE SEASON DRAFT BOARD POPUP (PPG GRADIENT + ROSTER MOVES)
+       ========================================================================== */
+    let draftBoardShowMoves = false;
+    let draftBoardPosHighlight = "ALL";
+
+    const DRAFT_POS_RGB = {
+      QB: [229, 95, 115],    // Coral / Rose
+      RB: [52, 199, 134],    // Emerald
+      WR: [78, 161, 235],    // Sky Blue
+      TE: [235, 175, 62],    // Amber Gold
+      K: [167, 139, 250],    // Violet
+      DEF: [148, 163, 184],  // Slate
+      OTHER: [123, 136, 150]
+    };
+
+    function openDraftBoardModal(seasonYear = "") {
+      const sel = document.getElementById("draftBoardSeasonSelect");
+      const draftSeasons = [...appData.seasons]
+        .filter(s => Array.isArray(s.draft_picks) && s.draft_picks.length > 0)
+        .reverse();
+      const targetList = draftSeasons.length > 0 ? draftSeasons : [...appData.seasons].reverse();
+
+      if (sel) {
+        const prev = seasonYear || (getSelectedSeason() !== "ALL" ? getSelectedSeason() : sel.value);
+        sel.innerHTML = targetList
+          .map(s => `<option value="${s.season}">${s.season} Draft Board</option>`)
+          .join("");
+        if (prev && targetList.some(s => String(s.season) === String(prev))) {
+          sel.value = prev;
+        }
+      }
+
+      document.getElementById("draftBoardModalBackdrop").classList.remove("hidden");
+      renderDraftBoardModal();
+    }
+
+    function closeDraftBoardModal() {
+      document.getElementById("draftBoardModalBackdrop").classList.add("hidden");
+    }
+
+    function closeDraftBoardModalOnBackdrop(e) {
+      if (e.target.id === "draftBoardModalBackdrop") closeDraftBoardModal();
+    }
+
+    function toggleDraftBoardMoves() {
+      draftBoardShowMoves = !draftBoardShowMoves;
+      const btn = document.getElementById("draftBoardShowMovesBtn");
+      if (btn) {
+        btn.textContent = draftBoardShowMoves ? "📦 Show Moves: ON" : "📦 Show Moves: OFF";
+        btn.style.borderColor = draftBoardShowMoves ? "var(--accent)" : "var(--border)";
+        btn.style.color = draftBoardShowMoves ? "var(--accent)" : "var(--text-primary)";
+      }
+      renderDraftBoardModal();
+    }
+
+    function setDraftBoardPosHighlight(pos) {
+      draftBoardPosHighlight = pos || "ALL";
+      document.querySelectorAll("#draftBoardPosButtons .pos-filter-pill").forEach(btn => {
+        btn.classList.toggle("active", btn.dataset.pos === draftBoardPosHighlight);
+      });
+      renderDraftBoardModal();
+    }
+
+    function computeDraftBoardData(seasonObj) {
+      const picks = [...(seasonObj.draft_picks || [])].sort((a, b) => Number(a.pick_no || 0) - Number(b.pick_no || 0));
+      const ownerMap = seasonObj.roster_owner_map || {};
+
+      // Build weekly points & ownership timeline for every player
+      const playedWeeks = Object.keys(seasonObj.matchups_by_week || {})
+        .map(Number)
+        .filter(w => (seasonObj.matchups_by_week[String(w)] || []).some(e => Number(e.points || 0) > 0))
+        .sort((a, b) => a - b);
+
+      const playerPtsSum = {};
+      const playerActiveWks = {};
+      for (const wk of playedWeeks) {
+        for (const e of (seasonObj.matchups_by_week[String(wk)] || [])) {
+          for (const [pid, ptsRaw] of Object.entries(e.players_points || {})) {
+            const pts = Number(ptsRaw || 0);
+            if (pts !== 0) {
+              playerPtsSum[pid] = (playerPtsSum[pid] || 0) + pts;
+              playerActiveWks[pid] = (playerActiveWks[pid] || 0) + 1;
+            }
+          }
+        }
+      }
+
+      // Final roster map
+      const finalPlayersByRid = {};
+      const finalPlayersByUid = {};
+      for (const rf of (seasonObj.rosters_final || [])) {
+        finalPlayersByRid[rf.roster_id] = new Set([...(rf.players || []), ...(rf.reserve || [])]);
+        if (rf.owner_id) {
+          finalPlayersByUid[rf.owner_id] = new Set([...(rf.players || []), ...(rf.reserve || [])]);
+        }
+      }
+
+      // Trade & Drop lookup per (roster_id, player_id)
+      const tradedAwayByRidPid = {};
+      for (const tx of (seasonObj.trades || [])) {
+        for (const [pid, destRid] of Object.entries(tx.adds || {})) {
+          const originRid = tx.drops?.[pid] || tx.roster_ids.find(r => Number(r) !== Number(destRid));
+          if (originRid) {
+            const destUid = ownerMap[destRid];
+            const destName = destUid ? getManagerMeta(destUid).name : `Team ${destRid}`;
+            tradedAwayByRidPid[`${originRid}_${pid}`] = { week: tx.week, toName: destName };
+          }
+        }
+      }
+
+      const droppedByRidPid = {};
+      for (const wtx of (seasonObj.wire_transactions || [])) {
+        for (const [pid, fromRid] of Object.entries(wtx.drops || {})) {
+          if (!droppedByRidPid[`${fromRid}_${pid}`]) {
+            droppedByRidPid[`${fromRid}_${pid}`] = { week: wtx.week };
+          }
+        }
+      }
+
+      // Determine draft columns from Round 1 pick order
+      const round1Picks = picks.filter(p => Number(p.round) === 1);
+      const colTeams = round1Picks.length > 0
+        ? round1Picks.map(p => ({
+            roster_id: p.roster_id,
+            owner_id: p.owner_id || ownerMap[p.roster_id],
+            name: getManagerMeta(p.owner_id || ownerMap[p.roster_id]).name
+          }))
+        : Object.entries(ownerMap).map(([rid, uid]) => ({
+            roster_id: Number(rid),
+            owner_id: uid,
+            name: getManagerMeta(uid).name
+          }));
+
+      const colIndexByRid = {};
+      const colIndexByUid = {};
+      colTeams.forEach((t, idx) => {
+        if (t.roster_id !== undefined) colIndexByRid[t.roster_id] = idx;
+        if (t.owner_id) colIndexByUid[t.owner_id] = idx;
+      });
+
+      const numCols = Math.max(1, colTeams.length);
+      const maxRound = picks.reduce((mx, p) => Math.max(mx, Number(p.round || 1)), 1);
+      const grid = Array.from({ length: maxRound }, () => Array(numCols).fill(null));
+
+      // Compute position PPG range so brightness gradient scales cleanly within each position
+      const posPpgList = {};
+      const enrichedPicks = picks.map(pk => {
+        const pid = pk.player_id;
+        const pos = pk.pos && pk.pos !== "OTHER" ? pk.pos : getPlayerPos(pid);
+        const totPts = Number(playerPtsSum[pid] || 0);
+        const wks = Number(playerActiveWks[pid] || 0);
+        const ppg = wks > 0 ? totPts / wks : 0;
+
+        if (!posPpgList[pos]) posPpgList[pos] = [];
+        if (ppg > 0) posPpgList[pos].push(ppg);
+
+        const rid = Number(pk.roster_id);
+        const uid = pk.owner_id || ownerMap[rid];
+        const isKept = Boolean(
+          finalPlayersByRid[rid]?.has(pid) ||
+          (uid && finalPlayersByUid[uid]?.has(pid))
+        );
+        const tradeInfo = tradedAwayByRidPid[`${rid}_${pid}`] || null;
+        const dropInfo = droppedByRidPid[`${rid}_${pid}`] || null;
+
+        let moveStatus = "DROPPED";
+        let moveLabel = dropInfo ? `Dropped W${dropInfo.week}` : "Dropped";
+        if (isKept) {
+          moveStatus = "KEPT";
+          moveLabel = "Kept";
+        } else if (tradeInfo) {
+          moveStatus = "TRADED";
+          moveLabel = `Traded (W${tradeInfo.week})`;
+        }
+
+        const cleanName = (pk.player_name || getPlayerNameOnly(pid)).replace(/\s*\([A-Z]+\)$/, "");
+        return {
+          ...pk,
+          pos,
+          cleanName,
+          totPts,
+          wks,
+          ppg,
+          moveStatus,
+          moveLabel
+        };
+      });
+
+      const posMaxPpg = {};
+      const posMinPpg = {};
+      for (const [pos, arr] of Object.entries(posPpgList)) {
+        posMaxPpg[pos] = arr.length ? Math.max(...arr) : 20;
+        posMinPpg[pos] = arr.length ? Math.min(...arr) : 0;
+      }
+
+      for (const ep of enrichedPicks) {
+        const rIdx = Math.max(0, Number(ep.round || 1) - 1);
+        let cIdx = colIndexByRid[Number(ep.roster_id)];
+        if (cIdx === undefined && ep.owner_id) cIdx = colIndexByUid[ep.owner_id];
+        if (cIdx === undefined) {
+          const pickIdxInRound = (Number(ep.pick_no || 1) - 1) % numCols;
+          cIdx = Number(ep.round) % 2 === 0 ? (numCols - 1 - pickIdxInRound) : pickIdxInRound;
+        }
+        if (grid[rIdx] && cIdx >= 0 && cIdx < numCols && !grid[rIdx][cIdx]) {
+          grid[rIdx][cIdx] = ep;
+        }
+      }
+
+      return { colTeams, grid, maxRound, posMaxPpg, posMinPpg, enrichedPicks };
+    }
+
+    function renderDraftBoardModal() {
+      const seasonYr = document.getElementById("draftBoardSeasonSelect")?.value;
+      const s = appData.seasons.find(item => String(item.season) === String(seasonYr));
+      const gridArea = document.getElementById("draftBoardGridArea");
+      const legendStrip = document.getElementById("draftBoardLegendStrip");
+      if (!s || !gridArea) return;
+
+      document.getElementById("draftBoardModalTitle").textContent = `📋 ${s.season} Season Draft Board`;
+
+      if (!Array.isArray(s.draft_picks) || s.draft_picks.length === 0) {
+        if (legendStrip) legendStrip.innerHTML = "";
+        gridArea.innerHTML = `<p style="font-size:13px; color:var(--text-secondary);">No draft pick data available for ${s.season}.</p>`;
+        return;
+      }
+
+      const { colTeams, grid, posMaxPpg, posMinPpg, enrichedPicks } = computeDraftBoardData(s);
+      const hasPosFilter = draftBoardPosHighlight && draftBoardPosHighlight !== "ALL";
+
+      const keptCnt = enrichedPicks.filter(p => p.moveStatus === "KEPT").length;
+      const tradedCnt = enrichedPicks.filter(p => p.moveStatus === "TRADED").length;
+      const droppedCnt = enrichedPicks.filter(p => p.moveStatus === "DROPPED").length;
+
+      if (legendStrip) {
+        legendStrip.innerHTML = `
+          <span class="badge badge-neutral">${enrichedPicks.length} Picks • ${colTeams.length} Teams</span>
+          ${draftBoardShowMoves ? `
+            <span class="badge badge-win">Kept: ${keptCnt}</span>
+            <span class="badge badge-gold">Traded: ${tradedCnt}</span>
+            <span class="badge badge-loss">Dropped: ${droppedCnt}</span>
+          ` : ""}
+          <span class="badge badge-neutral">Gradient: Brighter = Higher PPG • Darker = Lower PPG</span>
+        `;
+      }
+
+      const headerHtml = `
+        <thead>
+          <tr>
+            <th class="rd-col">Rd</th>
+            ${colTeams.map(t => `<th title="${t.name}">${t.name}</th>`).join("")}
+          </tr>
+        </thead>
+      `;
+
+      const bodyRowsHtml = grid.map((rowCells, rIdx) => {
+        const rdNum = rIdx + 1;
+        const cellsHtml = rowCells.map((pk, cIdx) => {
+          if (!pk) {
+            return `<td class="draft-cell" style="opacity:0.35;"><div class="draft-cell-top"><span>${rdNum}.${cIdx + 1}</span></div><div class="draft-cell-name">—</div></td>`;
+          }
+
+          const isMatchPos = !hasPosFilter || pk.pos === draftBoardPosHighlight;
+          const rgb = DRAFT_POS_RGB[pk.pos] || DRAFT_POS_RGB.OTHER;
+          const maxP = posMaxPpg[pk.pos] || 20;
+          const minP = posMinPpg[pk.pos] || 0;
+          const norm = maxP > minP ? Math.max(0, Math.min(1, (pk.ppg - minP) / (maxP - minP))) : (pk.ppg > 0 ? 0.65 : 0.12);
+
+          // Gradient brightness: brighter & richer for higher PPG, darker for lower PPG
+          const alpha = (0.14 + norm * 0.56).toFixed(2);
+          const borderAlpha = (0.30 + norm * 0.62).toFixed(2);
+          const bgStyle = `background: linear-gradient(155deg, rgba(${rgb[0]},${rgb[1]},${rgb[2]},${alpha}) 0%, rgba(${Math.round(rgb[0]*0.45)},${Math.round(rgb[1]*0.45)},${Math.round(rgb[2]*0.45)},${(Number(alpha)*0.85).toFixed(2)}) 100%); border-color: rgba(${rgb[0]},${rgb[1]},${rgb[2]},${borderAlpha});`;
+
+          const pickCode = `${rdNum}.${String(cIdx + 1).padStart(2, "0")}`;
+          const ppgTxt = pk.wks > 0 ? `${pk.ppg.toFixed(1)} PPG` : "0.0 PPG";
+          const moveCls = pk.moveStatus === "KEPT" ? "kept" : pk.moveStatus === "TRADED" ? "traded" : "dropped";
+          const moveTagHtml = draftBoardShowMoves
+            ? `<div><span class="draft-move-tag ${moveCls}">${pk.moveLabel}</span></div>`
+            : "";
+
+          return `
+            <td class="draft-cell ${!isMatchPos ? "dimmed" : (hasPosFilter ? "pos-highlight" : "")}" style="${bgStyle}"
+              title="#${pk.pick_no} ${pk.cleanName} (${pk.pos}) • ${ppgTxt} (${pk.totPts.toFixed(1)} total pts) • ${pk.moveLabel}">
+              <div class="draft-cell-top">
+                <span>${pickCode}</span>
+                <span>${pk.pos}</span>
+              </div>
+              <div class="draft-cell-name">${pk.cleanName}</div>
+              <div class="draft-cell-ppg">${ppgTxt}</div>
+              ${moveTagHtml}
+            </td>
+          `;
+        }).join("");
+
+        return `
+          <tr>
+            <td class="rd-cell">R${rdNum}</td>
+            ${cellsHtml}
+          </tr>
+        `;
+      }).join("");
+
+      gridArea.innerHTML = `
+        <div class="draftboard-scroll">
+          <table class="draftboard-table">
+            ${headerHtml}
+            <tbody>${bodyRowsHtml}</tbody>
+          </table>
+        </div>
+      `;
+    }
+
     function renderInjuries() {
       const filter = getSelectedSeason();
       const { rows: rawRows } = computeInjuryAnalysis(filter);
@@ -8782,7 +9321,12 @@
           </td>
           <td class="num">${r.draftedLostCount}</td>
           <td class="num">${r.nonDraftedLostCount}</td>
-          <td class="num">${r.earlyRoundLost}</td>
+          <td class="num">
+            <button type="button" class="count-pill-btn ${r.earlyRoundLost === 0 ? "zero" : ""}"
+              onclick="event.stopPropagation(); openInjuryModal('${r.user_id}', 'RDS_1_5')" title="View Rounds 1–5 IR / Out losses">
+              ${r.earlyRoundLost}
+            </button>
+          </td>
           <td class="num">${r.weeksMissed}</td>
           <td class="num">${r.activeIrOutCount}</td>
           <td class="num">${r.winPct.toFixed(1)}%</td>
@@ -8824,13 +9368,15 @@
       const managerRow = rows.find(r => r.user_id === ownerUid);
       const allCasualties = managerRow ? managerRow.casualties : [];
       const filteredCasualties = allCasualties.filter(c => {
+        if (sourceFilter === "RDS_1_5") return c.isDrafted && Number(c.round) <= 5;
         if (sourceFilter === "DRAFTED") return c.isDrafted;
         if (sourceFilter === "NON_DRAFTED") return !c.isDrafted;
         return true;
       });
       const casualties = sortCasualtyList(filteredCasualties, sortBy, appData.modalInjuryDir);
 
-      document.getElementById("injuryModalTitle").textContent = `${meta.name} — Rostered Players on IR / Out`;
+      const modalSuffix = sourceFilter === "RDS_1_5" ? " (Rounds 1–5)" : "";
+      document.getElementById("injuryModalTitle").textContent = `${meta.name} — Rostered Players on IR / Out${modalSuffix}`;
       document.getElementById("injuryModalSub").textContent =
         seasonFilter === "ALL" ? "All-Time Rostered IR, Out & Season-Ending Injuries" : `${seasonFilter} Season Rostered IR, Out & Season-Ending Injuries`;
 
@@ -9372,8 +9918,8 @@
                 <span class="manager-name">${r.name}</span>
               </div>
             </td>
-            <td class="num">${r.wins}-${r.losses}</td>
-            <td class="num">${r.apWins}-${r.apLosses}</td>
+            <td class="num"><strong>${r.wins}-${r.losses}${r.ties ? `-${r.ties}` : ""}</strong> <span style="color:var(--text-secondary); font-size:11.5px;">(${(r.winPct * 100).toFixed(1)}%)</span></td>
+            <td class="num"><strong>${r.apWins}-${r.apLosses}${r.apTies ? `-${r.apTies}` : ""}</strong> <span style="color:var(--text-secondary); font-size:11.5px;">(${(r.apPct * 100).toFixed(1)}%)</span></td>
             <td class="num">${(r.apPct * 100).toFixed(1)}%</td>
             <td class="num"><span class="badge ${badgeCls}">${luckSign}${r.luck.toFixed(1)}</span></td>
             <td>
@@ -10511,7 +11057,7 @@
       }
 
       function isOverlayOpen() {
-        const ids = ["tradeModalBackdrop", "tradeVizModalBackdrop", "injuryModalBackdrop", "luckModalBackdrop", "commishModalBackdrop", "closeGamesModalBackdrop", "leagueIdModalBackdrop", "espnConnectModalBackdrop", "matchupDetailModalBackdrop", "teamProfileModalBackdrop", "aiDrawer"];
+        const ids = ["tradeModalBackdrop", "tradeVizModalBackdrop", "injuryModalBackdrop", "luckModalBackdrop", "commishModalBackdrop", "closeGamesModalBackdrop", "leagueIdModalBackdrop", "espnConnectModalBackdrop", "draftBoardModalBackdrop", "matchupDetailModalBackdrop", "teamProfileModalBackdrop", "aiDrawer"];
         return ids.some(id => {
           const el = document.getElementById(id);
           return el && !el.classList.contains("hidden");
