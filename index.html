@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Fantasy Insights" />
-  <title>Fantasy Insights V4.5 — Multi-Season Analytics</title>
+  <title>Fantasy Insights V4.6 — Multi-Season Analytics</title>
   <style>
     :root {
       color-scheme: dark;
@@ -1002,16 +1002,45 @@
     }
 
     /* Interactive Draft Board Grid */
+    #draftBoardModalBackdrop {
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    #draftBoardModalBackdrop .modal-window {
+      height: min(86dvh, 760px);
+      max-height: none;
+    }
+
+    #draftBoardModalBackdrop .modal-body {
+      display: flex;
+      flex-direction: column;
+      overflow-y: auto;
+      touch-action: pan-y;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    #draftBoardGridArea {
+      flex: 1 1 auto;
+      min-height: 220px;
+      display: flex;
+      flex-direction: column;
+    }
+
     .draftboard-scroll {
-      overflow: auto;
-      max-height: 64vh;
-      max-height: 64dvh;
+      flex: 1 1 auto;
+      min-height: 220px;
+      max-height: 54dvh;
+      overflow-x: scroll;
+      overflow-y: scroll;
       overscroll-behavior: contain;
       touch-action: pan-x pan-y;
       border: 1px solid var(--border);
       border-radius: 9px;
       background: var(--bg-canvas);
       -webkit-overflow-scrolling: touch;
+      position: relative;
+      z-index: 1;
     }
 
     .sticky-h2h-bar {
@@ -1035,9 +1064,6 @@
     }
 
     .draftboard-table th {
-      position: sticky;
-      top: 0;
-      z-index: 3;
       background: var(--bg-surface);
       color: var(--text-primary);
       padding: 6px 7px;
@@ -1052,9 +1078,6 @@
     }
 
     .draftboard-table th.rd-col {
-      position: sticky;
-      left: 0;
-      z-index: 4;
       min-width: 38px;
       max-width: 38px;
       background: var(--bg-subtle);
@@ -1062,9 +1085,6 @@
     }
 
     .draftboard-table td.rd-cell {
-      position: sticky;
-      left: 0;
-      z-index: 2;
       background: var(--bg-subtle);
       color: var(--text-secondary);
       font-weight: 800;
@@ -1970,7 +1990,7 @@
 
   <div class="app-top-banner" id="topAppBanner">
     <span>Fantasy Insights</span>
-    <span class="version-pill" id="appVersionBadge">V4.5</span>
+    <span class="version-pill" id="appVersionBadge">V4.6</span>
   </div>
 
   <div id="loadingSplashScreen" class="loading-splash hidden" role="status" aria-live="polite">
@@ -3234,7 +3254,7 @@
     /* ==========================================================================
        1. HARDCODED LEAGUE ID, CACHE KEYS & AUTOMATIC THEME SYNC
        ========================================================================== */
-    const APP_VERSION = "V4.5";
+    const APP_VERSION = "V4.6";
     const CUSTOM_RULES_LEAGUE_ID = "1389754082821947392";
     const SLEEPER_BASE = "https://api.sleeper.app/v1";
     const ESPN_BASE = "https://lm-api-reads.fantasy.espn.com/apis/v3/games/ffl";
