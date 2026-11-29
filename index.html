@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Fantasy Insights" />
-  <title>Fantasy Insights V4.2 — Multi-Season Analytics</title>
+  <title>Fantasy Insights V4.3 — Multi-Season Analytics</title>
   <style>
     :root {
       color-scheme: dark;
@@ -1954,7 +1954,7 @@
 
   <div class="app-top-banner" id="topAppBanner">
     <span>Fantasy Insights</span>
-    <span class="version-pill" id="appVersionBadge">V4.2</span>
+    <span class="version-pill" id="appVersionBadge">V4.3</span>
   </div>
 
   <div id="loadingSplashScreen" class="loading-splash hidden" role="status" aria-live="polite">
@@ -2315,11 +2315,11 @@
           <div id="worstTop3RoundsArea"></div>
         </div>
 
-        <!-- Card 3: Best Drafted Players -->
+        <!-- Combined Card: Best Drafted Players, Best Late-Round Sleepers & Terrible Early Selections -->
         <div class="card">
           <div class="card-header">
-            <div class="card-title">Best Drafted Players</div>
-            <select id="bestDraftedPosFilter" onchange="renderDraftAnalysis()">
+            <div class="card-title" id="draftCuratedCardTitle">Best Drafted Players</div>
+            <select id="bestDraftedPosFilter" onchange="renderDraftAnalysis()" aria-label="Filter Draft Selections by Position">
               <option value="ALL">All Positions</option>
               <option value="QB">QB</option>
               <option value="RB">RB</option>
@@ -2329,33 +2329,22 @@
               <option value="DEF">DEF</option>
             </select>
           </div>
-          <p style="font-size:12px; color:var(--text-secondary); margin-bottom:10px;">
+          <div style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:10px;" id="draftCuratedModeButtons">
+            <button type="button" class="pos-filter-pill active" data-draft-mode="BEST" onclick="setDraftCuratedMode('BEST')">
+              Best Drafted Players
+            </button>
+            <button type="button" class="pos-filter-pill" data-draft-mode="SLEEPERS" onclick="setDraftCuratedMode('SLEEPERS')">
+              Best Late-Round Sleepers
+            </button>
+            <button type="button" class="pos-filter-pill" data-draft-mode="TERRIBLE" onclick="setDraftCuratedMode('TERRIBLE')">
+              Terrible Early Selections
+            </button>
+          </div>
+          <p style="font-size:12px; color:var(--text-secondary); margin-bottom:10px;" id="draftCuratedDesc">
             Highest total fantasy points produced in a single season by drafted players.
           </p>
-          <div id="bestDraftedPlayersList"></div>
-        </div>
-
-        <!-- Card 4: Late-Round Sleeper Picks (Ignore QB, K & DEF) -->
-        <div class="card">
-          <div class="card-header">
-            <div class="card-title">Best Late-Round Sleeper Picks (Rd 9+, Excl. QB, K &amp; DEF)</div>
-          </div>
-          <p style="font-size:12px; color:var(--text-secondary); margin-bottom:10px;">
-            Highest-scoring RB, WR, and TE steals drafted in Round 9 or later.
-          </p>
-          <div id="sleeperManagerStrip" style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:10px;"></div>
-          <div id="lateRoundSleepersList"></div>
-        </div>
-
-        <!-- Card 5: Terrible Early Selections (Rounds 1–5, Healthy) -->
-        <div class="card">
-          <div class="card-header">
-            <div class="card-title">Terrible Early Selections (Rounds 1–5, Healthy)</div>
-          </div>
-          <p style="font-size:12px; color:var(--text-secondary); margin-bottom:10px;">
-            Lowest-scoring healthy picks drafted in the first 5 rounds (injuries excluded).
-          </p>
-          <div id="terribleEarlyPicksList"></div>
+          <div id="draftCuratedStrip" style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:10px;"></div>
+          <div id="draftCuratedList"></div>
         </div>
       </section>
 
@@ -3228,7 +3217,7 @@
     /* ==========================================================================
        1. HARDCODED LEAGUE ID, CACHE KEYS & AUTOMATIC THEME SYNC
        ========================================================================== */
-    const APP_VERSION = "V4.2";
+    const APP_VERSION = "V4.3";
     const CUSTOM_RULES_LEAGUE_ID = "1389754082821947392";
     const SLEEPER_BASE = "https://api.sleeper.app/v1";
     const ESPN_BASE = "https://lm-api-reads.fantasy.espn.com/apis/v3/games/ffl";
@@ -3537,7 +3526,7 @@
       closeSettingsModal();
       applyLeagueModeUI();
     }
-    const ARCHIVE_CACHE_KEY = "sleeper_vault_seasons_cache_v9";
+    const ARCHIVE_CACHE_KEY = "sleeper_vault_seasons_cache_v10";
     const PLAYERS_CACHE_KEY = "sleeper_vault_players_compact_v5";
     const PLAYERS_TS_KEY = "sleeper_vault_players_ts_v5";
     const MNF_SCHEDULE_CACHE_KEY = "sleeper_vault_mnf_schedule_v1";
@@ -8916,76 +8905,106 @@
         `;
       }).join("");
 
-      // 2. Best Drafted Players (with Position Filter)
-      const bestPosFilter = document.getElementById("bestDraftedPosFilter")?.value || "ALL";
-      const scopedBestDrafted = bestDrafted.filter(p => isIncludedTeam(p.ownerId));
-      const filteredBestDrafted = bestPosFilter === "ALL"
-        ? scopedBestDrafted
-        : scopedBestDrafted.filter(p => p.pos === bestPosFilter);
+      const posFilter = document.getElementById("bestDraftedPosFilter")?.value || "ALL";
+      const titleEl = document.getElementById("draftCuratedCardTitle");
+      const descEl = document.getElementById("draftCuratedDesc");
+      const stripEl = document.getElementById("draftCuratedStrip");
+      const listEl = document.getElementById("draftCuratedList");
 
-      document.getElementById("bestDraftedPlayersList").innerHTML = filteredBestDrafted.length > 0
-        ? filteredBestDrafted.slice(0, 10).map((p, i) => `
-            <div class="versus-game-row">
-              <div>
-                <strong>#${i + 1} ${p.playerName}</strong> <span style="color:var(--text-secondary);">(${p.pos})</span>
-                <div style="font-size:11px; color:var(--text-secondary);">
-                  Drafted by <strong>${p.ownerName}</strong> • ${p.season} Rd ${p.round} (#${p.pickNo})
+      const filterByPos = (arr) => posFilter === "ALL" ? arr : arr.filter(p => p.pos === posFilter);
+
+      if (draftCuratedMode === "SLEEPERS") {
+        if (titleEl) titleEl.textContent = "Best Late-Round Sleepers";
+        if (descEl) descEl.textContent = "Highest-scoring RB, WR, and TE steals drafted in Round 9 or later.";
+
+        const visibleSleepers = filterByPos(sleepers.filter(p => isIncludedTeam(p.ownerId)));
+        const sleeperCounts = {};
+        visibleSleepers.slice(0, 15).forEach(sl => {
+          sleeperCounts[sl.ownerName] = (sleeperCounts[sl.ownerName] || 0) + 1;
+        });
+        const topSleeperHunters = Object.entries(sleeperCounts).sort((a, b) => b[1] - a[1]).slice(0, 3);
+        if (stripEl) {
+          stripEl.innerHTML = topSleeperHunters.map(([name, cnt]) =>
+            `<span class="badge badge-gold">${name}: ${cnt} top-15 sleeper${cnt === 1 ? "" : "s"}</span>`
+          ).join("");
+        }
+        if (listEl) {
+          listEl.innerHTML = visibleSleepers.length > 0
+            ? visibleSleepers.slice(0, 10).map((p, i) => `
+                <div class="versus-game-row">
+                  <div>
+                    <strong>#${i + 1} ${p.playerName}</strong> <span style="color:var(--text-secondary);">(${p.pos})</span>
+                    <div style="font-size:11px; color:var(--text-secondary);">
+                      Drafted by <strong>${p.ownerName}</strong> • ${p.season} Rd ${p.round} (#${p.pickNo})
+                    </div>
+                  </div>
+                  <div style="text-align:right;">
+                    <span class="badge badge-win">${p.totalPts.toFixed(1)} pts</span>
+                    <div style="font-size:10.5px; color:var(--text-secondary); margin-top:2px;">${p.ppg.toFixed(1)} PPG</div>
+                  </div>
                 </div>
-              </div>
-              <div style="text-align:right;">
-                <span class="badge badge-win">${p.totalPts.toFixed(1)} pts</span>
-                <div style="font-size:10.5px; color:var(--text-secondary); margin-top:2px;">${p.ppg.toFixed(1)} PPG</div>
-              </div>
-            </div>
-          `).join("")
-        : `<p style="font-size:13px; color:var(--text-secondary);">No drafted ${bestPosFilter} records found for this selection.</p>`;
+              `).join("")
+            : `<p style="font-size:13px; color:var(--text-secondary);">No late-round (Rd 9+) skill position data found${posFilter !== "ALL" ? ` for ${posFilter}` : ""}.</p>`;
+        }
+      } else if (draftCuratedMode === "TERRIBLE") {
+        if (titleEl) titleEl.textContent = "Terrible Early Selections";
+        if (descEl) descEl.textContent = "Lowest-scoring healthy picks drafted in Rounds 1–5 (injuries excluded).";
+        if (stripEl) stripEl.innerHTML = "";
 
-      // 3. Late-Round Sleeper Picks (Rd 9+, Excl. QB, K & DEF)
-      const visibleSleepers = sleepers.filter(p => isIncludedTeam(p.ownerId));
-      const sleeperCounts = {};
-      visibleSleepers.slice(0, 15).forEach(s => {
-        sleeperCounts[s.ownerName] = (sleeperCounts[s.ownerName] || 0) + 1;
+        const visibleTerribleEarly = filterByPos(terribleEarly.filter(p => isIncludedTeam(p.ownerId)));
+        if (listEl) {
+          listEl.innerHTML = visibleTerribleEarly.length > 0
+            ? visibleTerribleEarly.slice(0, 10).map((p, i) => `
+                <div class="versus-game-row">
+                  <div>
+                    <strong>#${i + 1} ${p.playerName}</strong> <span style="color:var(--text-secondary);">(${p.pos})</span>
+                    <div style="font-size:11px; color:var(--text-secondary);">
+                      Drafted by <strong>${p.ownerName}</strong> • ${p.season} Rd ${p.round} (#${p.pickNo} • ${p.activeWeeks} healthy wks)
+                    </div>
+                  </div>
+                  <div style="text-align:right;">
+                    <span class="badge badge-loss">${p.totalPts.toFixed(1)} pts</span>
+                    <div style="font-size:10.5px; color:var(--text-secondary); margin-top:2px;">${p.ppg.toFixed(1)} PPG</div>
+                  </div>
+                </div>
+              `).join("")
+            : `<p style="font-size:13px; color:var(--text-secondary);">Not enough completed healthy weeks yet to evaluate early-round busts${posFilter !== "ALL" ? ` for ${posFilter}` : ""}.</p>`;
+        }
+      } else {
+        if (titleEl) titleEl.textContent = "Best Drafted Players";
+        if (descEl) descEl.textContent = "Highest total fantasy points produced in a single season by drafted players.";
+        if (stripEl) stripEl.innerHTML = "";
+
+        const filteredBestDrafted = filterByPos(bestDrafted.filter(p => isIncludedTeam(p.ownerId)));
+        if (listEl) {
+          listEl.innerHTML = filteredBestDrafted.length > 0
+            ? filteredBestDrafted.slice(0, 10).map((p, i) => `
+                <div class="versus-game-row">
+                  <div>
+                    <strong>#${i + 1} ${p.playerName}</strong> <span style="color:var(--text-secondary);">(${p.pos})</span>
+                    <div style="font-size:11px; color:var(--text-secondary);">
+                      Drafted by <strong>${p.ownerName}</strong> • ${p.season} Rd ${p.round} (#${p.pickNo})
+                    </div>
+                  </div>
+                  <div style="text-align:right;">
+                    <span class="badge badge-win">${p.totalPts.toFixed(1)} pts</span>
+                    <div style="font-size:10.5px; color:var(--text-secondary); margin-top:2px;">${p.ppg.toFixed(1)} PPG</div>
+                  </div>
+                </div>
+              `).join("")
+            : `<p style="font-size:13px; color:var(--text-secondary);">No drafted ${posFilter} records found for this selection.</p>`;
+        }
+      }
+    }
+
+    let draftCuratedMode = "BEST";
+
+    function setDraftCuratedMode(mode) {
+      draftCuratedMode = mode || "BEST";
+      document.querySelectorAll("#draftCuratedModeButtons .pos-filter-pill").forEach(btn => {
+        btn.classList.toggle("active", btn.dataset.draftMode === draftCuratedMode);
       });
-      const topSleeperHunters = Object.entries(sleeperCounts).sort((a, b) => b[1] - a[1]).slice(0, 3);
-      document.getElementById("sleeperManagerStrip").innerHTML = topSleeperHunters.map(([name, cnt]) =>
-        `<span class="badge badge-gold">${name}: ${cnt} top-15 sleeper${cnt === 1 ? "" : "s"}</span>`
-      ).join("");
-
-      document.getElementById("lateRoundSleepersList").innerHTML = visibleSleepers.length > 0
-        ? visibleSleepers.slice(0, 10).map((p, i) => `
-            <div class="versus-game-row">
-              <div>
-                <strong>#${i + 1} ${p.playerName}</strong> <span style="color:var(--text-secondary);">(${p.pos})</span>
-                <div style="font-size:11px; color:var(--text-secondary);">
-                  Drafted by <strong>${p.ownerName}</strong> • ${p.season} Rd ${p.round} (#${p.pickNo})
-                </div>
-              </div>
-              <div style="text-align:right;">
-                <span class="badge badge-win">${p.totalPts.toFixed(1)} pts</span>
-                <div style="font-size:10.5px; color:var(--text-secondary); margin-top:2px;">${p.ppg.toFixed(1)} PPG</div>
-              </div>
-            </div>
-          `).join("")
-        : `<p style="font-size:13px; color:var(--text-secondary);">No late-round (Rd 9+) skill position data found.</p>`;
-
-      // 4. Terrible Early Selections (Rounds 1–5, Healthy)
-      const visibleTerribleEarly = terribleEarly.filter(p => isIncludedTeam(p.ownerId));
-      document.getElementById("terribleEarlyPicksList").innerHTML = visibleTerribleEarly.length > 0
-        ? visibleTerribleEarly.slice(0, 10).map((p, i) => `
-            <div class="versus-game-row">
-              <div>
-                <strong>#${i + 1} ${p.playerName}</strong> <span style="color:var(--text-secondary);">(${p.pos})</span>
-                <div style="font-size:11px; color:var(--text-secondary);">
-                  Drafted by <strong>${p.ownerName}</strong> • ${p.season} Rd ${p.round} (#${p.pickNo} • ${p.activeWeeks} healthy wks)
-                </div>
-              </div>
-              <div style="text-align:right;">
-                <span class="badge badge-loss">${p.totalPts.toFixed(1)} pts</span>
-                <div style="font-size:10.5px; color:var(--text-secondary); margin-top:2px;">${p.ppg.toFixed(1)} PPG</div>
-              </div>
-            </div>
-          `).join("")
-        : `<p style="font-size:13px; color:var(--text-secondary);">Not enough completed healthy weeks yet to evaluate early-round busts.</p>`;
+      renderDraftAnalysis();
     }
 
     /* ==========================================================================
@@ -9061,6 +9080,23 @@
         .map(Number)
         .filter(w => (seasonObj.matchups_by_week[String(w)] || []).some(e => Number(e.points || 0) > 0))
         .sort((a, b) => a - b);
+
+      const hasSeasonBoxscores = playedWeeks.some(w =>
+        (seasonObj.matchups_by_week[String(w)] || []).some(e => e.points > 0 && Object.keys(e.players_points || {}).length > 0)
+      );
+
+      // Estimate team game count per season so historical seasons without per-player boxscores don't divide by 1 snapshot week
+      const teamGamesByRid = {};
+      const teamGamesByUid = {};
+      for (const wk of playedWeeks) {
+        for (const e of (seasonObj.matchups_by_week[String(wk)] || [])) {
+          if (Number(e.points || 0) > 0) {
+            if (e.roster_id !== undefined) teamGamesByRid[Number(e.roster_id)] = (teamGamesByRid[Number(e.roster_id)] || 0) + 1;
+            if (e.owner_id) teamGamesByUid[e.owner_id] = (teamGamesByUid[e.owner_id] || 0) + 1;
+          }
+        }
+      }
+      const fallbackSeasonGames = Math.max(1, ...Object.values(teamGamesByRid), ...Object.values(teamGamesByUid), playedWeeks.length);
 
       const playerPtsSum = {};
       const playerActiveWks = {};
@@ -9139,7 +9175,9 @@
         const pid = pk.player_id;
         const pos = pk.pos && pk.pos !== "OTHER" ? pk.pos : getPlayerPos(pid);
         const totPts = Number(playerPtsSum[pid] || 0);
-        const wks = Number(playerActiveWks[pid] || 0);
+        const rawWks = Number(playerActiveWks[pid] || 0);
+        const hasRealWeeklyLog = hasSeasonBoxscores && rawWks > 1;
+        const wks = hasRealWeeklyLog ? rawWks : (totPts > 0 ? fallbackSeasonGames : 0);
         const ppg = wks > 0 ? totPts / wks : 0;
 
         if (!posPpgList[pos]) posPpgList[pos] = [];
@@ -9256,10 +9294,25 @@
           const minP = posMinPpg[pk.pos] || 0;
           const norm = maxP > minP ? Math.max(0, Math.min(1, (pk.ppg - minP) / (maxP - minP))) : (pk.ppg > 0 ? 0.65 : 0.12);
 
-          // Gradient brightness: brighter & richer for higher PPG, darker for lower PPG
-          const alpha = (0.14 + norm * 0.56).toFixed(2);
-          const borderAlpha = (0.30 + norm * 0.62).toFixed(2);
-          const bgStyle = `background: linear-gradient(155deg, rgba(${rgb[0]},${rgb[1]},${rgb[2]},${alpha}) 0%, rgba(${Math.round(rgb[0]*0.45)},${Math.round(rgb[1]*0.45)},${Math.round(rgb[2]*0.45)},${(Number(alpha)*0.85).toFixed(2)}) 100%); border-color: rgba(${rgb[0]},${rgb[1]},${rgb[2]},${borderAlpha});`;
+          // When a specific position is highlighted, make the PPG gradient much more extreme; keep ALL mode unchanged
+          let bgStyle = "";
+          if (hasPosFilter && isMatchPos) {
+            const sharpNorm = Math.pow(norm, 1.35);
+            const hiAlpha = (0.08 + sharpNorm * 0.86).toFixed(2);
+            const loAlpha = (0.04 + sharpNorm * 0.52).toFixed(2);
+            const bAlpha = (0.22 + sharpNorm * 0.78).toFixed(2);
+            const topR = Math.min(255, Math.round(rgb[0] + (255 - rgb[0]) * sharpNorm * 0.34));
+            const topG = Math.min(255, Math.round(rgb[1] + (255 - rgb[1]) * sharpNorm * 0.34));
+            const topB = Math.min(255, Math.round(rgb[2] + (255 - rgb[2]) * sharpNorm * 0.34));
+            const botR = Math.round(rgb[0] * (0.14 + sharpNorm * 0.42));
+            const botG = Math.round(rgb[1] * (0.14 + sharpNorm * 0.42));
+            const botB = Math.round(rgb[2] * (0.14 + sharpNorm * 0.42));
+            bgStyle = `background: linear-gradient(155deg, rgba(${topR},${topG},${topB},${hiAlpha}) 0%, rgba(${botR},${botG},${botB},${loAlpha}) 100%); border-color: rgba(${topR},${topG},${topB},${bAlpha});`;
+          } else {
+            const alpha = (0.14 + norm * 0.56).toFixed(2);
+            const borderAlpha = (0.30 + norm * 0.62).toFixed(2);
+            bgStyle = `background: linear-gradient(155deg, rgba(${rgb[0]},${rgb[1]},${rgb[2]},${alpha}) 0%, rgba(${Math.round(rgb[0]*0.45)},${Math.round(rgb[1]*0.45)},${Math.round(rgb[2]*0.45)},${(Number(alpha)*0.85).toFixed(2)}) 100%); border-color: rgba(${rgb[0]},${rgb[1]},${rgb[2]},${borderAlpha});`;
+          }
 
           const pickCode = `${rdNum}.${String(cIdx + 1).padStart(2, "0")}`;
           const ppgTxt = pk.wks > 0 ? `${pk.ppg.toFixed(1)} PPG` : "0.0 PPG";
