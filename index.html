@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Fantasy Insights" />
-  <title>Fantasy Insights V3.9 — Multi-Season Analytics</title>
+  <title>Fantasy Insights V4.0 — Multi-Season Analytics</title>
   <style>
     :root {
       color-scheme: dark;
@@ -1799,7 +1799,7 @@
 
   <div class="app-top-banner" id="topAppBanner">
     <span>Fantasy Insights</span>
-    <span class="version-pill" id="appVersionBadge">V3.9</span>
+    <span class="version-pill" id="appVersionBadge">V4.0</span>
   </div>
 
   <div id="loadingSplashScreen" class="loading-splash hidden" role="status" aria-live="polite">
@@ -1845,11 +1845,18 @@
       <p style="font-size:12.5px; color:var(--text-secondary); margin-bottom:14px; line-height:1.45;">
         Automatically detects <strong>Sleeper</strong> or public <strong>ESPN</strong> leagues. Enter a League ID below or tack it onto the end of the URL:
       </p>
-      <div style="display:flex; gap:8px; justify-content:center; margin-bottom:12px;">
-        <input type="text" id="emptyStateLeagueInput" class="grow" placeholder="Sleeper or Public ESPN League ID"
+      <div style="display:flex; gap:8px; justify-content:center; margin-bottom:10px;">
+        <input type="text" id="emptyStateLeagueInput" class="grow" placeholder="Sleeper or ESPN League ID"
           style="text-align:center;"
           onkeydown="if(event.key==='Enter') applyEmptyStateLeagueId()" />
         <button class="btn-primary" onclick="applyEmptyStateLeagueId()">Load League</button>
+      </div>
+      <div style="display:flex; align-items:center; justify-content:center; gap:8px; margin-bottom:12px; flex-wrap:wrap;">
+        <button type="button" class="btn-icon" id="emptyEspnConnectBtn" onclick="connectEspnAccount()" style="border-color:rgba(229,115,115,0.45);">
+          <span>🔑</span>
+          <span id="emptyEspnConnectLabel">Connect ESPN Account</span>
+        </button>
+        <span id="emptyEspnStatusBadge" class="badge badge-neutral hidden">ESPN Connected</span>
       </div>
       <div style="font-size:11px; color:var(--text-muted); line-height:1.5; background:var(--bg-subtle); border:1px solid var(--border); border-radius:8px; padding:8px 10px; text-align:left;">
         <strong>URL Shortcuts (Auto-Detects Host):</strong><br/>
@@ -2847,6 +2854,90 @@
             <button type="button" class="font-preset-btn" data-scale="125" onclick="setFontScale(125)">XL (125%)</button>
           </div>
         </div>
+
+        <!-- Group 3: ESPN Account & Multi-Season History -->
+        <div class="settings-group">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:6px;">
+            <strong style="font-size:12.5px; text-transform:uppercase; letter-spacing:0.03em;">ESPN Multi-Season History</strong>
+            <span id="settingsEspnAuthBadge" class="badge badge-neutral">Not Connected</span>
+          </div>
+          <p style="font-size:11.5px; color:var(--text-secondary); margin-bottom:9px; line-height:1.45;">
+            ESPN restricts past seasons and private leagues behind account login. Connect your ESPN account to unlock all historical seasons.
+          </p>
+          <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;">
+            <button type="button" class="btn-primary" id="settingsEspnConnectBtn" onclick="connectEspnAccount()" style="font-size:12px; padding:7px 11px;">
+              🔑 Connect ESPN Account
+            </button>
+            <button type="button" class="btn-icon" onclick="openEspnConnectModal()" style="font-size:11.5px;">
+              Manual / JSON
+            </button>
+            <button type="button" class="btn-icon hidden" id="settingsEspnDisconnectBtn" onclick="disconnectEspnAccount()" style="font-size:11.5px; color:var(--loss);">
+              Disconnect
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL WINDOW 8: CONNECT ESPN ACCOUNT & HISTORY IMPORT/EXPORT -->
+  <div id="espnConnectModalBackdrop" class="modal-backdrop hidden" onclick="closeEspnConnectModalOnBackdrop(event)">
+    <div class="modal-window" onclick="event.stopPropagation()" style="max-width:500px;">
+      <div class="modal-head">
+        <div>
+          <div class="card-title">🔑 Connect ESPN Account</div>
+          <div style="font-size:11px; color:var(--text-secondary);" id="espnConnectModalSub">Unlock private leagues &amp; all historical ESPN seasons</div>
+        </div>
+        <button class="btn-icon" onclick="closeEspnConnectModal()">✕ Close</button>
+      </div>
+      <div class="modal-body">
+        <div class="settings-group" id="espnNativeBridgeBox">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:6px;">
+            <strong style="font-size:12px; text-transform:uppercase;">1-Tap Native Sign-In</strong>
+            <span id="espnBridgeEnvBadge" class="badge badge-neutral">Web / PWA</span>
+          </div>
+          <p style="font-size:11.5px; color:var(--text-secondary); margin-bottom:8px; line-height:1.45;" id="espnNativeBridgeDesc">
+            In the Play Store / App Store native app, tapping below opens ESPN sign-in and captures your session automatically. In a standard browser, sign in at ESPN and paste your session values below.
+          </p>
+          <div style="display:flex; gap:6px; flex-wrap:wrap;">
+            <button type="button" class="btn-primary" id="espnLaunchLoginBtn" onclick="launchEspnLoginFlow()" style="font-size:12px; padding:7px 12px;">
+              Sign In to ESPN
+            </button>
+            <button type="button" class="btn-icon hidden" id="espnDisconnectModalBtn" onclick="disconnectEspnAccount()" style="color:var(--loss);">
+              ✕ Disconnect
+            </button>
+          </div>
+        </div>
+
+        <div class="settings-group">
+          <strong style="font-size:12px; text-transform:uppercase; display:block; margin-bottom:6px;">Session Credentials (Browser Fallback)</strong>
+          <p style="font-size:11px; color:var(--text-secondary); margin-bottom:8px; line-height:1.45;">
+            On desktop Chrome/Edge: open <code>fantasy.espn.com</code> → press <strong>F12</strong> → <strong>Application</strong> → <strong>Cookies</strong> → copy <code>SWID</code> and <code>espn_s2</code>. Stored locally on this device only.
+          </p>
+          <div style="display:flex; flex-direction:column; gap:7px; margin-bottom:8px;">
+            <input type="text" id="espnSwidInput" placeholder="SWID (e.g. {XXXXXXXX-XXXX-XXXX-XXXX-XXXXXXXXXXXX})" style="font-size:12px;" />
+            <input type="password" id="espnS2Input" placeholder="espn_s2 cookie value" style="font-size:12px;" />
+            <input type="text" id="espnRelayUrlInput" placeholder="Optional CORS Relay URL (for browser historical sync)" style="font-size:12px;" />
+          </div>
+          <div id="espnConnectError" class="hidden" style="color:var(--loss); font-size:11.5px; font-weight:600; margin-bottom:8px;"></div>
+          <div style="display:flex; gap:6px; flex-wrap:wrap;">
+            <button type="button" class="btn-primary" onclick="saveEspnCredentialsFromModal()" style="font-size:12px; padding:7px 12px;">
+              Save &amp; Sync All Seasons
+            </button>
+          </div>
+        </div>
+
+        <div class="settings-group">
+          <strong style="font-size:12px; text-transform:uppercase; display:block; margin-bottom:6px;">Offline History Backup / Share</strong>
+          <p style="font-size:11px; color:var(--text-secondary); margin-bottom:8px; line-height:1.4;">
+            Export your synced multi-season archive to share with league mates or import an ESPN history JSON file.
+          </p>
+          <div style="display:flex; gap:6px; flex-wrap:wrap;">
+            <button type="button" class="btn-icon" onclick="exportLeagueArchiveJson()">⬇ Export Archive JSON</button>
+            <button type="button" class="btn-icon" onclick="document.getElementById('importArchiveFileInput').click()">⬆ Import Archive JSON</button>
+            <input type="file" id="importArchiveFileInput" accept=".json,application/json" class="hidden" onchange="importLeagueArchiveJson(event)" />
+          </div>
+        </div>
       </div>
     </div>
   </div>
@@ -2933,7 +3024,7 @@
     /* ==========================================================================
        1. HARDCODED LEAGUE ID, CACHE KEYS & AUTOMATIC THEME SYNC
        ========================================================================== */
-    const APP_VERSION = "V3.9";
+    const APP_VERSION = "V4.0";
     const CUSTOM_RULES_LEAGUE_ID = "1389754082821947392";
     const SLEEPER_BASE = "https://api.sleeper.app/v1";
     const ESPN_BASE = "https://lm-api-reads.fantasy.espn.com/apis/v3/games/ffl";
@@ -3800,8 +3891,306 @@
     }
 
     /* ==========================================================================
-       3B. PUBLIC ESPN FANTASY FOOTBALL ADAPTER
+       3B. ESPN AUTH, NATIVE CAPACITOR COOKIE BRIDGE & MULTI-SEASON ADAPTER
        ========================================================================== */
+    const ESPN_AUTH_STORAGE_KEY = "fantasy_insights_espn_auth_v1";
+
+    function isNativeCapacitorApp() {
+      const cap = window.Capacitor;
+      if (!cap) return false;
+      if (typeof cap.isNativePlatform === "function") return Boolean(cap.isNativePlatform());
+      const plat = typeof cap.getPlatform === "function" ? cap.getPlatform() : "";
+      return plat === "android" || plat === "ios";
+    }
+
+    function normalizeEspnSwid(raw) {
+      const s = String(raw || "").trim();
+      if (!s) return "";
+      if (s.startsWith("{") && s.endsWith("}")) return s.toUpperCase();
+      return `{${s.replace(/^\{+|\}+$/g, "").toUpperCase()}}`;
+    }
+
+    function getEspnAuthConfig() {
+      try {
+        const raw = localStorage.getItem(ESPN_AUTH_STORAGE_KEY);
+        if (!raw) return { swid: "", espnS2: "", relayUrl: "", method: "" };
+        const parsed = JSON.parse(raw);
+        return {
+          swid: normalizeEspnSwid(parsed.swid || ""),
+          espnS2: String(parsed.espnS2 || "").trim(),
+          relayUrl: String(parsed.relayUrl || "").trim().replace(/\/+$/, ""),
+          method: String(parsed.method || "manual")
+        };
+      } catch (e) {
+        return { swid: "", espnS2: "", relayUrl: "", method: "" };
+      }
+    }
+
+    function hasEspnAuthCredentials() {
+      const cfg = getEspnAuthConfig();
+      return Boolean(cfg.espnS2 && cfg.swid);
+    }
+
+    function saveEspnAuthConfig({ swid, espnS2, relayUrl = "", method = "manual" }) {
+      const cleanSwid = normalizeEspnSwid(swid);
+      const cleanS2 = String(espnS2 || "").trim();
+      const cleanRelay = String(relayUrl || "").trim().replace(/\/+$/, "");
+      try {
+        localStorage.setItem(ESPN_AUTH_STORAGE_KEY, JSON.stringify({
+          swid: cleanSwid,
+          espnS2: cleanS2,
+          relayUrl: cleanRelay,
+          method,
+          connectedAt: Date.now()
+        }));
+      } catch (e) {}
+      updateEspnAuthUI();
+    }
+
+    function disconnectEspnAccount() {
+      try {
+        localStorage.removeItem(ESPN_AUTH_STORAGE_KEY);
+      } catch (e) {}
+      const capCookies = window.Capacitor?.Plugins?.CapacitorCookies;
+      if (capCookies && typeof capCookies.clearCookies === "function") {
+        capCookies.clearCookies({ url: "https://fantasy.espn.com" }).catch(() => {});
+      }
+      updateEspnAuthUI();
+      closeEspnConnectModal();
+      showStatus("Disconnected ESPN account credentials.");
+      setTimeout(() => document.getElementById("statusBanner").classList.add("hidden"), 2600);
+    }
+
+    function updateEspnAuthUI() {
+      const cfg = getEspnAuthConfig();
+      const connected = Boolean(cfg.espnS2 && cfg.swid);
+      const isNative = isNativeCapacitorApp();
+
+      const emptyBtnLabel = document.getElementById("emptyEspnConnectLabel");
+      const emptyBadge = document.getElementById("emptyEspnStatusBadge");
+      if (emptyBtnLabel) {
+        emptyBtnLabel.textContent = connected ? "ESPN Account Connected" : "Connect ESPN Account";
+      }
+      if (emptyBadge) {
+        emptyBadge.classList.toggle("hidden", !connected);
+        emptyBadge.className = connected ? "badge badge-win" : "badge badge-neutral hidden";
+        emptyBadge.textContent = cfg.method === "native" ? "Connected (App)" : "Connected";
+      }
+
+      const settingsBadge = document.getElementById("settingsEspnAuthBadge");
+      const settingsConnectBtn = document.getElementById("settingsEspnConnectBtn");
+      const settingsDisconnectBtn = document.getElementById("settingsEspnDisconnectBtn");
+      if (settingsBadge) {
+        settingsBadge.textContent = connected
+          ? (cfg.method === "native" ? "Connected (Native App)" : "Connected")
+          : "Not Connected";
+        settingsBadge.className = connected ? "badge badge-win" : "badge badge-neutral";
+      }
+      if (settingsConnectBtn) {
+        settingsConnectBtn.textContent = connected ? "✓ ESPN Connected" : "🔑 Connect ESPN Account";
+      }
+      if (settingsDisconnectBtn) {
+        settingsDisconnectBtn.classList.toggle("hidden", !connected);
+      }
+
+      const bridgeEnvBadge = document.getElementById("espnBridgeEnvBadge");
+      const launchLoginBtn = document.getElementById("espnLaunchLoginBtn");
+      const disconnectModalBtn = document.getElementById("espnDisconnectModalBtn");
+      if (bridgeEnvBadge) {
+        bridgeEnvBadge.textContent = isNative ? "Native App Ready" : "Web / PWA";
+        bridgeEnvBadge.className = isNative ? "badge badge-win" : "badge badge-neutral";
+      }
+      if (launchLoginBtn) {
+        launchLoginBtn.textContent = isNative ? "🔑 Sign In with ESPN (In-App)" : "↗ Open ESPN Fantasy in Browser";
+      }
+      if (disconnectModalBtn) {
+        disconnectModalBtn.classList.toggle("hidden", !connected);
+      }
+    }
+
+    async function trySyncNativeCapacitorCookies() {
+      const cap = window.Capacitor;
+      if (!cap || !cap.Plugins) return null;
+
+      // 1. Check custom EspnAuth native plugin first
+      if (cap.Plugins.EspnAuth) {
+        if (typeof cap.Plugins.EspnAuth.getStoredCookies === "function") {
+          const res = await cap.Plugins.EspnAuth.getStoredCookies().catch(() => null);
+          if (res && res.espnS2 && res.swid) {
+            return { espnS2: res.espnS2, swid: res.swid };
+          }
+        }
+      }
+
+      // 2. Check built-in @capacitor/cookies plugin
+      if (cap.Plugins.CapacitorCookies && typeof cap.Plugins.CapacitorCookies.getCookies === "function") {
+        const cookieMap = await cap.Plugins.CapacitorCookies.getCookies({ url: "https://fantasy.espn.com" }).catch(() => null);
+        if (cookieMap && cookieMap.espn_s2 && cookieMap.SWID) {
+          return { espnS2: cookieMap.espn_s2, swid: cookieMap.SWID };
+        }
+      }
+
+      return null;
+    }
+
+    async function connectEspnAccount() {
+      const cap = window.Capacitor;
+      if (isNativeCapacitorApp() && cap?.Plugins?.EspnAuth?.loginAndGetCookies) {
+        try {
+          const res = await cap.Plugins.EspnAuth.loginAndGetCookies();
+          if (res && res.espnS2 && res.swid) {
+            saveEspnAuthConfig({ swid: res.swid, espnS2: res.espnS2, method: "native" });
+            if (getActiveLeagueId()) {
+              await syncNow(true);
+            } else {
+              showStatus("ESPN account connected! Enter your ESPN League ID to load all seasons.");
+            }
+            return;
+          }
+        } catch (err) {
+          openEspnConnectModal(err?.message || "ESPN sign-in was cancelled.");
+          return;
+        }
+      }
+      openEspnConnectModal();
+    }
+
+    function openEspnConnectModal(errMsg = "") {
+      const cfg = getEspnAuthConfig();
+      const swidInp = document.getElementById("espnSwidInput");
+      const s2Inp = document.getElementById("espnS2Input");
+      const relayInp = document.getElementById("espnRelayUrlInput");
+      const errEl = document.getElementById("espnConnectError");
+
+      if (swidInp) swidInp.value = cfg.swid || "";
+      if (s2Inp) s2Inp.value = cfg.espnS2 || "";
+      if (relayInp) relayInp.value = cfg.relayUrl || "";
+      if (errEl) {
+        if (errMsg) {
+          errEl.textContent = errMsg;
+          errEl.classList.remove("hidden");
+        } else {
+          errEl.classList.add("hidden");
+        }
+      }
+      updateEspnAuthUI();
+      document.getElementById("espnConnectModalBackdrop").classList.remove("hidden");
+    }
+
+    function closeEspnConnectModal() {
+      document.getElementById("espnConnectModalBackdrop").classList.add("hidden");
+    }
+
+    function closeEspnConnectModalOnBackdrop(e) {
+      if (e.target.id === "espnConnectModalBackdrop") closeEspnConnectModal();
+    }
+
+    async function launchEspnLoginFlow() {
+      const cap = window.Capacitor;
+      if (isNativeCapacitorApp() && cap?.Plugins?.EspnAuth?.loginAndGetCookies) {
+        try {
+          const res = await cap.Plugins.EspnAuth.loginAndGetCookies();
+          if (res && res.espnS2 && res.swid) {
+            saveEspnAuthConfig({ swid: res.swid, espnS2: res.espnS2, method: "native" });
+            closeEspnConnectModal();
+            if (getActiveLeagueId()) {
+              await syncNow(true);
+            }
+            return;
+          }
+        } catch (err) {
+          const errEl = document.getElementById("espnConnectError");
+          if (errEl) {
+            errEl.textContent = err?.message || "Could not complete native ESPN login.";
+            errEl.classList.remove("hidden");
+          }
+          return;
+        }
+      }
+      window.open("https://www.espn.com/fantasy/", "_blank", "noopener");
+    }
+
+    async function saveEspnCredentialsFromModal() {
+      const swidVal = document.getElementById("espnSwidInput")?.value || "";
+      const s2Val = document.getElementById("espnS2Input")?.value || "";
+      const relayVal = document.getElementById("espnRelayUrlInput")?.value || "";
+      const errEl = document.getElementById("espnConnectError");
+
+      if (!swidVal.trim() || !s2Val.trim()) {
+        if (errEl) {
+          errEl.textContent = "Please enter both SWID and espn_s2 cookie values.";
+          errEl.classList.remove("hidden");
+        }
+        return;
+      }
+
+      if (errEl) errEl.classList.add("hidden");
+      saveEspnAuthConfig({
+        swid: swidVal,
+        espnS2: s2Val,
+        relayUrl: relayVal,
+        method: isNativeCapacitorApp() ? "native" : "manual"
+      });
+      closeEspnConnectModal();
+      closeSettingsModal();
+
+      if (getActiveLeagueId()) {
+        await syncNow(true);
+      } else {
+        showStatus("ESPN credentials saved! Enter your ESPN League ID to load all seasons.");
+      }
+    }
+
+    function exportLeagueArchiveJson() {
+      const raw = localStorage.getItem(ARCHIVE_CACHE_KEY) || "{}";
+      const blob = new Blob([raw], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `fantasy-insights-archive-${getActiveLeagueId() || "export"}.json`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+    }
+
+    function importLeagueArchiveJson(event) {
+      const file = event.target?.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = async () => {
+        try {
+          const imported = JSON.parse(String(reader.result || "{}"));
+          if (!imported || typeof imported !== "object") {
+            throw new Error("Invalid archive JSON file.");
+          }
+          const existing = JSON.parse(localStorage.getItem(ARCHIVE_CACHE_KEY) || "{}");
+          const merged = { ...existing, ...imported };
+          localStorage.setItem(ARCHIVE_CACHE_KEY, JSON.stringify(merged));
+
+          // Auto-detect league ID from imported keys if none is currently active
+          if (!getActiveLeagueId()) {
+            const firstKey = Object.keys(imported)[0] || "";
+            const m = firstKey.match(/^(ESPN|SLEEPER)_(\d+)/);
+            if (m) {
+              closeEspnConnectModal();
+              await setActiveLeagueId(m[2], "leagueIdError", m[1]);
+              return;
+            }
+          }
+          closeEspnConnectModal();
+          await syncNow(false);
+        } catch (err) {
+          const errEl = document.getElementById("espnConnectError");
+          if (errEl) {
+            errEl.textContent = err.message || "Failed to import JSON archive.";
+            errEl.classList.remove("hidden");
+          }
+        }
+      };
+      reader.readAsText(file);
+      event.target.value = "";
+    }
     const ESPN_LINEUP_SLOT_MAP = {
       0: "QB",
       2: "RB",
@@ -3825,16 +4214,74 @@
     };
 
     async function fetchEspnJson(url) {
+      const auth = getEspnAuthConfig();
+      const hasCookies = Boolean(auth.espnS2 && auth.swid);
+      const cookieHeader = hasCookies ? `espn_s2=${auth.espnS2}; SWID=${auth.swid}` : "";
+      const cap = window.Capacitor;
+
+      // 1. Native Capacitor Bridge (bypasses browser CORS cookie restrictions in Play Store / App Store builds)
+      if (hasCookies && isNativeCapacitorApp() && cap?.Plugins) {
+        if (cap.Plugins.EspnAuth && typeof cap.Plugins.EspnAuth.fetchWithCookies === "function") {
+          const nativeRes = await cap.Plugins.EspnAuth.fetchWithCookies({
+            url,
+            espnS2: auth.espnS2,
+            swid: auth.swid
+          });
+          if (nativeRes?.status === 401 || nativeRes?.status === 403) {
+            throw new Error("ESPN session expired. Tap 'Connect ESPN Account' to sign in again.");
+          }
+          if (nativeRes?.data) {
+            return typeof nativeRes.data === "string" ? JSON.parse(nativeRes.data) : nativeRes.data;
+          }
+        }
+        if (cap.Plugins.CapacitorHttp && typeof cap.Plugins.CapacitorHttp.get === "function") {
+          const httpRes = await cap.Plugins.CapacitorHttp.get({
+            url,
+            headers: { Cookie: cookieHeader, Accept: "application/json" }
+          });
+          if (httpRes.status === 401 || httpRes.status === 403) {
+            throw new Error("ESPN session expired. Tap 'Connect ESPN Account' to sign in again.");
+          }
+          if (httpRes.status >= 200 && httpRes.status < 300 && httpRes.data) {
+            return typeof httpRes.data === "string" ? JSON.parse(httpRes.data) : httpRes.data;
+          }
+        }
+      }
+
+      // 2. Optional CORS Relay Proxy (for web browser users with espn_s2 & SWID)
+      if (hasCookies && auth.relayUrl) {
+        const targetUrl = `${auth.relayUrl}?url=${encodeURIComponent(url)}`;
+        const relayRes = await fetch(targetUrl, {
+          headers: {
+            "X-ESPN-S2": auth.espnS2,
+            "X-ESPN-SWID": auth.swid,
+            Accept: "application/json"
+          }
+        });
+        if (relayRes.status === 401 || relayRes.status === 403) {
+          throw new Error("ESPN rejected credentials. Re-check SWID & espn_s2 in Connect ESPN Account.");
+        }
+        if (!relayRes.ok) {
+          throw new Error(`ESPN relay error (${relayRes.status})`);
+        }
+        return relayRes.json();
+      }
+
+      // 3. Direct Browser Fetch (works for public current-season ESPN leagues without login)
       const res = await fetch(url, { credentials: "omit" });
       if (res.status === 401 || res.status === 403) {
-        throw new Error("ESPN league is private. Set League Visibility to Public in ESPN League Manager Settings.");
+        throw new Error(
+          hasCookies
+            ? "Browser blocked attaching ESPN cookies directly. Use the native mobile app or add a CORS Relay URL in Connect ESPN Account."
+            : "ESPN league is private or historical data is locked. Tap 'Connect ESPN Account' in Settings to unlock."
+        );
       }
       if (!res.ok) {
         throw new Error(`ESPN API error (${res.status})`);
       }
       const text = await res.text();
       if (text.trim().startsWith("<")) {
-        throw new Error("ESPN returned an HTML page instead of JSON (league may be private or invalid).");
+        throw new Error("ESPN returned an HTML page instead of JSON (league may be private or require ESPN login).");
       }
       return JSON.parse(text);
     }
@@ -3877,8 +4324,13 @@
     }
 
     async function fetchSingleEspnSeason(leagueId, seasonYear, nflState) {
-      const url = `${ESPN_BASE}/seasons/${seasonYear}/segments/0/leagues/${leagueId}?view=mSettings&view=mTeam&view=mRoster&view=mMatchup&view=mMatchupScore&view=mDraftDetail`;
-      const data = await fetchEspnJson(url);
+      const yrNum = Number(seasonYear);
+      const viewsQuery = "view=mSettings&view=mTeam&view=mRoster&view=mMatchup&view=mMatchupScore&view=mDraftDetail";
+      const url = yrNum >= 2018
+        ? `${ESPN_BASE}/seasons/${yrNum}/segments/0/leagues/${leagueId}?${viewsQuery}`
+        : `${ESPN_BASE}/leagueHistory/${leagueId}?seasonId=${yrNum}&${viewsQuery}`;
+      const rawData = await fetchEspnJson(url);
+      const data = Array.isArray(rawData) ? rawData[0] : rawData;
       if (!data || !Array.isArray(data.teams) || data.teams.length === 0) {
         throw new Error(`No ESPN league data found for ID ${leagueId} in ${seasonYear}.`);
       }
@@ -4193,7 +4645,9 @@
 
       const seasons = [latestSeasonObj];
       let cachedCount = 0;
-      const olderYears = latestSeasonObj.previous_espn_seasons || [];
+      let lockedHistoryCount = 0;
+      const latestYr = Number(latestSeasonObj.season);
+      const olderYears = (latestSeasonObj.previous_espn_seasons || []).filter(y => y < latestYr);
 
       for (const yr of olderYears) {
         const cacheKey = `ESPN_${leagueId}_${yr}`;
@@ -4207,12 +4661,11 @@
           seasons.push(histSeason);
           cached[cacheKey] = histSeason;
         } catch (e) {
-          // ESPN restricted historical seasons post-2025 without auth cookies; keep available seasons
-          break;
+          lockedHistoryCount++;
         }
       }
 
-      return { seasons, cachedCount };
+      return { seasons, cachedCount, lockedHistoryCount };
     }
 
     function buildManagerDirectory(seasons) {
@@ -4277,6 +4730,7 @@
         let detectedSource = "";
         let seasons = [];
         let cachedCount = 0;
+        let lockedHistoryCount = 0;
         let firstError = null;
 
         for (const candidate of order) {
@@ -4290,6 +4744,7 @@
               const res = await fetchAllEspnSeasons(activeId, nflState, cached, forceFull);
               seasons = res.seasons;
               cachedCount = res.cachedCount;
+              lockedHistoryCount = res.lockedHistoryCount || 0;
             }
             detectedSource = candidate;
             break;
@@ -4341,11 +4796,19 @@
         }
 
         hideLoadingSplash();
-        showStatus(
-          `Synced ${detectedSource} (${seasons.length} season${seasons.length === 1 ? "" : "s"}) at ${new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}`,
-          `${cachedCount} cached / ${seasons.length - cachedCount} live`
-        );
-        setTimeout(() => document.getElementById("statusBanner").classList.add("hidden"), 3800);
+        if (detectedSource === "ESPN" && lockedHistoryCount > 0) {
+          showStatus(
+            `Loaded ${seasons.length} ESPN season • ${lockedHistoryCount} past season${lockedHistoryCount === 1 ? "" : "s"} locked by ESPN (tap Settings → Connect ESPN Account to unlock).`,
+            "Auth Needed"
+          );
+          setTimeout(() => document.getElementById("statusBanner").classList.add("hidden"), 7500);
+        } else {
+          showStatus(
+            `Synced ${detectedSource} (${seasons.length} season${seasons.length === 1 ? "" : "s"}) at ${new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}`,
+            `${cachedCount} cached / ${seasons.length - cachedCount} live`
+          );
+          setTimeout(() => document.getElementById("statusBanner").classList.add("hidden"), 3800);
+        }
       } catch (err) {
         hideLoadingSplash();
         document.getElementById("statusBanner").classList.add("hidden");
@@ -9872,7 +10335,7 @@
       }
 
       function isOverlayOpen() {
-        const ids = ["tradeModalBackdrop", "tradeVizModalBackdrop", "injuryModalBackdrop", "luckModalBackdrop", "commishModalBackdrop", "closeGamesModalBackdrop", "leagueIdModalBackdrop", "matchupDetailModalBackdrop", "teamProfileModalBackdrop", "aiDrawer"];
+        const ids = ["tradeModalBackdrop", "tradeVizModalBackdrop", "injuryModalBackdrop", "luckModalBackdrop", "commishModalBackdrop", "closeGamesModalBackdrop", "leagueIdModalBackdrop", "espnConnectModalBackdrop", "matchupDetailModalBackdrop", "teamProfileModalBackdrop", "aiDrawer"];
         return ids.some(id => {
           const el = document.getElementById(id);
           return el && !el.classList.contains("hidden");
@@ -10464,6 +10927,13 @@
       } else {
         document.getElementById("headerSub").textContent = "No League Selected";
       }
+
+      updateEspnAuthUI();
+      trySyncNativeCapacitorCookies().then(nativeCreds => {
+        if (nativeCreds && nativeCreds.espnS2 && nativeCreds.swid) {
+          saveEspnAuthConfig({ swid: nativeCreds.swid, espnS2: nativeCreds.espnS2, method: "native" });
+        }
+      });
 
       applyLeagueModeUI();
       if (activeLeagueIdState) {
