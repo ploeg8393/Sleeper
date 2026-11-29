@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Fantasy Insights" />
-  <title>Fantasy Insights V4.0 — Multi-Season Analytics</title>
+  <title>Fantasy Insights V4.1 — Multi-Season Analytics</title>
   <style>
     :root {
       color-scheme: dark;
@@ -1799,7 +1799,7 @@
 
   <div class="app-top-banner" id="topAppBanner">
     <span>Fantasy Insights</span>
-    <span class="version-pill" id="appVersionBadge">V4.0</span>
+    <span class="version-pill" id="appVersionBadge">V4.1</span>
   </div>
 
   <div id="loadingSplashScreen" class="loading-splash hidden" role="status" aria-live="polite">
@@ -3024,7 +3024,7 @@
     /* ==========================================================================
        1. HARDCODED LEAGUE ID, CACHE KEYS & AUTOMATIC THEME SYNC
        ========================================================================== */
-    const APP_VERSION = "V4.0";
+    const APP_VERSION = "V4.1";
     const CUSTOM_RULES_LEAGUE_ID = "1389754082821947392";
     const SLEEPER_BASE = "https://api.sleeper.app/v1";
     const ESPN_BASE = "https://lm-api-reads.fantasy.espn.com/apis/v3/games/ffl";
@@ -3333,7 +3333,7 @@
       closeSettingsModal();
       applyLeagueModeUI();
     }
-    const ARCHIVE_CACHE_KEY = "sleeper_vault_seasons_cache_v7";
+    const ARCHIVE_CACHE_KEY = "sleeper_vault_seasons_cache_v8";
     const PLAYERS_CACHE_KEY = "sleeper_vault_players_compact_v5";
     const PLAYERS_TS_KEY = "sleeper_vault_players_ts_v5";
     const MNF_SCHEDULE_CACHE_KEY = "sleeper_vault_mnf_schedule_v1";
@@ -4323,16 +4323,71 @@
       return slots.length > 0 ? slots : ["QB", "RB", "RB", "WR", "WR", "TE", "FLEX", "K", "DEF"];
     }
 
+    function mapEspnRosterEntriesToSlots(rosterEntries, startingSlots) {
+      const startersBySlot = {};
+      for (const s of startingSlots) {
+        if (!startersBySlot[s]) startersBySlot[s] = [];
+      }
+      const extraStarters = [];
+      const players = [];
+      const playersPoints = {};
+
+      for (const ent of (rosterEntries || [])) {
+        const pInfo = ent.playerPoolEntry?.player;
+        const pid = registerEspnPlayerMeta(pInfo);
+        if (!pid) continue;
+        const pPts = Number(ent.playerPoolEntry?.appliedStatTotal ?? ent.appliedStatTotal ?? 0);
+        players.push(pid);
+        playersPoints[pid] = pPts;
+
+        const slotId = Number(ent.lineupSlotId);
+        if (slotId !== 20 && slotId !== 21) {
+          const slotLabel = ESPN_LINEUP_SLOT_MAP[slotId] || "FLEX";
+          if (startersBySlot[slotLabel]) {
+            startersBySlot[slotLabel].push({ pid, pts: pPts });
+          } else {
+            extraStarters.push({ pid, pts: pPts });
+          }
+        }
+      }
+
+      const starters = [];
+      const startersPoints = [];
+      for (const s of startingSlots) {
+        const bucket = startersBySlot[s];
+        if (bucket && bucket.length > 0) {
+          const item = bucket.shift();
+          starters.push(item.pid);
+          startersPoints.push(item.pts);
+        } else if (extraStarters.length > 0) {
+          const item = extraStarters.shift();
+          starters.push(item.pid);
+          startersPoints.push(item.pts);
+        } else {
+          starters.push(null);
+          startersPoints.push(0);
+        }
+      }
+
+      return { starters, startersPoints, players, playersPoints };
+    }
+
     async function fetchSingleEspnSeason(leagueId, seasonYear, nflState) {
       const yrNum = Number(seasonYear);
-      const viewsQuery = "view=mSettings&view=mTeam&view=mRoster&view=mMatchup&view=mMatchupScore&view=mDraftDetail";
-      const url = yrNum >= 2018
+      const currentNflYr = Number(nflState?.season || new Date().getFullYear());
+      const viewsQuery = "view=mSettings&view=mTeam&view=mRoster&view=mMatchup&view=mMatchupScore&view=mDraftDetail&view=kona_player_info";
+      const baseLeagueUrl = yrNum >= 2018
         ? `${ESPN_BASE}/seasons/${yrNum}/segments/0/leagues/${leagueId}?${viewsQuery}`
         : `${ESPN_BASE}/leagueHistory/${leagueId}?seasonId=${yrNum}&${viewsQuery}`;
-      const rawData = await fetchEspnJson(url);
+      const rawData = await fetchEspnJson(baseLeagueUrl);
       const data = Array.isArray(rawData) ? rawData[0] : rawData;
       if (!data || !Array.isArray(data.teams) || data.teams.length === 0) {
         throw new Error(`No ESPN league data found for ID ${leagueId} in ${seasonYear}.`);
+      }
+
+      // Register any top-level player pool metadata if returned
+      for (const pWrap of (data.players || [])) {
+        registerEspnPlayerMeta(pWrap.player || pWrap);
       }
 
       const membersById = Object.fromEntries(
@@ -4386,60 +4441,122 @@
       const regSeasonCount = Number(data.settings?.scheduleSettings?.matchupPeriodCount || 14);
       const playoffWeekStart = regSeasonCount + 1;
 
-      // Group schedule items into weekly matchups
-      const scheduleByWeek = {};
+      // Determine all played scoring periods (weeks) in this season
+      const playedScoringPeriodsSet = new Set();
       for (const m of (data.schedule || [])) {
-        const wk = Number(m.matchupPeriodId || 0);
-        if (!wk || !m.home || !m.away) continue;
-        if (!scheduleByWeek[wk]) scheduleByWeek[wk] = [];
-        scheduleByWeek[wk].push(m);
+        if (!m.home || !m.away) continue;
+        const hBySp = m.home.pointsByScoringPeriod || {};
+        const aBySp = m.away.pointsByScoringPeriod || {};
+        const spKeys = [...new Set([...Object.keys(hBySp), ...Object.keys(aBySp)])].map(Number).filter(Boolean);
+        if (spKeys.length > 0) {
+          for (const sp of spKeys) {
+            if (Number(hBySp[sp] || 0) > 0 || Number(aBySp[sp] || 0) > 0) {
+              playedScoringPeriodsSet.add(sp);
+            }
+          }
+        } else {
+          const mp = Number(m.matchupPeriodId || 0);
+          if (mp > 0 && (Number(m.home.totalPoints || 0) > 0 || Number(m.away.totalPoints || 0) > 0)) {
+            playedScoringPeriodsSet.add(mp);
+          }
+        }
       }
 
-      const matchupsByWeek = {};
-      for (const [wkStr, games] of Object.entries(scheduleByWeek)) {
-        const rawEntries = [];
-        games.forEach((g, idx) => {
-          const matchupId = Number(g.id || (idx + 1));
+      const playedWeeksList = Array.from(playedScoringPeriodsSet).sort((a, b) => a - b);
+
+      // For 2018+ seasons, fetch weekly boxscores (mBoxscore) so every week has full starter + bench player scores
+      const boxscoreRosterByWeekTeam = {};
+      if (yrNum >= 2018 && playedWeeksList.length > 0) {
+        await Promise.all(playedWeeksList.map(async (wk) => {
+          try {
+            const boxUrl = `${ESPN_BASE}/seasons/${yrNum}/segments/0/leagues/${leagueId}?view=mBoxscore&view=mMatchupScore&scoringPeriodId=${wk}&matchupPeriodId=${wk}`;
+            const boxData = await fetchEspnJson(boxUrl);
+            boxscoreRosterByWeekTeam[wk] = {};
+            for (const g of (boxData.schedule || [])) {
+              for (const side of [g.home, g.away]) {
+                if (!side || side.teamId === undefined) continue;
+                const rEntries = side.rosterForCurrentScoringPeriod?.entries ||
+                  side.rosterForMatchupPeriod?.entries || [];
+                if (rEntries.length > 0) {
+                  boxscoreRosterByWeekTeam[wk][Number(side.teamId)] = rEntries;
+                }
+              }
+            }
+          } catch (e) {
+            // Skip individual week boxscore failure gracefully
+          }
+        }));
+      }
+
+      // Build weekly matchups split cleanly by scoringPeriodId (so 2-week playoff matchups split into true weekly scores!)
+      const rawEntriesByWeek = {};
+      const ensureWeekBucket = (wk) => {
+        if (!rawEntriesByWeek[wk]) rawEntriesByWeek[wk] = [];
+        return rawEntriesByWeek[wk];
+      };
+
+      for (let idx = 0; idx < (data.schedule || []).length; idx++) {
+        const g = data.schedule[idx];
+        if (!g.home || !g.away) continue;
+        const baseMatchupId = Number(g.id || (idx + 1));
+        const fallbackWk = Number(g.matchupPeriodId || 0);
+
+        const hBySp = g.home.pointsByScoringPeriod || {};
+        const aBySp = g.away.pointsByScoringPeriod || {};
+        const spKeys = [...new Set([...Object.keys(hBySp), ...Object.keys(aBySp)])]
+          .map(Number)
+          .filter(Boolean)
+          .sort((a, b) => a - b);
+
+        if (spKeys.length > 0) {
+          spKeys.forEach((spWk, spIdx) => {
+            const matchupIdForWk = baseMatchupId * 10 + spIdx;
+            for (const side of [g.home, g.away]) {
+              if (!side || side.teamId === undefined) continue;
+              const rosterId = Number(side.teamId);
+              const pts = Number(side.pointsByScoringPeriod?.[spWk] ?? (spKeys.length === 1 ? side.totalPoints : 0) ?? 0);
+              const rEntries = boxscoreRosterByWeekTeam[spWk]?.[rosterId] ||
+                (spWk === Number(data.scoringPeriodId)
+                  ? (side.rosterForCurrentScoringPeriod?.entries || side.rosterForMatchupPeriod?.entries || [])
+                  : []);
+              const mapped = mapEspnRosterEntriesToSlots(rEntries, startingSlots);
+              ensureWeekBucket(spWk).push({
+                matchup_id: matchupIdForWk,
+                roster_id: rosterId,
+                owner_id: rosterOwnerMap[rosterId],
+                points: pts,
+                starters: mapped.starters,
+                starters_points: mapped.startersPoints,
+                players: mapped.players,
+                players_points: mapped.playersPoints
+              });
+            }
+          });
+        } else if (fallbackWk > 0) {
           for (const side of [g.home, g.away]) {
             if (!side || side.teamId === undefined) continue;
             const rosterId = Number(side.teamId);
             const pts = Number(side.totalPoints || 0);
-            const rosterEntries = side.rosterForCurrentScoringPeriod?.entries ||
+            const rEntries = boxscoreRosterByWeekTeam[fallbackWk]?.[rosterId] ||
+              side.rosterForCurrentScoringPeriod?.entries ||
               side.rosterForMatchupPeriod?.entries || [];
-
-            const starters = [];
-            const startersPoints = [];
-            const players = [];
-            const playersPoints = {};
-
-            for (const ent of rosterEntries) {
-              const pInfo = ent.playerPoolEntry?.player;
-              const pid = registerEspnPlayerMeta(pInfo);
-              if (!pid) continue;
-              const pPts = Number(ent.playerPoolEntry?.appliedStatTotal ?? ent.appliedStatTotal ?? 0);
-              players.push(pid);
-              playersPoints[pid] = pPts;
-
-              const slotId = Number(ent.lineupSlotId);
-              if (slotId !== 20 && slotId !== 21) {
-                starters.push(pid);
-                startersPoints.push(pPts);
-              }
-            }
-
-            rawEntries.push({
-              matchup_id: matchupId,
+            const mapped = mapEspnRosterEntriesToSlots(rEntries, startingSlots);
+            ensureWeekBucket(fallbackWk).push({
+              matchup_id: baseMatchupId,
               roster_id: rosterId,
               owner_id: rosterOwnerMap[rosterId],
               points: pts,
-              starters,
-              starters_points: startersPoints,
-              players,
-              players_points: playersPoints
+              starters: mapped.starters,
+              starters_points: mapped.startersPoints,
+              players: mapped.players,
+              players_points: mapped.playersPoints
             });
           }
-        });
+        }
+      }
 
+      const matchupsByWeek = {};
+      for (const [wkStr, rawEntries] of Object.entries(rawEntriesByWeek)) {
         if (rawEntries.length === 0) continue;
         const allPlayMap = computeAllPlay(rawEntries);
         matchupsByWeek[wkStr] = rawEntries.map(e => ({
@@ -4448,34 +4565,64 @@
         }));
       }
 
-      // Extract podium & playoff bracket from ESPN final standings / playoff schedule
-      const sortedFinalTeams = [...data.teams].sort(
-        (a, b) => Number(a.rankCalculatedFinal || 99) - Number(b.rankCalculatedFinal || 99)
+      // Extract podium & playoff bracket (all past years yrNum < currentNflYr are always complete!)
+      const isComplete = Boolean(
+        yrNum < currentNflYr ||
+        data.status?.isActive === false ||
+        Number(data.scoringPeriodId || 0) >= 17
       );
-      const isComplete = Boolean(data.status?.isActive === false || Number(data.scoringPeriodId || 0) >= 17);
-      const champTeam = isComplete ? sortedFinalTeams.find(t => Number(t.rankCalculatedFinal) === 1) : null;
-      const runnerTeam = isComplete ? sortedFinalTeams.find(t => Number(t.rankCalculatedFinal) === 2) : null;
-      const thirdTeam = isComplete ? sortedFinalTeams.find(t => Number(t.rankCalculatedFinal) === 3) : null;
 
       const winnersBracket = [];
       let bracketMatchCounter = 1;
+      let maxBracketRound = 0;
+      let titleBracketMatch = null;
+      let thirdBracketMatch = null;
+
       for (const g of (data.schedule || [])) {
         if (g.playoffTierType !== "WINNERS_BRACKET" || !g.home || !g.away) continue;
-        const wk = Number(g.matchupPeriodId || playoffWeekStart);
-        const rNum = Math.max(1, wk - playoffWeekStart + 1);
+        const mp = Number(g.matchupPeriodId || playoffWeekStart);
+        const rNum = Math.max(1, mp - playoffWeekStart + 1);
         const hPts = Number(g.home.totalPoints || 0);
         const aPts = Number(g.away.totalPoints || 0);
-        const wId = hPts > aPts ? g.home.teamId : aPts > hPts ? g.away.teamId : null;
-        const lId = hPts > aPts ? g.away.teamId : aPts > hPts ? g.home.teamId : null;
-        winnersBracket.push({
+        const wId = g.winner === "HOME" ? g.home.teamId : g.winner === "AWAY" ? g.away.teamId : (hPts > aPts ? g.home.teamId : aPts > hPts ? g.away.teamId : null);
+        const lId = wId === g.home.teamId ? g.away.teamId : wId === g.away.teamId ? g.home.teamId : null;
+        const node = {
           r: rNum,
           m: bracketMatchCounter++,
           t1: g.home.teamId,
           t2: g.away.teamId,
           w: wId,
           l: lId
-        });
+        };
+        winnersBracket.push(node);
+        if (rNum > maxBracketRound) maxBracketRound = rNum;
       }
+
+      // Identify championship & 3rd place games from final round if present
+      const finalRoundGames = winnersBracket.filter(m => m.r === maxBracketRound);
+      if (finalRoundGames.length >= 1) {
+        titleBracketMatch = finalRoundGames[0];
+      }
+      if (finalRoundGames.length >= 2) {
+        thirdBracketMatch = finalRoundGames[1];
+      }
+
+      const getTeamFinalRank = (t) => Number(t.rankCalculatedFinal || t.rankFinal || 99);
+      const sortedFinalTeams = [...data.teams].sort((a, b) => getTeamFinalRank(a) - getTeamFinalRank(b));
+
+      const champTeam = isComplete ? sortedFinalTeams.find(t => getTeamFinalRank(t) === 1) : null;
+      const runnerTeam = isComplete ? sortedFinalTeams.find(t => getTeamFinalRank(t) === 2) : null;
+      const thirdTeam = isComplete ? sortedFinalTeams.find(t => getTeamFinalRank(t) === 3) : null;
+
+      const champUid = champTeam
+        ? rosterOwnerMap[champTeam.id]
+        : (isComplete && titleBracketMatch?.w ? rosterOwnerMap[titleBracketMatch.w] : null);
+      const runnerUid = runnerTeam
+        ? rosterOwnerMap[runnerTeam.id]
+        : (isComplete && titleBracketMatch?.l ? rosterOwnerMap[titleBracketMatch.l] : null);
+      const thirdUid = thirdTeam
+        ? rosterOwnerMap[thirdTeam.id]
+        : (isComplete && thirdBracketMatch?.w ? rosterOwnerMap[thirdBracketMatch.w] : null);
 
       // Draft picks
       const draftPicks = (data.draftDetail?.picks || []).map(pk => {
@@ -4488,74 +4635,93 @@
           roster_id: Number(pk.teamId),
           owner_id: rosterOwnerMap[pk.teamId],
           player_id: pid,
-          pos: metaEntry?.p || "OTHER",
-          player_name: metaEntry ? `${metaEntry.n} (${metaEntry.p})` : `Player #${rawPid}`
+          pos: metaEntry?.p || getPlayerPos(pid),
+          player_name: metaEntry ? `${metaEntry.n} (${metaEntry.p})` : getPlayerLabel(pid)
         };
       }).filter(pk => pk.player_id);
 
-      // Optional ESPN transactions (trades / waivers / FA)
+      // Fetch ESPN transactions across all scoring periods (1..maxTxWeek) for 2018+ seasons
       const trades = [];
       const wireTransactions = [];
-      try {
-        const txData = await fetchEspnJson(`${ESPN_BASE}/seasons/${seasonYear}/segments/0/leagues/${leagueId}?view=mTransactions2`);
-        for (const tx of (txData.transactions || [])) {
-          if (tx.status !== "EXECUTED") continue;
-          const wk = Number(tx.scoringPeriodId || 1);
-          const adds = {};
-          const drops = {};
-          const rosterIdsSet = new Set();
-          if (tx.teamId) rosterIdsSet.add(Number(tx.teamId));
+      const seenTxIds = new Set();
 
-          for (const item of (tx.items || [])) {
-            const rawPid = String(item.playerId || "");
-            if (!rawPid) continue;
-            const pid = `espn_${rawPid}`;
-            if (item.type === "ADD" && item.toTeamId) {
-              adds[pid] = Number(item.toTeamId);
-              rosterIdsSet.add(Number(item.toTeamId));
-            } else if (item.type === "DROP" && item.fromTeamId) {
-              drops[pid] = Number(item.fromTeamId);
-              rosterIdsSet.add(Number(item.fromTeamId));
-            } else if (item.type === "TRADE") {
-              if (item.toTeamId) {
-                adds[pid] = Number(item.toTeamId);
-                rosterIdsSet.add(Number(item.toTeamId));
+      if (yrNum >= 2018) {
+        const maxTxWk = Math.max(17, ...playedWeeksList, Number(data.scoringPeriodId || 0));
+        const txWeeks = Array.from({ length: Math.min(18, maxTxWk) }, (_, i) => i + 1);
+        await Promise.all(txWeeks.map(async (wk) => {
+          try {
+            const txData = await fetchEspnJson(`${ESPN_BASE}/seasons/${yrNum}/segments/0/leagues/${leagueId}?view=mTransactions2&scoringPeriodId=${wk}`);
+            for (const tx of (txData.transactions || [])) {
+              const txId = String(tx.id || `${yrNum}_${wk}_${seenTxIds.size}`);
+              if (seenTxIds.has(txId)) continue;
+              if (tx.status && tx.status !== "EXECUTED") continue;
+              seenTxIds.add(txId);
+
+              const txWk = Number(tx.scoringPeriodId || wk);
+              const adds = {};
+              const drops = {};
+              const rosterIdsSet = new Set();
+              if (tx.teamId) rosterIdsSet.add(Number(tx.teamId));
+
+              for (const item of (tx.items || [])) {
+                const rawPid = String(item.playerId || "");
+                if (!rawPid) continue;
+                const pid = `espn_${rawPid}`;
+                if (item.type === "ADD") {
+                  if (item.toTeamId) {
+                    adds[pid] = Number(item.toTeamId);
+                    rosterIdsSet.add(Number(item.toTeamId));
+                  }
+                  if (item.fromTeamId) {
+                    drops[pid] = Number(item.fromTeamId);
+                    rosterIdsSet.add(Number(item.fromTeamId));
+                  }
+                } else if (item.type === "DROP" && item.fromTeamId) {
+                  drops[pid] = Number(item.fromTeamId);
+                  rosterIdsSet.add(Number(item.fromTeamId));
+                } else if (item.type === "TRADE") {
+                  if (item.toTeamId) {
+                    adds[pid] = Number(item.toTeamId);
+                    rosterIdsSet.add(Number(item.toTeamId));
+                  }
+                  if (item.fromTeamId) {
+                    drops[pid] = Number(item.fromTeamId);
+                    rosterIdsSet.add(Number(item.fromTeamId));
+                  }
+                }
               }
-              if (item.fromTeamId) {
-                drops[pid] = Number(item.fromTeamId);
-                rosterIdsSet.add(Number(item.fromTeamId));
+
+              const rosterIds = Array.from(rosterIdsSet);
+              const txType = String(tx.type || tx.executionType || "").toUpperCase();
+              if (txType === "TRADE") {
+                trades.push({
+                  transaction_id: txId,
+                  week: txWk,
+                  created: Number(tx.processDate || tx.proposedDate || 0),
+                  roster_ids: rosterIds,
+                  adds,
+                  drops,
+                  draft_picks: []
+                });
+              } else if (txType === "WAIVER" || txType === "FREEAGENT" || txType === "FREE_AGENT") {
+                wireTransactions.push({
+                  transaction_id: txId,
+                  type: txType === "WAIVER" ? "waiver" : "free_agent",
+                  week: txWk,
+                  roster_ids: rosterIds,
+                  adds,
+                  drops
+                });
               }
             }
+          } catch (e) {
+            // Skip scoring period if unavailable
           }
-
-          const rosterIds = Array.from(rosterIdsSet);
-          if (tx.type === "TRADE") {
-            trades.push({
-              transaction_id: String(tx.id || `${seasonYear}_${wk}_${trades.length}`),
-              week: wk,
-              created: Number(tx.processDate || tx.proposedDate || 0),
-              roster_ids: rosterIds,
-              adds,
-              drops,
-              draft_picks: []
-            });
-          } else if (tx.type === "WAIVER" || tx.type === "FREEAGENT") {
-            wireTransactions.push({
-              transaction_id: String(tx.id || `${seasonYear}_${wk}_${wireTransactions.length}`),
-              type: tx.type === "WAIVER" ? "waiver" : "free_agent",
-              week: wk,
-              roster_ids: rosterIds,
-              adds,
-              drops
-            });
-          }
-        }
-      } catch (e) {
-        // Older ESPN seasons may restrict mTransactions2; skip gracefully
+        }));
       }
 
       const prevSeasons = Array.isArray(data.status?.previousSeasons)
-        ? data.status.previousSeasons.map(Number).filter(y => y < Number(seasonYear)).sort((a, b) => b - a)
+        ? data.status.previousSeasons.map(Number).filter(y => y < yrNum).sort((a, b) => b - a)
         : [];
 
       return {
@@ -4568,9 +4734,9 @@
         has_median_game: false,
         roster_positions: startingSlots,
         playoff_week_start: playoffWeekStart,
-        champion_user_id: champTeam ? rosterOwnerMap[champTeam.id] : null,
-        runner_up_user_id: runnerTeam ? rosterOwnerMap[runnerTeam.id] : null,
-        third_place_user_id: thirdTeam ? rosterOwnerMap[thirdTeam.id] : null,
+        champion_user_id: champUid,
+        runner_up_user_id: runnerUid,
+        third_place_user_id: thirdUid,
         winners_bracket: winnersBracket,
         roster_owner_map: rosterOwnerMap,
         rosters_final: rostersFinal,
@@ -4651,8 +4817,13 @@
 
       for (const yr of olderYears) {
         const cacheKey = `ESPN_${leagueId}_${yr}`;
-        if (!forceFull && cached[cacheKey] && cached[cacheKey].status === "complete") {
-          seasons.push(cached[cacheKey]);
+        const cachedItem = cached[cacheKey];
+        // Ensure cached 2018+ seasons have weekly starter boxscore logs before reusing cache
+        const hasWeeklyBoxscores = yr < 2018 || Object.values(cachedItem?.matchups_by_week || {}).some(
+          ents => Array.isArray(ents) && ents.some(e => e.points > 0 && Array.isArray(e.starters) && e.starters.length > 0)
+        );
+        if (!forceFull && cachedItem && cachedItem.status === "complete" && hasWeeklyBoxscores) {
+          seasons.push(cachedItem);
           cachedCount++;
           continue;
         }
@@ -4915,8 +5086,8 @@
               highestScore = { pts: e.points, manager: st.name, season: s.season, week: weekStr };
             }
 
-            if (e.points > 0) {
-              const rawOpt = computeOptimalLineupPoints(e.players || [], slots, e.players_points || {});
+            if (e.points > 0 && Array.isArray(e.players) && e.players.length > 0) {
+              const rawOpt = computeOptimalLineupPoints(e.players, slots, e.players_points || {});
               const weekMaxPf = Math.max(e.points, rawOpt);
               const weekBenchDiff = Math.max(0, weekMaxPf - e.points);
 
@@ -5124,6 +5295,7 @@
             const starters = e.starters || [];
             const sPts = e.starters_points || [];
             const pPtsMap = e.players_points || {};
+            if (starters.length === 0) continue;
 
             seasonSlotDefs.forEach((def, idx) => {
               const pid = starters[idx];
@@ -5416,6 +5588,10 @@
             .sort((a, b) => a - b);
 
           const totalPlayedWeeks = playedWeekNums.length;
+          const hasWeeklyPlayerBoxscores = playedWeekNums.some(w =>
+            (s.matchups_by_week[String(w)] || []).some(e => e.points > 0 && Object.keys(e.players_points || {}).length > 0)
+          );
+          if (!hasWeeklyPlayerBoxscores) continue;
           const leagueWeeklyPts = {};
           const actualPfByOwner = {};
 
