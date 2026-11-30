@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Fantasy Insights" />
-  <title>Fantasy Insights V4.7 — Multi-Season Analytics</title>
+  <title>Fantasy Insights V4.8 — Multi-Season Analytics</title>
   <style>
     :root {
       color-scheme: dark;
@@ -2010,7 +2010,7 @@
 
   <div class="app-top-banner" id="topAppBanner">
     <span>Fantasy Insights</span>
-    <span class="version-pill" id="appVersionBadge">V4.7</span>
+    <span class="version-pill" id="appVersionBadge">V4.8</span>
   </div>
 
   <div id="loadingSplashScreen" class="loading-splash hidden" role="status" aria-live="polite">
@@ -2213,53 +2213,26 @@
         </div>
       </section>
 
-      <!-- TAB 4: TRADES, PARTNERS & WAIVER WIRE BARGAINS -->
-      <section id="tab-activity" class="tab-panel hidden">
+      <!-- TAB 4A: TRADES & DRAFT PICK TRADE ANALYSIS -->
+      <section id="tab-trades" class="tab-panel hidden">
         <div class="card">
           <div class="card-header">
-            <div class="card-title">Trades, Partners & Waiver Activity</div>
+            <div class="card-title">Trade Activity &amp; Frequent Partners</div>
           </div>
           <p style="font-size:12px; color:var(--text-secondary); margin-bottom:10px;">
-            Tap any manager row to open a window showing all trades between that owner and their trade partners.
+            Tap any manager row to inspect all trades with their partners and open the interactive Trade Visualizer.
           </p>
           <div class="table-wrap">
-            <table data-sort-table="activity">
+            <table data-sort-table="trades">
               <thead>
                 <tr>
-                  <th data-col="name" onclick="sortTable('activity', 'name')">Manager</th>
-                  <th class="num" data-col="tradesCount" onclick="sortTable('activity', 'tradesCount')">Trades</th>
-                  <th data-col="topPartnerLabel" onclick="sortTable('activity', 'topPartnerLabel')">Top Trade Partner</th>
-                  <th class="num" data-col="waiversCount" onclick="sortTable('activity', 'waiversCount')">Waivers</th>
-                  <th class="num" data-col="faCount" onclick="sortTable('activity', 'faCount')">FA Adds</th>
-                  <th class="num" data-col="totalWire" onclick="sortTable('activity', 'totalWire')">Total Wire</th>
-                  <th class="num" data-col="commishCount" onclick="sortTable('activity', 'commishCount')">Commish</th>
+                  <th data-col="name" onclick="sortTable('trades', 'name')">Manager</th>
+                  <th class="num" data-col="tradesCount" onclick="sortTable('trades', 'tradesCount')">Trades</th>
+                  <th data-col="topPartnerLabel" onclick="sortTable('trades', 'topPartnerLabel')">Top Trade Partner</th>
+                  <th class="num" data-col="uniquePartners" onclick="sortTable('trades', 'uniquePartners')">Partners</th>
                 </tr>
               </thead>
-              <tbody id="activityBody"></tbody>
-            </table>
-          </div>
-        </div>
-
-        <div class="card">
-          <div class="card-header">
-            <div class="card-title">Commissioner Transactions &amp; Roster Adjustments</div>
-          </div>
-          <p style="font-size:12px; color:var(--text-secondary); margin-bottom:10px;">
-            Tap any manager's <strong>Commish Moves</strong> value to open a popup with the full transaction details.
-          </p>
-          <div id="commishHighlightStrip" style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:10px;"></div>
-          <div class="table-wrap">
-            <table data-sort-table="commish">
-              <thead>
-                <tr>
-                  <th data-col="name" onclick="sortTable('commish', 'name')">Manager</th>
-                  <th class="num" data-col="commishCount" onclick="sortTable('commish', 'commishCount')">Commish Moves</th>
-                  <th class="num" data-col="playersAdded" onclick="sortTable('commish', 'playersAdded')">Players Added</th>
-                  <th class="num" data-col="playersDropped" onclick="sortTable('commish', 'playersDropped')">Players Dropped</th>
-                  <th class="num" data-col="picksAdjusted" onclick="sortTable('commish', 'picksAdjusted')">Picks Adj</th>
-                </tr>
-              </thead>
-              <tbody id="commishSummaryBody"></tbody>
+              <tbody id="tradesActivityBody"></tbody>
             </table>
           </div>
         </div>
@@ -2269,7 +2242,7 @@
             <div class="card-title">Draft Pick Trade Analysis (By Manager)</div>
           </div>
           <p style="font-size:12px; color:var(--text-secondary); margin-bottom:10px;">
-            Tracks each manager's average draft round given away and average draft round acquired.
+            Tracks each manager's total traded draft picks and average draft round given away vs. acquired.
           </p>
           <div id="pickTradeHighlightStrip" style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:10px;"></div>
           <div class="table-wrap">
@@ -2282,6 +2255,33 @@
                 </tr>
               </thead>
               <tbody id="pickTradeManagerBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 4B: ADDS / DROPS, WAIVER BARGAINS & COMMISSIONER MOVES -->
+      <section id="tab-adds" class="tab-panel hidden">
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">Adds, Drops &amp; Waiver Activity</div>
+          </div>
+          <p style="font-size:12px; color:var(--text-secondary); margin-bottom:10px;">
+            Total waiver claims, free-agent pickups, player drops, and commissioner roster moves per manager.
+          </p>
+          <div class="table-wrap">
+            <table data-sort-table="adds">
+              <thead>
+                <tr>
+                  <th data-col="name" onclick="sortTable('adds', 'name')">Manager</th>
+                  <th class="num" data-col="waiversCount" onclick="sortTable('adds', 'waiversCount')">Waivers</th>
+                  <th class="num" data-col="faCount" onclick="sortTable('adds', 'faCount')">FA Adds</th>
+                  <th class="num" data-col="totalWire" onclick="sortTable('adds', 'totalWire')">Total Wire</th>
+                  <th class="num" data-col="dropsCount" onclick="sortTable('adds', 'dropsCount')">Drops</th>
+                  <th class="num" data-col="commishCount" onclick="sortTable('adds', 'commishCount')">Commish</th>
+                </tr>
+              </thead>
+              <tbody id="addsActivityBody"></tbody>
             </table>
           </div>
         </div>
@@ -2310,9 +2310,33 @@
 
         <div class="card">
           <div class="card-header">
-            <div class="card-title">Top Waiver & Free-Agent Bargains</div>
+            <div class="card-title">Top Waiver &amp; Free-Agent Bargains</div>
           </div>
           <div id="topWaiverBargainsList"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">Commissioner Transactions &amp; Roster Adjustments</div>
+          </div>
+          <p style="font-size:12px; color:var(--text-secondary); margin-bottom:10px;">
+            Tap any manager's <strong>Commish Moves</strong> value to open a popup with the full transaction details.
+          </p>
+          <div id="commishHighlightStrip" style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:10px;"></div>
+          <div class="table-wrap">
+            <table data-sort-table="commish">
+              <thead>
+                <tr>
+                  <th data-col="name" onclick="sortTable('commish', 'name')">Manager</th>
+                  <th class="num" data-col="commishCount" onclick="sortTable('commish', 'commishCount')">Commish Moves</th>
+                  <th class="num" data-col="playersAdded" onclick="sortTable('commish', 'playersAdded')">Players Added</th>
+                  <th class="num" data-col="playersDropped" onclick="sortTable('commish', 'playersDropped')">Players Dropped</th>
+                  <th class="num" data-col="picksAdjusted" onclick="sortTable('commish', 'picksAdjusted')">Picks Adj</th>
+                </tr>
+              </thead>
+              <tbody id="commishSummaryBody"></tbody>
+            </table>
+          </div>
         </div>
       </section>
 
@@ -2499,7 +2523,6 @@
           <p style="font-size:12px; color:var(--text-secondary); margin-bottom:10px;" id="closeGamesCardDesc">
             Tracks games decided by less than <strong>5.0 pts</strong> and <strong>Comeback Wins</strong> (trailing entering Monday Night Football and winning after MNF games). Tap any count to view the games.
           </p>
-          <div id="closeGamesHighlightStrip" style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:10px;"></div>
           <div class="table-wrap">
             <table data-sort-table="closeGames">
               <thead>
@@ -2932,12 +2955,12 @@
             <option value="NON_DRAFTED">Waiver / Trade Only</option>
           </select>
           <select id="modalInjurySortSelect" class="grow" onchange="renderInjuryModalContent()">
+            <option value="season" selected>Sort by: Year, then Round</option>
             <option value="round">Sort by: Draft Round</option>
             <option value="weekLost">Sort by: Week Lost</option>
             <option value="weeksLostCount">Sort by: Number of Weeks Lost</option>
-            <option value="season">Sort by: Season</option>
           </select>
-          <button class="btn-icon" id="modalInjuryDirBtn" onclick="toggleModalInjuryDir()">↑ Asc</button>
+          <button class="btn-icon" id="modalInjuryDirBtn" onclick="toggleModalInjuryDir()">↓ Desc</button>
         </div>
         <div id="modalInjurySummary" style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:10px;"></div>
         <div id="modalInjuryContainer"></div>
@@ -3244,9 +3267,13 @@
       <span class="nav-icon">📋</span>
       <span>Positions</span>
     </button>
-    <button class="nav-btn" data-tab="activity" onclick="switchTab('activity')">
+    <button class="nav-btn" data-tab="trades" onclick="switchTab('trades')">
       <span class="nav-icon">🤝</span>
-      <span>Activity</span>
+      <span>Trades</span>
+    </button>
+    <button class="nav-btn" data-tab="adds" onclick="switchTab('adds')">
+      <span class="nav-icon">🔄</span>
+      <span>Adds/Drops</span>
     </button>
     <button class="nav-btn" data-tab="draft" onclick="switchTab('draft')">
       <span class="nav-icon">🎓</span>
@@ -3274,7 +3301,7 @@
     /* ==========================================================================
        1. HARDCODED LEAGUE ID, CACHE KEYS & AUTOMATIC THEME SYNC
        ========================================================================== */
-    const APP_VERSION = "V4.7";
+    const APP_VERSION = "V4.8";
     const CUSTOM_RULES_LEAGUE_ID = "1389754082821947392";
     const SLEEPER_BASE = "https://api.sleeper.app/v1";
     const ESPN_BASE = "https://lm-api-reads.fantasy.espn.com/apis/v3/games/ffl";
@@ -3603,7 +3630,8 @@
         playoffs: { col: "titles", dir: "desc" },
         positions: { col: "QB", dir: "desc" },
         efficiency: { col: "efficiencyPct", dir: "desc" },
-        activity: { col: "totalWire", dir: "desc" },
+        trades: { col: "tradesCount", dir: "desc" },
+        adds: { col: "totalWire", dir: "desc" },
         commish: { col: "commishCount", dir: "desc" },
         pickTrades: { col: "avgRoundAcq", dir: "asc" },
         waiverRoi: { col: "wireStarterPts", dir: "desc" },
@@ -3613,7 +3641,7 @@
         cutoffLuck: { col: "sixthAndLossCount", dir: "desc" },
         closeGames: { col: "closeWins", dir: "desc" }
       },
-      modalInjuryDir: "asc",
+      modalInjuryDir: "desc",
       waiverIntel: {
         liveRostersLoaded: false,
         ownerByPid: {},
@@ -3703,7 +3731,7 @@
       else if (tableKey === "playoffs") renderPlayoffHistory();
       else if (tableKey === "positions") renderPositions();
       else if (tableKey === "efficiency") renderEfficiencyCard();
-      else if (tableKey === "activity" || tableKey === "commish" || tableKey === "pickTrades" || tableKey === "waiverRoi") renderActivityAndWaivers();
+      else if (tableKey === "trades" || tableKey === "adds" || tableKey === "commish" || tableKey === "pickTrades" || tableKey === "waiverRoi") renderActivityAndWaivers();
       else if (tableKey === "draft") renderDraftAnalysis();
       else if (tableKey === "injuries") renderInjuries();
       else if (tableKey === "luck" || tableKey === "cutoffLuck" || tableKey === "closeGames") renderLuck();
@@ -5165,11 +5193,12 @@
       return dir;
     }
 
-    function showLoadingSplash(leagueId, subText = "Fetching rosters, matchups & season history...") {
+    function showLoadingSplash(leagueName = "", subText = "Fetching rosters, matchups & season history...") {
       const splash = document.getElementById("loadingSplashScreen");
       const titleEl = document.getElementById("loadingSplashText");
       const subEl = document.getElementById("loadingSplashSub");
-      if (titleEl) titleEl.textContent = `Loading League ${leagueId}`;
+      const cleanName = String(leagueName || "").trim();
+      if (titleEl) titleEl.textContent = cleanName ? `Loading ${cleanName}` : "Loading League...";
       if (subEl) subEl.textContent = subText;
       if (splash) splash.classList.remove("hidden");
     }
@@ -5177,6 +5206,42 @@
     function hideLoadingSplash() {
       const splash = document.getElementById("loadingSplashScreen");
       if (splash) splash.classList.add("hidden");
+    }
+
+    async function resolveLeagueDisplayName(activeId, order, nflState, cached) {
+      // 1. Instant lookup from local archive cache if present
+      if (cached && typeof cached === "object") {
+        if (cached[`SLEEPER_${activeId}`]?.name) {
+          return cached[`SLEEPER_${activeId}`].name;
+        }
+        const espnCachedKeys = Object.keys(cached)
+          .filter(k => k.startsWith(`ESPN_${activeId}_`) && cached[k]?.name)
+          .sort()
+          .reverse();
+        if (espnCachedKeys.length > 0) {
+          return cached[espnCachedKeys[0]].name;
+        }
+      }
+
+      // 2. Lightweight metadata lookup to display the actual League Name on the splash screen
+      const currentYr = Number(nflState?.season || new Date().getFullYear());
+      for (const candidate of order) {
+        try {
+          if (candidate === "SLEEPER") {
+            const lg = await fetchJson(`/league/${activeId}`);
+            if (lg && lg.name) return lg.name;
+          } else {
+            for (const yr of [currentYr, currentYr - 1]) {
+              try {
+                const raw = await fetchEspnJson(`${ESPN_BASE}/seasons/${yr}/segments/0/leagues/${activeId}?view=mSettings`);
+                const d = Array.isArray(raw) ? raw[0] : raw;
+                if (d?.settings?.name) return d.settings.name;
+              } catch (e) {}
+            }
+          }
+        } catch (e) {}
+      }
+      return "";
     }
 
     async function syncNow(forceFull = false) {
@@ -5188,12 +5253,22 @@
         return;
       }
       hideError();
-      showLoadingSplash(activeId);
-      showStatus(`Detecting host & syncing league ${activeId}...`);
+
+      const cachedPreview = (() => {
+        try { return JSON.parse(localStorage.getItem(ARCHIVE_CACHE_KEY) || "{}"); } catch (e) { return {}; }
+      })();
+      let initialName = cachedPreview[`SLEEPER_${activeId}`]?.name || "";
+      if (!initialName) {
+        const espnKey = Object.keys(cachedPreview).filter(k => k.startsWith(`ESPN_${activeId}_`) && cachedPreview[k]?.name).sort().reverse()[0];
+        if (espnKey) initialName = cachedPreview[espnKey].name;
+      }
+
+      showLoadingSplash(initialName, initialName ? "Fetching rosters, matchups & season history..." : "Looking up league details...");
+      showStatus(initialName ? `Syncing ${initialName}...` : "Detecting host & looking up league...");
 
       try {
         const nflState = await fetchJson("/state/nfl");
-        const cached = forceFull ? {} : JSON.parse(localStorage.getItem(ARCHIVE_CACHE_KEY) || "{}");
+        const cached = forceFull ? {} : cachedPreview;
 
         // Auto-detect source: Sleeper IDs are 15-20 digits; ESPN IDs are typically 4-12 digits.
         // Try primary candidate first, then automatically fall back to the other host if needed.
@@ -5202,6 +5277,12 @@
           : preferredLeagueSourceHint === "SLEEPER"
             ? ["SLEEPER", "ESPN"]
             : (activeId.length >= 14 ? ["SLEEPER", "ESPN"] : ["ESPN", "SLEEPER"]);
+
+        const resolvedName = initialName || await resolveLeagueDisplayName(activeId, order, nflState, cached);
+        if (resolvedName) {
+          showLoadingSplash(resolvedName, "Fetching rosters, matchups & season history...");
+          showStatus(`Syncing ${resolvedName}...`);
+        }
 
         let detectedSource = "";
         let seasons = [];
@@ -5591,6 +5672,7 @@
             partners: {},
             waiversCount: 0,
             faCount: 0,
+            dropsCount: 0,
             commishCount: 0
           };
         }
@@ -5644,6 +5726,10 @@
             if (wtx.type === "waiver") rec.waiversCount += 1;
             else if (wtx.type === "free_agent") rec.faCount += 1;
           }
+          for (const [, fromRid] of Object.entries(wtx.drops || {})) {
+            const dropUid = ownerMap[fromRid];
+            if (dropUid) ensure(dropUid).dropsCount += 1;
+          }
         }
 
         for (const ctx of (s.commissioner_transactions || [])) {
@@ -5681,6 +5767,7 @@
           ...avgs,
           topPartnerUid,
           topPartnerLabel,
+          uniquePartners: Object.keys(r.partners).length,
           totalWire: r.waiversCount + r.faCount
         };
       });
@@ -6355,15 +6442,22 @@
       const mult = dir === "desc" ? -1 : 1;
       return [...list].sort((a, b) => {
         if (sortBy === "round") {
-          return mult * (a.round - b.round || a.pickNo - b.pickNo);
+          if (a.round !== b.round) return mult * (a.round - b.round);
+          if (a.pickNo !== b.pickNo) return mult * (a.pickNo - b.pickNo);
+          return b.season - a.season;
         }
         if (sortBy === "weekLost") {
-          return mult * (a.weekLostNum - b.weekLostNum || a.round - b.round);
+          if (a.weekLostNum !== b.weekLostNum) return mult * (a.weekLostNum - b.weekLostNum);
+          return (a.round - b.round) || (a.pickNo - b.pickNo);
         }
         if (sortBy === "weeksLostCount") {
-          return mult * (a.weeksLostCount - b.weeksLostCount || a.round - b.round);
+          if (a.weeksLostCount !== b.weeksLostCount) return mult * (a.weeksLostCount - b.weeksLostCount);
+          return (a.round - b.round) || (a.pickNo - b.pickNo);
         }
-        return mult * (a.season - b.season || a.round - b.round);
+        // Default ("season"): Sort by Year (respecting asc/desc), then by Draft Round (Rd 1 first, Waiver/Trade last)
+        if (a.season !== b.season) return mult * (a.season - b.season);
+        if (a.round !== b.round) return a.round - b.round;
+        return a.pickNo - b.pickNo;
       });
     }
 
@@ -8078,9 +8172,10 @@
     function renderActivityAndWaivers() {
       const filter = getSelectedSeason();
       const { rows } = computePositionsAndActivity(filter);
-      const actSorted = sortRowsGeneric(rows.filter(r => isIncludedTeam(r.user_id)), "activity");
+      const visibleRows = rows.filter(r => isIncludedTeam(r.user_id));
 
-      document.getElementById("activityBody").innerHTML = actSorted.map(r => `
+      const tradesSorted = sortRowsGeneric(visibleRows, "trades");
+      document.getElementById("tradesActivityBody").innerHTML = tradesSorted.map(r => `
         <tr class="clickable-row" onclick="openOwnerTradeModal('${r.user_id}', '${r.topPartnerUid || "ALL"}')">
           <td>
             <div class="manager-cell">
@@ -8094,9 +8189,23 @@
               ${r.topPartnerLabel}
             </span>
           </td>
+          <td class="num">${r.uniquePartners}</td>
+        </tr>
+      `).join("");
+
+      const addsSorted = sortRowsGeneric(visibleRows, "adds");
+      document.getElementById("addsActivityBody").innerHTML = addsSorted.map(r => `
+        <tr>
+          <td>
+            <div class="manager-cell">
+              ${renderAvatar(r)}
+              <span class="manager-name">${r.name}</span>
+            </div>
+          </td>
           <td class="num">${r.waiversCount}</td>
           <td class="num">${r.faCount}</td>
           <td class="num"><span class="badge badge-neutral">${r.totalWire}</span></td>
+          <td class="num">${r.dropsCount}</td>
           <td class="num">
             <button type="button" class="luck-pill-btn ${r.commishCount > 0 ? "gold" : "zero"}"
               onclick="event.stopPropagation(); openCommishModal('${r.user_id}')">${r.commishCount}</button>
@@ -9170,8 +9279,8 @@
         if (entries.length === 0) continue;
         entries.forEach((dr, idx) => {
           const suffix = entries.length > 1
-            ? ` — Draft ${idx + 1} (${dr.rounds} Rds)`
-            : ` Draft Board (${dr.rounds} Rds)`;
+            ? ` — Draft ${idx + 1}`
+            : ` Draft Board`;
           allOptions.push({
             value: `${s.season}__${idx}`,
             season: String(s.season),
@@ -9508,15 +9617,17 @@
       const droppedCnt = enrichedPicks.filter(p => p.moveStatus === "DROPPED").length;
 
       if (legendStrip) {
-        legendStrip.innerHTML = `
-          <span class="badge badge-neutral">${maxRound} Rds • ${enrichedPicks.length} Picks • ${colTeams.length} Teams</span>
-          ${draftBoardShowMoves ? `
+        if (draftBoardShowMoves) {
+          legendStrip.classList.remove("hidden");
+          legendStrip.innerHTML = `
             <span class="badge badge-win">Kept: ${keptCnt}</span>
             <span class="badge badge-gold">Traded: ${tradedCnt}</span>
             <span class="badge badge-loss">Dropped: ${droppedCnt}</span>
-          ` : ""}
-          <span class="badge badge-neutral">Gradient: Brighter = Higher PPG • Darker = Lower PPG</span>
-        `;
+          `;
+        } else {
+          legendStrip.classList.add("hidden");
+          legendStrip.innerHTML = "";
+        }
       }
 
       const headerHtml = `
@@ -9668,7 +9779,7 @@
       const ownerUid = document.getElementById("modalInjuryOwnerSelect").value;
       const seasonFilter = document.getElementById("modalInjurySeasonSelect").value || "ALL";
       const sourceFilter = document.getElementById("modalInjurySourceSelect")?.value || "ALL";
-      const sortBy = document.getElementById("modalInjurySortSelect").value || "round";
+      const sortBy = document.getElementById("modalInjurySortSelect").value || "season";
       const meta = getManagerMeta(ownerUid);
       const { rows } = computeInjuryAnalysis(seasonFilter);
       const managerRow = rows.find(r => r.user_id === ownerUid);
@@ -10523,20 +10634,6 @@
       const rows = sortRowsGeneric(rawRows.filter(r => isIncludedTeam(r.user_id)), "closeGames", {
         closeWinPct: r => (r.closeWins + r.closeLosses) > 0 ? r.closeWinPct : -1
       });
-
-      if (rows.length > 0) {
-        const mostCloseW = [...rows].sort((a, b) => b.closeWins - a.closeWins)[0];
-        const mostCloseL = [...rows].sort((a, b) => b.closeLosses - a.closeLosses)[0];
-        const mostComebacks = [...rows].sort((a, b) => b.comebackWins - a.comebackWins)[0];
-
-        document.getElementById("closeGamesHighlightStrip").innerHTML = `
-          ${mostCloseW.closeWins > 0 ? `<span class="badge badge-win">Most Close Wins: ${mostCloseW.name} (${mostCloseW.closeWins})</span>` : ""}
-          ${mostCloseL.closeLosses > 0 ? `<span class="badge badge-loss">Most Close Losses: ${mostCloseL.name} (${mostCloseL.closeLosses})</span>` : ""}
-          ${hasAnyMnfData && mostComebacks.comebackWins > 0 ? `<span class="badge badge-gold">Most MNF Comebacks: ${mostComebacks.name} (${mostComebacks.comebackWins})</span>` : ""}
-        `;
-      } else {
-        document.getElementById("closeGamesHighlightStrip").innerHTML = "";
-      }
 
       document.getElementById("closeGamesBody").innerHTML = rows.map(r => {
         const totalClose = r.closeWins + r.closeLosses;
