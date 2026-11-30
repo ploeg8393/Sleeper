@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Fantasy Insights" />
-  <title>Fantasy Insights V5.1 — Multi-Season Analytics</title>
+  <title>Fantasy Insights V5.2 — Multi-Season Analytics</title>
   <style>
     :root {
       color-scheme: dark;
@@ -2387,7 +2387,7 @@
 
   <div class="app-top-banner" id="topAppBanner">
     <span>Fantasy Insights</span>
-    <span class="version-pill" id="appVersionBadge">V5.1</span>
+    <span class="version-pill" id="appVersionBadge">V5.2</span>
   </div>
 
   <div id="loadingSplashScreen" class="loading-splash hidden" role="status" aria-live="polite">
@@ -3710,7 +3710,7 @@
     /* ==========================================================================
        1. HARDCODED LEAGUE ID, CACHE KEYS & AUTOMATIC THEME SYNC
        ========================================================================== */
-    const APP_VERSION = "V5.1";
+    const APP_VERSION = "V5.2";
     const CUSTOM_RULES_LEAGUE_ID = "1389754082821947392";
     const SLEEPER_BASE = "https://api.sleeper.app/v1";
     const ESPN_BASE = "https://lm-api-reads.fantasy.espn.com/apis/v3/games/ffl";
@@ -4400,6 +4400,81 @@
         } catch (e) {
           // Skip gracefully if offline or rate-limited
         }
+      }));
+
+      try {
+        localStorage.setItem(MNF_SCHEDULE_CACHE_KEY, JSON.stringify(cache));
+      } catch (e) {}
+    }
+
+    async function ensureSeasonScheduleForWeeks(seasonYear, weekNums) {
+      const yr = String(seasonYear || "");
+      if (!yr || !Array.isArray(weekNums) || weekNums.length === 0) return;
+
+      let cache = {};
+      try {
+        cache = JSON.parse(localStorage.getItem(MNF_SCHEDULE_CACHE_KEY) || "{}");
+      } catch (e) {}
+
+      const currentYr = String(appData.nflState?.season || new Date().getFullYear());
+      const currentWk = Number(appData.nflState?.week || 18);
+      const jobs = [];
+
+      for (const wkRaw of weekNums) {
+        const wk = Number(wkRaw);
+        if (!wk || wk < 1 || wk > 22) continue;
+        const key = `${yr}_${wk}`;
+        const isActiveWeek = yr === currentYr && wk >= currentWk;
+
+        if (Array.isArray(appData.playingTeamsBySeasonWeek[key]) && appData.playingTeamsBySeasonWeek[key].length >= 2 && !isActiveWeek) {
+          continue;
+        }
+
+        const cachedEntry = cache[key];
+        if (cachedEntry && Array.isArray(cachedEntry.playing) && cachedEntry.playing.length >= 2 && (!isActiveWeek || (Date.now() - (cachedEntry.ts || 0) < 3 * 3600 * 1000))) {
+          appData.mnfTeamsBySeasonWeek[key] = Array.isArray(cachedEntry.teams) ? cachedEntry.teams : [];
+          appData.playingTeamsBySeasonWeek[key] = cachedEntry.playing;
+          continue;
+        }
+
+        jobs.push({ yr, wk, key });
+      }
+
+      if (jobs.length === 0) return;
+
+      const etWeekdayFmt = new Intl.DateTimeFormat("en-US", {
+        timeZone: "America/New_York",
+        weekday: "short"
+      });
+
+      await Promise.all(jobs.map(async ({ yr, wk, key }) => {
+        try {
+          const seasonType = wk <= 18 ? 2 : 3;
+          const espnWk = wk <= 18 ? wk : wk - 18;
+          const url = `https://site.api.espn.com/apis/site/v2/sports/football/nfl/scoreboard?dates=${yr}&seasontype=${seasonType}&week=${espnWk}`;
+          const res = await fetch(url, { credentials: "omit" });
+          if (!res.ok) return;
+          const data = await res.json();
+          const mnfTeams = new Set();
+          const playingTeams = new Set();
+
+          for (const ev of (data.events || [])) {
+            const comps = ev.competitions?.[0]?.competitors || [];
+            const isMon = ev.date ? (etWeekdayFmt.format(new Date(ev.date)) === "Mon") : false;
+            for (const c of comps) {
+              const abbr = normalizeNflTeamAbbr(c.team?.abbreviation);
+              if (!abbr) continue;
+              playingTeams.add(abbr);
+              if (isMon) mnfTeams.add(abbr);
+            }
+          }
+
+          const arr = Array.from(mnfTeams);
+          const playingArr = Array.from(playingTeams);
+          appData.mnfTeamsBySeasonWeek[key] = arr;
+          appData.playingTeamsBySeasonWeek[key] = playingArr;
+          cache[key] = { teams: arr, playing: playingArr, ts: Date.now() };
+        } catch (e) {}
       }));
 
       try {
@@ -9155,11 +9230,29 @@
       ].filter(w => w >= 1 && w <= 18));
 
       const weeks = Array.from(weekSet).sort((a, b) => a - b);
-      const maxLeagueWk = Object.keys(seasonObj.matchups_by_week || {}).map(Number).reduce((mx, w) => Math.max(mx, w), 0);
-      const hasAnyProjInLogs = Object.keys(extLogs.projByWeek || {}).some(k => extLogs.projByWeek[k] && extLogs.projByWeek[k].opponent);
 
-      // Build per-week timeline row with Started, Benched, IR, OUT, BYE, and Free Agent detection
-      const timeline = weeks.map(wk => {
+      // Ensure NFL schedule for this season is loaded so we know with certainty which NFL teams played each week
+      await ensureSeasonScheduleForWeeks(seasonObj.season, weeks);
+
+      const maxLeagueWk = Object.keys(seasonObj.matchups_by_week || {}).map(Number).reduce((mx, w) => Math.max(mx, w), 0);
+
+      // Build set of NFL teams that had at least one player log fantasy points in each week (secondary schedule confirmation)
+      const activeNflTeamsByWeek = {};
+      for (const wk of weeks) {
+        const activeSet = new Set();
+        for (const e of (seasonObj.matchups_by_week?.[String(wk)] || [])) {
+          for (const [otherPid, ptsVal] of Object.entries(e.players_points || {})) {
+            if (Number(ptsVal || 0) !== 0) {
+              const tCode = getPlayerNflTeam(otherPid);
+              if (tCode) activeSet.add(tCode);
+            }
+          }
+        }
+        activeNflTeamsByWeek[wk] = activeSet;
+      }
+
+      // First pass: gather raw weekly facts for each week
+      const rawTimeline = weeks.map(wk => {
         const wkStr = String(wk);
         const entries = seasonObj.matchups_by_week?.[wkStr] || [];
         const weekPlayedInLeague = entries.some(e => Number(e.points || 0) > 0);
@@ -9195,27 +9288,35 @@
         const projPts = rawProjStats ? computeFantasyPtsFromRawStats(rawProjStats, scoring) : null;
         const opp = actEntry?.opponent || projEntry?.opponent || "";
 
-        // Detect NFL Bye Week:
-        // 1) ESPN schedule playingTeamsBySeasonWeek says pNfl did NOT play in regular-season week wk
-        // 2) OR Sleeper projections log has game opponents for other weeks, but no opponent/game for this week (wk <= 18)
-        const playingTeamsForWk = appData.playingTeamsBySeasonWeek?.[`${seasonObj.season}_${wk}`];
-        const isByeBySchedule = Boolean(
-          pNfl &&
-          wk <= 18 &&
-          Array.isArray(playingTeamsForWk) &&
-          playingTeamsForWk.length >= 20 &&
-          !playingTeamsForWk.includes(pNfl)
-        );
-        const isByeByProj = Boolean(
-          wk <= 18 &&
-          hasAnyProjInLogs &&
-          !opp &&
-          !actEntry &&
-          !projEntry
-        );
-        const isBye = isByeBySchedule || isByeByProj;
+        // Determine the player's NFL team in this specific week (handles mid-season NFL trades too)
+        const wkNflTeam = normalizeNflTeamAbbr(actEntry?.team || projEntry?.team || pNfl);
 
-        // Detect IR or OUT status:
+        // Did the player's NFL team play in week wk?
+        // 1) Check ESPN official NFL schedule (playingTeamsBySeasonWeek)
+        // 2) Fallback: check if any teammate on wkNflTeam scored points in the league that week, or if player has an opponent
+        const playingTeamsForWk = appData.playingTeamsBySeasonWeek?.[`${seasonObj.season}_${wk}`];
+        let teamPlayedThisWeek = true;
+        if (wkNflTeam && wk <= 18) {
+          if (Array.isArray(playingTeamsForWk) && playingTeamsForWk.length >= 20) {
+            teamPlayedThisWeek = playingTeamsForWk.includes(wkNflTeam);
+          } else if (activeNflTeamsByWeek[wk] && activeNflTeamsByWeek[wk].size >= 16) {
+            teamPlayedThisWeek = activeNflTeamsByWeek[wk].has(wkNflTeam) || Boolean(opp);
+          }
+        }
+
+        // BYE = NFL team did NOT play that week
+        const isBye = Boolean(wkNflTeam && wk <= 18 && !teamPlayedThisWeek);
+
+        // Check if player had any actual on-field stats in this week
+        const gmsActiveVal = rawActualStats && rawActualStats.gms_active !== undefined
+          ? Number(rawActualStats.gms_active)
+          : null;
+        const hasRealStatActivity = Boolean(
+          (actualPts !== null && actualPts !== 0) ||
+          gmsActiveVal === 1 ||
+          (rawActualStats && Object.entries(rawActualStats).some(([k, v]) => !k.startsWith("pts_") && k !== "gms_active" && Number(v || 0) !== 0))
+        );
+
         const rf = ownerUid ? (seasonObj.rosters_final || []).find(r => r.owner_id === ownerUid) : null;
         const onFinalReserve = Boolean(rf && Array.isArray(rf.reserve) && rf.reserve.includes(pid));
         const weekInjRaw = String(
@@ -9224,181 +9325,265 @@
           ((isCurrentSeason && wk >= currentNflWk && liveInjStatus) ? liveInjStatus : "")
         ).toUpperCase();
 
-        const isIR = Boolean(
-          weekInjRaw === "IR" ||
-          weekInjRaw === "PUP" ||
-          (wk === maxLeagueWk && onFinalReserve && lineupRole !== "STARTED")
-        );
-
-        const gmsActiveVal = rawActualStats && rawActualStats.gms_active !== undefined
-          ? Number(rawActualStats.gms_active)
-          : null;
-        const isOut = Boolean(
-          !isIR &&
-          !isBye &&
-          (
-            weekInjRaw === "OUT" ||
-            (gmsActiveVal === 0 && (actualPts === null || actualPts === 0)) ||
-            (weekPlayedInLeague && ownerUid && lineupRole !== "STARTED" && (actualPts === null || actualPts === 0) && !rawActualStats && (weekInjRaw === "DOUBTFUL" || weekInjRaw === "QUESTIONABLE" || onFinalReserve))
-          )
-        );
-
-        // Final status priority:
-        // - If rostered & started (and not on Bye/IR/OUT), status = "STARTED"
-        // - If IR -> "IR"
-        // - Else if OUT -> "OUT"
-        // - Else if BYE -> "BYE"
-        // - Else if rostered & benched -> "BENCHED"
-        // - Else -> "UNROSTERED"
-        let status = lineupRole;
-        if (isIR) {
-          status = "IR";
-        } else if (isOut) {
-          status = "OUT";
-        } else if (isBye) {
-          status = "BYE";
-        }
-
         return {
           wk,
+          weekPlayedInLeague,
           ownerUid,
           ownerName,
           ownerAvatar,
           lineupRole,
-          status,
           actualPts,
           projPts,
           rawActualStats,
           rawProjStats,
-          opp
+          opp,
+          wkNflTeam,
+          teamPlayedThisWeek,
+          isBye,
+          gmsActiveVal,
+          hasRealStatActivity,
+          onFinalReserve,
+          weekInjRaw
+        };
+      });
+
+      // Detect contiguous IR stint at the end of the season if player ended on fantasy IR (rosters_final.reserve)
+      // or has live IR/PUP status: walk backwards from last inactive week until their last active game
+      const endedSeasonOnIR = rawTimeline.some(r => r.onFinalReserve) ||
+        (isCurrentSeason && (String(liveInjStatus || "").toUpperCase() === "IR" || String(liveInjStatus || "").toUpperCase() === "PUP"));
+      let irStintStartWk = Infinity;
+      if (endedSeasonOnIR) {
+        const lastPlayedRow = [...rawTimeline].reverse().find(r => r.hasRealStatActivity);
+        const afterLastPlayedWk = lastPlayedRow ? (lastPlayedRow.wk + 1) : 1;
+        // Verify they actually missed at least the final active league week without playing
+        const finalLeagueRow = [...rawTimeline].reverse().find(r => r.weekPlayedInLeague || r.wk === maxLeagueWk);
+        if (finalLeagueRow && !finalLeagueRow.hasRealStatActivity && finalLeagueRow.wk >= afterLastPlayedWk) {
+          irStintStartWk = afterLastPlayedWk;
+        }
+      }
+
+      const hasPlayedAnyGameThisSeason = rawTimeline.some(r => r.hasRealStatActivity);
+
+      // Second pass: classify each week cleanly into STARTED, BENCHED, IR, OUT, BYE, or UNROSTERED
+      const timeline = rawTimeline.map(r => {
+        // 1) BYE: NFL team did not play that week (unless player was on IR, in which case IR or BYE — user: "A bye is if that team didnt play that week. Out is if the team played but the player was injured. IR is if they player was on IR.")
+        const isExplicitIR = Boolean(
+          r.weekInjRaw === "IR" ||
+          r.weekInjRaw === "PUP" ||
+          (r.wk >= irStintStartWk && !r.hasRealStatActivity && (r.weekPlayedInLeague || r.wk <= currentNflWk))
+        );
+
+        const isOut = Boolean(
+          !isExplicitIR &&
+          !r.isBye &&
+          r.teamPlayedThisWeek &&
+          !r.hasRealStatActivity &&
+          (
+            r.weekInjRaw === "OUT" ||
+            r.weekInjRaw === "DOUBTFUL" ||
+            r.gmsActiveVal === 0 ||
+            (
+              (r.weekPlayedInLeague || !isCurrentSeason || r.wk < currentNflWk) &&
+              (
+                r.weekInjRaw === "QUESTIONABLE" ||
+                (hasPlayedAnyGameThisSeason && r.ownerUid && r.lineupRole !== "STARTED")
+              )
+            )
+          )
+        );
+
+        let status = r.lineupRole;
+        if (isExplicitIR) {
+          status = "IR";
+        } else if (r.isBye) {
+          status = "BYE";
+        } else if (isOut) {
+          status = "OUT";
+        }
+
+        return {
+          ...r,
+          status
         };
       });
 
       // Default selected week to most recent week with actual points or stats
       if (activePlayerModalSelectedWeek === null || !timeline.some(t => t.wk === activePlayerModalSelectedWeek)) {
-        const playedRows = timeline.filter(t => (t.actualPts !== null && t.actualPts !== 0) || t.rawActualStats);
+        const playedRows = timeline.filter(t => t.hasRealStatActivity);
         activePlayerModalSelectedWeek = playedRows.length > 0
           ? playedRows[playedRows.length - 1].wk
           : (timeline[0]?.wk || 1);
       }
 
       // Compute summary metrics
-      const validActuals = timeline.filter(t => t.actualPts !== null && (t.actualPts !== 0 || t.rawActualStats) && t.status !== "BYE");
+      const validActuals = timeline.filter(t => t.actualPts !== null && t.hasRealStatActivity && t.status !== "BYE");
       const validProjs = timeline.filter(t => t.projPts !== null && t.projPts > 0 && t.status !== "BYE");
       const avgActual = validActuals.length > 0 ? validActuals.reduce((s, t) => s + t.actualPts, 0) / validActuals.length : 0;
       const avgProj = validProjs.length > 0 ? validProjs.reduce((s, t) => s + t.projPts, 0) / validProjs.length : 0;
       const startedCnt = timeline.filter(t => t.status === "STARTED").length;
       const benchedCnt = timeline.filter(t => t.status === "BENCHED").length;
-      const irOutByeCnt = timeline.filter(t => ["IR", "OUT", "BYE"].includes(t.status)).length;
+      const outCnt = timeline.filter(t => t.status === "OUT").length;
+      const irCnt = timeline.filter(t => t.status === "IR").length;
+      const byeCnt = timeline.filter(t => t.status === "BYE").length;
 
-      // 0. Build Weekly Manager Ownership & Start/Bench/IR/OUT/BYE Strip above the Line Graph
-      const buildWeeklyOwnershipStripHtml = () => {
-        if (timeline.length === 0) return "";
-        const numCols = timeline.length;
+      // Unified SVG combining:
+      //   Top Strip: Contiguous Fantasy Manager Ownership Bar + Per-Week Status Boxes (S / B / OUT / IR / BYE / —)
+      //   Bottom Chart: Actual vs. Projected Points Line Graph
+      // Both share the EXACT SAME viewBox, padL, padR, and xForIdx(idx) so every week lines up vertically!
+      const buildUnifiedPlayerChartSvg = () => {
+        const W = 680;
+        const padL = 42;
+        const padR = 18;
+        const plotW = W - padL - padR;
+        const nCols = Math.max(1, timeline.length);
+        const stepW = nCols > 1 ? (plotW / (nCols - 1)) : plotW;
 
-        // Group consecutive weeks with the same ownerUid into contiguous team spans
+        const xForIdx = (idx) => nCols <= 1 ? (padL + plotW / 2) : (padL + (idx / (nCols - 1)) * plotW);
+
+        // Top Strip Vertical Geometry
+        const topHdrY = 12;
+        const teamRowY = 18;
+        const teamRowH = 22;
+        const statusRowY = 43;
+        const statusRowH = 20;
+
+        // Line Graph Vertical Geometry
+        const plotTop = 78;
+        const plotBottom = 226;
+        const plotH = plotBottom - plotTop;
+        const H = 246;
+
+        // 1. Group consecutive weeks with the same ownerUid into contiguous ownership spans
         const spans = [];
-        for (const t of timeline) {
+        timeline.forEach((t, idx) => {
           const key = t.ownerUid || "FREE_AGENT";
           const last = spans[spans.length - 1];
           if (last && last.key === key) {
-            last.count += 1;
+            last.endIdx = idx;
+            last.endWk = t.wk;
           } else {
             spans.push({
               key,
               ownerUid: t.ownerUid,
               ownerName: t.ownerName,
-              count: 1
+              startIdx: idx,
+              endIdx: idx,
+              startWk: t.wk,
+              endWk: t.wk
             });
           }
-        }
+        });
 
-        const weekHeadersHtml = timeline.map(t => {
-          const isSel = t.wk === activePlayerModalSelectedWeek;
-          return `<div class="pt-wk-hdr ${isSel ? "active" : ""}" onclick="selectPlayerBreakdownWeek(${t.wk})" title="Week ${t.wk}">W${t.wk}</div>`;
+        const escXml = (str) => String(str || "")
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;");
+
+        const clipDefsHtml = spans.map((sp, sIdx) => {
+          const leftX = xForIdx(sp.startIdx) - stepW / 2 + 1;
+          const rightX = xForIdx(sp.endIdx) + stepW / 2 - 1;
+          const w = Math.max(4, rightX - leftX);
+          return `<clipPath id="pt_owner_clip_${sIdx}"><rect x="${leftX.toFixed(1)}" y="${teamRowY}" width="${w.toFixed(1)}" height="${teamRowH}" rx="4" /></clipPath>`;
         }).join("");
 
-        const teamSpansHtml = spans.map(sp => {
-          if (!sp.ownerUid) {
-            return `
-              <div class="pt-team-span" style="grid-column: span ${sp.count}; background: rgba(123, 136, 150, 0.14); color: var(--text-secondary);" title="Free Agent (${sp.count} wk${sp.count === 1 ? "" : "s"})">
-                <span>Free Agent</span>
-              </div>
-            `;
-          }
-          const col = getTeamColorForOwner(sp.ownerUid);
+        const teamSpansSvg = spans.map((sp, sIdx) => {
+          const leftX = xForIdx(sp.startIdx) - stepW / 2 + 1;
+          const rightX = xForIdx(sp.endIdx) + stepW / 2 - 1;
+          const boxW = Math.max(4, rightX - leftX);
+          const centerX = leftX + boxW / 2;
+
+          const isFA = !sp.ownerUid;
+          const col = isFA ? { hex: "#8e9baa", soft: "rgba(123, 136, 150, 0.16)" } : getTeamColorForOwner(sp.ownerUid);
+          const rawName = isFA ? "Free Agent" : sp.ownerName;
+
+          // Truncate manager name cleanly to fit inside the span width
+          const maxChars = Math.max(2, Math.floor((boxW - 6) / 6.1));
+          const displayName = rawName.length > maxChars
+            ? (maxChars <= 3 ? rawName.slice(0, maxChars) : `${rawName.slice(0, maxChars - 1)}…`)
+            : rawName;
+
+          const wkRangeTxt = sp.startWk === sp.endWk ? `Wk ${sp.startWk}` : `Wks ${sp.startWk}–${sp.endWk}`;
           return `
-            <div class="pt-team-span" style="grid-column: span ${sp.count}; background: ${col.soft}; color: ${col.hex}; border-top: 2px solid ${col.hex};" title="${sp.ownerName} (${sp.count} wk${sp.count === 1 ? "" : "s"})">
-              <span class="team-color-dot" style="background:${col.hex}; width:7px; height:7px;"></span>
-              <span style="overflow:hidden; text-overflow:ellipsis;">${sp.ownerName}</span>
-            </div>
+            <g>
+              <title>${escXml(rawName)} (${wkRangeTxt})</title>
+              <rect x="${leftX.toFixed(1)}" y="${teamRowY}" width="${boxW.toFixed(1)}" height="${teamRowH}" rx="4"
+                fill="${col.soft}" stroke="${col.hex}" stroke-width="1.1" />
+              <g clip-path="url(#pt_owner_clip_${sIdx})">
+                <text x="${centerX.toFixed(1)}" y="${(teamRowY + 14.5).toFixed(1)}" text-anchor="middle"
+                  fill="${isFA ? "#a2aebc" : col.hex}" font-size="10.5" font-weight="800" font-family="sans-serif">${escXml(displayName)}</text>
+              </g>
+            </g>
           `;
         }).join("");
 
-        const statusCellsHtml = timeline.map(t => {
+        // 2. Per-week top headers, status boxes (S / B / OUT / IR / BYE / —), and vertical alignment guides
+        const topWeekLabelsSvg = timeline.map((t, idx) => {
+          const cx = xForIdx(idx);
           const isSel = t.wk === activePlayerModalSelectedWeek;
+          return `<text x="${cx.toFixed(1)}" y="${topHdrY}" text-anchor="middle" fill="${isSel ? "#63a4db" : "#7b8896"}" font-weight="${isSel ? "800" : "600"}" font-size="9.5" font-family="sans-serif" style="cursor:pointer;" onclick="selectPlayerBreakdownWeek(${t.wk})">W${t.wk}</text>`;
+        }).join("");
+
+        const statusCellsSvg = timeline.map((t, idx) => {
+          const cx = xForIdx(idx);
+          const cellX = cx - stepW / 2 + 1;
+          const cellW = Math.max(4, stepW - 2);
+          const isSel = t.wk === activePlayerModalSelectedWeek;
+
           let code = "—";
-          let cls = "st-FA";
+          let fillBg = "rgba(39, 45, 54, 0.72)";
+          let fillTxt = "#7b8896";
+          let strokeCol = "rgba(54, 62, 74, 0.9)";
           let label = "Free Agent";
 
           if (t.status === "STARTED") {
             code = "S";
-            cls = "st-S";
+            fillBg = "rgba(76, 195, 138, 0.24)";
+            fillTxt = "#6ee7b7";
+            strokeCol = "rgba(76, 195, 138, 0.55)";
             label = `Started (${t.ownerName})`;
           } else if (t.status === "BENCHED") {
             code = "B";
-            cls = "st-B";
+            fillBg = "rgba(224, 179, 84, 0.22)";
+            fillTxt = "#fcd34d";
+            strokeCol = "rgba(224, 179, 84, 0.55)";
             label = `Benched (${t.ownerName})`;
           } else if (t.status === "IR") {
             code = "IR";
-            cls = "st-IR";
+            fillBg = "rgba(229, 115, 115, 0.26)";
+            fillTxt = "#fca5a5";
+            strokeCol = "rgba(229, 115, 115, 0.6)";
             label = `IR (${t.ownerName})`;
           } else if (t.status === "OUT") {
             code = "OUT";
-            cls = "st-OUT";
+            fillBg = "rgba(229, 115, 115, 0.26)";
+            fillTxt = "#fca5a5";
+            strokeCol = "rgba(229, 115, 115, 0.6)";
             label = `Out (${t.ownerName})`;
           } else if (t.status === "BYE") {
             code = "BYE";
-            cls = "st-BYE";
+            fillBg = "rgba(99, 164, 219, 0.22)";
+            fillTxt = "#93c5fd";
+            strokeCol = "rgba(99, 164, 219, 0.55)";
             label = `Bye Week (${t.ownerName})`;
           }
 
+          const fontSize = code.length >= 3 ? "8.5" : "10";
           return `
-            <div class="pt-status-cell ${cls} ${isSel ? "selected" : ""}"
-              onclick="selectPlayerBreakdownWeek(${t.wk})"
-              title="Wk ${t.wk}: ${label}">${code}</div>
+            <g style="cursor:pointer;" onclick="selectPlayerBreakdownWeek(${t.wk})">
+              <title>Wk ${t.wk}: ${escXml(label)}</title>
+              <line x1="${cx.toFixed(1)}" y1="${statusRowY + statusRowH}" x2="${cx.toFixed(1)}" y2="${plotBottom}"
+                stroke="${isSel ? "rgba(99, 164, 219, 0.45)" : "rgba(162, 174, 188, 0.08)"}"
+                stroke-width="${isSel ? "1.6" : "1"}" ${isSel ? 'stroke-dasharray="3 3"' : ""} />
+              <rect x="${cellX.toFixed(1)}" y="${statusRowY}" width="${cellW.toFixed(1)}" height="${statusRowH}" rx="3.5"
+                fill="${fillBg}" stroke="${isSel ? "#ffffff" : strokeCol}" stroke-width="${isSel ? "1.5" : "1"}" />
+              <text x="${cx.toFixed(1)}" y="${(statusRowY + 13.5).toFixed(1)}" text-anchor="middle"
+                fill="${fillTxt}" font-size="${fontSize}" font-weight="800" font-family="sans-serif">${code}</text>
+            </g>
           `;
         }).join("");
 
-        return `
-          <div class="team-viz-card" style="padding:9px 11px;">
-            <div class="team-viz-card-head" style="margin-bottom:6px;">
-              <span class="team-viz-card-title">Weekly Fantasy Team &amp; Lineup Status</span>
-              <div style="display:flex; gap:6px; flex-wrap:wrap; font-size:10px; font-weight:700;">
-                <span style="color:#6ee7b7;">S = Started</span>
-                <span style="color:#fcd34d;">B = Benched</span>
-                <span style="color:#fca5a5;">IR/OUT</span>
-                <span style="color:#93c5fd;">BYE</span>
-              </div>
-            </div>
-            <div class="player-timeline-strip-wrap">
-              <div class="player-timeline-grid" style="grid-template-columns: repeat(${numCols}, minmax(28px, 1fr));">
-                ${weekHeadersHtml}
-                ${teamSpansHtml}
-                ${statusCellsHtml}
-              </div>
-            </div>
-          </div>
-        `;
-      };
-
-      // 1. Line Graph: Actual vs Projected Points Each Week (with IR, OUT, BYE markers)
-      const buildActualVsProjSvg = () => {
-        const W = 680, H = 215;
-        const padL = 38, padR = 16, padT = 20, padB = 28;
-        const plotW = W - padL - padR;
-        const plotH = H - padT - padB;
-
+        // 3. Line Graph Geometry (aligned to exact same cx = xForIdx(idx))
         const allVals = [
           ...timeline.map(t => t.actualPts),
           ...timeline.map(t => t.projPts)
@@ -9407,39 +9592,39 @@
         const maxY = Math.max(20, Math.ceil(((allVals.length ? Math.max(...allVals) : 20) + 2) / 5) * 5);
         const minY = Math.min(0, Math.floor((allVals.length ? Math.min(...allVals) : 0) / 5) * 5);
         const ySpan = Math.max(1, maxY - minY);
-
-        const xForIdx = (idx) => timeline.length <= 1 ? padL + plotW / 2 : padL + (idx / (timeline.length - 1)) * plotW;
-        const yForVal = (v) => padT + plotH - ((v - minY) / ySpan) * plotH;
+        const yForVal = (v) => plotTop + plotH - ((v - minY) / ySpan) * plotH;
 
         const yTicks = [minY, minY + ySpan * 0.5, maxY];
+        const gridLeft = xForIdx(0) - stepW / 2;
+        const gridRight = xForIdx(nCols - 1) + stepW / 2;
+
         const gridHtml = yTicks.map(tv => {
           const yy = yForVal(tv).toFixed(1);
           return `
-            <line x1="${padL}" y1="${yy}" x2="${W - padR}" y2="${yy}" stroke="rgba(162, 174, 188, 0.16)" stroke-width="1" />
-            <text x="${padL - 6}" y="${Number(yy) + 3.5}" text-anchor="end" fill="#7b8896" font-size="10" font-family="sans-serif">${tv.toFixed(0)}</text>
+            <line x1="${gridLeft.toFixed(1)}" y1="${yy}" x2="${gridRight.toFixed(1)}" y2="${yy}" stroke="rgba(162, 174, 188, 0.16)" stroke-width="1" />
+            <text x="${padL - 7}" y="${Number(yy) + 3.5}" text-anchor="end" fill="#7b8896" font-size="10" font-family="sans-serif">${tv.toFixed(0)}</text>
           `;
         }).join("");
 
-        const xLabelsHtml = timeline.map((t, idx) => {
-          const xx = xForIdx(idx).toFixed(1);
+        const bottomWeekLabelsSvg = timeline.map((t, idx) => {
+          const cx = xForIdx(idx);
           const isSel = t.wk === activePlayerModalSelectedWeek;
-          return `<text x="${xx}" y="${H - 7}" text-anchor="middle" fill="${isSel ? "#63a4db" : "#7b8896"}" font-weight="${isSel ? "800" : "400"}" font-size="10" font-family="sans-serif">W${t.wk}</text>`;
+          return `<text x="${cx.toFixed(1)}" y="${H - 5}" text-anchor="middle" fill="${isSel ? "#63a4db" : "#7b8896"}" font-weight="${isSel ? "800" : "400"}" font-size="10" font-family="sans-serif" style="cursor:pointer;" onclick="selectPlayerBreakdownWeek(${t.wk})">W${t.wk}</text>`;
         }).join("");
 
-        // Denote IR, OUT, and BYE weeks directly on the graph with vertical column highlight + pill badge
-        const statusMarkersHtml = timeline.map((t, idx) => {
+        // IR, OUT, and BYE badges on the line graph aligned directly at cx = xForIdx(idx)
+        const graphStatusMarkersSvg = timeline.map((t, idx) => {
           if (!["IR", "OUT", "BYE"].includes(t.status)) return "";
-          const xx = xForIdx(idx);
+          const cx = xForIdx(idx);
           const isBye = t.status === "BYE";
           const fillCol = isBye ? "#63a4db" : "#e57373";
-          const bgCol = isBye ? "rgba(99, 164, 219, 0.22)" : "rgba(229, 115, 115, 0.24)";
+          const bgCol = isBye ? "rgba(99, 164, 219, 0.24)" : "rgba(229, 115, 115, 0.26)";
           const pillW = t.status === "IR" ? 20 : 26;
-          const pillY = padT + plotH - 18;
+          const pillY = plotBottom - 18;
           return `
             <g style="cursor:pointer;" onclick="selectPlayerBreakdownWeek(${t.wk})">
-              <line x1="${xx.toFixed(1)}" y1="${padT}" x2="${xx.toFixed(1)}" y2="${padT + plotH}" stroke="${fillCol}" stroke-width="1.2" stroke-dasharray="2 3" opacity="0.55" />
-              <rect x="${(xx - pillW / 2).toFixed(1)}" y="${pillY.toFixed(1)}" width="${pillW}" height="14" rx="4" fill="${bgCol}" stroke="${fillCol}" stroke-width="1" />
-              <text x="${xx.toFixed(1)}" y="${(pillY + 10.2).toFixed(1)}" text-anchor="middle" fill="${fillCol}" font-size="8.5" font-weight="800" font-family="sans-serif">${t.status}</text>
+              <rect x="${(cx - pillW / 2).toFixed(1)}" y="${pillY.toFixed(1)}" width="${pillW}" height="14" rx="4" fill="${bgCol}" stroke="${fillCol}" stroke-width="1" />
+              <text x="${cx.toFixed(1)}" y="${(pillY + 10.2).toFixed(1)}" text-anchor="middle" fill="${fillCol}" font-size="8.5" font-weight="800" font-family="sans-serif">${t.status}</text>
             </g>
           `;
         }).join("");
@@ -9468,8 +9653,8 @@
         const actPtsArr = timeline.map((t, idx) => ({
           wk: t.wk,
           x: xForIdx(idx),
-          val: (t.status !== "BYE" && t.actualPts !== null && (t.actualPts !== 0 || t.rawActualStats)) ? t.actualPts : null,
-          y: (t.status !== "BYE" && t.actualPts !== null && (t.actualPts !== 0 || t.rawActualStats)) ? yForVal(t.actualPts) : null
+          val: (t.status !== "BYE" && t.actualPts !== null && t.hasRealStatActivity) ? t.actualPts : null,
+          y: (t.status !== "BYE" && t.actualPts !== null && t.hasRealStatActivity) ? yForVal(t.actualPts) : null
         }));
 
         const projLines = buildSegs(projPtsArr).map(seg =>
@@ -9479,11 +9664,6 @@
         const actLines = buildSegs(actPtsArr).map(seg =>
           `<polyline fill="none" stroke="#63a4db" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" points="${seg.map(p => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(" ")}" />`
         ).join("");
-
-        const selIdx = timeline.findIndex(t => t.wk === activePlayerModalSelectedWeek);
-        const selGuide = selIdx >= 0
-          ? `<line x1="${xForIdx(selIdx).toFixed(1)}" y1="${padT}" x2="${xForIdx(selIdx).toFixed(1)}" y2="${padT + plotH}" stroke="#63a4db" stroke-width="1.4" stroke-dasharray="3 3" opacity="0.7" />`
-          : "";
 
         const projDots = projPtsArr.filter(p => p.val !== null).map(p =>
           `<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="3.2" fill="#e0b354" stroke="#161a1f" stroke-width="1.2" style="cursor:pointer;" onclick="selectPlayerBreakdownWeek(${p.wk})" />`
@@ -9502,26 +9682,35 @@
         return `
           <div class="team-viz-card">
             <div class="team-viz-card-head">
-              <span class="team-viz-card-title">Actual vs. Projected Points by Week</span>
-              <div style="display:flex; gap:8px; font-size:11px; font-weight:700;">
-                <span style="color:#63a4db;">— Actual (${avgActual.toFixed(1)} PPG)</span>
-                <span style="color:#e0b354;">--- Proj (${avgProj.toFixed(1)} PPG)</span>
+              <span class="team-viz-card-title">Ownership, Lineup Status &amp; Actual vs. Projected</span>
+              <div style="display:flex; gap:8px; flex-wrap:wrap; font-size:10.5px; font-weight:700;">
+                <span style="color:#6ee7b7;">S = Start</span>
+                <span style="color:#fcd34d;">B = Bench</span>
+                <span style="color:#fca5a5;">OUT/IR</span>
+                <span style="color:#93c5fd;">BYE</span>
+                <span style="color:#63a4db;">— Actual (${avgActual.toFixed(1)})</span>
+                <span style="color:#e0b354;">--- Proj (${avgProj.toFixed(1)})</span>
               </div>
             </div>
             <div class="trade-viz-svg-wrap">
-              <svg class="trade-viz-svg" viewBox="0 0 ${W} ${H}">
+              <svg class="trade-viz-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="${escXml(pName)} weekly ownership, status, and actual vs projected chart">
+                <defs>${clipDefsHtml}</defs>
+                <text x="${padL - 7}" y="${(teamRowY + 14.5).toFixed(1)}" text-anchor="end" fill="#7b8896" font-size="9" font-weight="800" font-family="sans-serif">TEAM</text>
+                <text x="${padL - 7}" y="${(statusRowY + 13.5).toFixed(1)}" text-anchor="end" fill="#7b8896" font-size="9" font-weight="800" font-family="sans-serif">STATUS</text>
+                ${topWeekLabelsSvg}
+                ${teamSpansSvg}
+                ${statusCellsSvg}
                 ${gridHtml}
-                ${selGuide}
-                ${statusMarkersHtml}
+                ${graphStatusMarkersSvg}
                 ${projLines}
                 ${actLines}
                 ${projDots}
                 ${actDots}
-                ${xLabelsHtml}
+                ${bottomWeekLabelsSvg}
               </svg>
             </div>
             <div style="font-size:11px; color:var(--text-secondary); margin-top:4px;">
-              Tap any week dot or row below to view that week's stat breakdown (yards, TDs, receptions, fumbles, etc.).
+              Tap any week column or row below to view that week's stat breakdown (yards, TDs, receptions, fumbles, etc.).
             </div>
           </div>
         `;
@@ -9553,8 +9742,8 @@
           });
         }
 
-        const actStr = selRow.actualPts !== null ? `${selRow.actualPts.toFixed(2)} pts` : "N/A";
-        const projStr = selRow.projPts !== null && selRow.projPts > 0 ? `${selRow.projPts.toFixed(2)} pts` : "N/A";
+        const actStr = selRow.actualPts !== null && selRow.status !== "BYE" ? `${selRow.actualPts.toFixed(2)} pts` : "N/A";
+        const projStr = selRow.projPts !== null && selRow.projPts > 0 && selRow.status !== "BYE" ? `${selRow.projPts.toFixed(2)} pts` : "N/A";
         const oppStr = selRow.opp ? ` • vs ${selRow.opp}` : "";
         const statusLabel = selRow.status === "STARTED"
           ? `Started (${selRow.ownerName})`
@@ -9568,7 +9757,7 @@
                   ? `Bye Week (${selRow.ownerName})`
                   : "Free Agent";
 
-        const actBadgeCls = (selRow.actualPts !== null && selRow.projPts !== null && selRow.projPts > 0)
+        const actBadgeCls = (selRow.actualPts !== null && selRow.projPts !== null && selRow.projPts > 0 && selRow.status !== "BYE")
           ? (selRow.actualPts > selRow.projPts ? "badge-win" : selRow.actualPts < selRow.projPts ? "badge-gold" : "badge-neutral")
           : "badge-neutral";
 
@@ -9587,7 +9776,7 @@
                 </div>
               `;
             }).join("")
-          : `<p style="font-size:12px; color:var(--text-secondary);">No individual stat lines logged for Week ${selRow.wk} (${selRow.status === "BYE" ? "NFL Bye Week" : selRow.status === "IR" ? "Injured Reserve" : selRow.status === "OUT" ? "Out / Inactive" : "inactive or pre-game"}).</p>`;
+          : `<p style="font-size:12px; color:var(--text-secondary);">No individual stat lines logged for Week ${selRow.wk} (${selRow.status === "BYE" ? "NFL Bye Week — team did not play" : selRow.status === "IR" ? "Injured Reserve" : selRow.status === "OUT" ? "Out / Inactive" : "inactive or pre-game"}).</p>`;
 
         return `
           <div class="team-viz-card" id="playerWeekPointBreakdownBox" style="border-color:var(--accent);">
@@ -9609,8 +9798,6 @@
       };
 
       // 3. Weekly Team & Lineup Status Table (Every Week of the Season)
-      //    - Status denotes Started, Benched, IR, OUT, BYE, or Free Agent
-      //    - Actual column is GREEN if Actual > Projected, AMBER if Actual < Projected
       const weeklyRowsHtml = timeline.map(t => {
         const isSel = t.wk === activePlayerModalSelectedWeek;
         const statusBadge = t.status === "STARTED"
@@ -9625,7 +9812,7 @@
                   ? `<span class="badge badge-bye">BYE</span>`
                   : `<span class="badge badge-neutral">Free Agent</span>`;
 
-        const hasActual = t.actualPts !== null && (t.actualPts !== 0 || t.rawActualStats || t.status === "STARTED" || t.status === "BENCHED");
+        const hasActual = t.actualPts !== null && t.status !== "BYE" && (t.hasRealStatActivity || t.status === "STARTED" || t.status === "BENCHED");
         const hasProj = t.projPts !== null && t.projPts > 0 && t.status !== "BYE";
 
         let actColorStyle = "";
@@ -9663,14 +9850,15 @@
 
       body.innerHTML = `
         <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:10px;">
-          <span class="badge badge-win">Started: ${startedCnt} wk${startedCnt === 1 ? "" : "s"}</span>
-          <span class="badge badge-gold">Benched: ${benchedCnt} wk${benchedCnt === 1 ? "" : "s"}</span>
-          ${irOutByeCnt > 0 ? `<span class="badge badge-loss">IR/OUT/BYE: ${irOutByeCnt} wk${irOutByeCnt === 1 ? "" : "s"}</span>` : ""}
+          <span class="badge badge-win">Started: ${startedCnt}</span>
+          <span class="badge badge-gold">Benched: ${benchedCnt}</span>
+          ${outCnt > 0 ? `<span class="badge badge-loss">Out: ${outCnt}</span>` : ""}
+          ${irCnt > 0 ? `<span class="badge badge-loss">IR: ${irCnt}</span>` : ""}
+          ${byeCnt > 0 ? `<span class="badge badge-bye">Bye: ${byeCnt}</span>` : ""}
           <span class="badge badge-neutral">Avg Actual: ${avgActual.toFixed(1)} PPG</span>
           <span class="badge badge-neutral">Avg Proj: ${avgProj.toFixed(1)} PPG</span>
         </div>
-        ${buildWeeklyOwnershipStripHtml()}
-        ${buildActualVsProjSvg()}
+        ${buildUnifiedPlayerChartSvg()}
         ${buildSelectedWeekBreakdownHtml()}
         <div class="team-viz-card" style="margin-bottom:0;">
           <div class="team-viz-card-head">
