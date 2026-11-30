@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Fantasy Insights" />
-  <title>Fantasy Insights V4.9 — Multi-Season Analytics</title>
+  <title>Fantasy Insights V4.9.1 — Multi-Season Analytics</title>
   <style>
     :root {
       color-scheme: dark;
@@ -2111,7 +2111,7 @@
 
   <div class="app-top-banner" id="topAppBanner">
     <span>Fantasy Insights</span>
-    <span class="version-pill" id="appVersionBadge">V4.9</span>
+    <span class="version-pill" id="appVersionBadge">V4.9.1</span>
   </div>
 
   <div id="loadingSplashScreen" class="loading-splash hidden" role="status" aria-live="polite">
@@ -3420,7 +3420,7 @@
     /* ==========================================================================
        1. HARDCODED LEAGUE ID, CACHE KEYS & AUTOMATIC THEME SYNC
        ========================================================================== */
-    const APP_VERSION = "V4.9";
+    const APP_VERSION = "V4.9.1";
     const CUSTOM_RULES_LEAGUE_ID = "1389754082821947392";
     const SLEEPER_BASE = "https://api.sleeper.app/v1";
     const ESPN_BASE = "https://lm-api-reads.fantasy.espn.com/apis/v3/games/ffl";
@@ -9022,7 +9022,7 @@
           ? `<line x1="${lastPreValid.x.toFixed(1)}" y1="${lastPreValid.y.toFixed(1)}" x2="${firstPostValid.x.toFixed(1)}" y2="${firstPostValid.y.toFixed(1)}" stroke="#a2aebc" stroke-width="1.5" stroke-dasharray="2 3" opacity="0.65" />`
           : "";
 
-        const escAttr = (str) => String(str || "").replace(/\/g, "\\").replace(/'/g, "\'").replace(/"/g, "&quot;");
+        const escAttr = (str) => String(str || "").split("\\").join("\\\\").replace(/'/g, "&#39;").replace(/"/g, "&quot;");
 
         const renderLinesAndDots = (ptsList, strokeHex, phaseTag) => {
           const segs = buildPolylineSegments(ptsList);
