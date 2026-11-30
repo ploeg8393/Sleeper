@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Fantasy Insights" />
-  <title>Fantasy Insights V4.8 — Multi-Season Analytics</title>
+  <title>Fantasy Insights V4.9 — Multi-Season Analytics</title>
   <style>
     :root {
       color-scheme: dark;
@@ -916,24 +916,125 @@
       box-shadow: 0 0 12px rgba(224, 179, 84, 0.16);
     }
 
-    .bracket-round-col:not(:last-child) .bracket-node::after {
-      content: "";
-      position: absolute;
-      right: -12px;
-      top: 50%;
-      width: 12px;
-      height: 2px;
-      background: var(--border-strong);
+    .bracket-canvas {
+      position: relative;
+      min-width: max-content;
+      padding: 6px 4px 10px 4px;
     }
 
-    .bracket-round-col:not(:first-child) .bracket-node::before {
-      content: "";
+    .bracket-svg-lines {
       position: absolute;
-      left: -12px;
-      top: 50%;
-      width: 12px;
-      height: 2px;
-      background: var(--border-strong);
+      top: 0;
+      left: 0;
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    .bracket-abs-header {
+      position: absolute;
+      font-size: 10px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-secondary);
+      text-align: center;
+      padding: 4px 6px;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      z-index: 2;
+    }
+
+    .bracket-abs-header.final {
+      color: var(--gold);
+      border-color: var(--gold);
+      background: var(--gold-bg);
+    }
+
+    .bracket-abs-node {
+      position: absolute;
+      z-index: 2;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-strong);
+      border-radius: 8px;
+      overflow: hidden;
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.22);
+    }
+
+    .bracket-abs-node.championship {
+      border-color: var(--gold);
+      box-shadow: 0 0 14px rgba(224, 179, 84, 0.22);
+    }
+
+    .bracket-abs-node.bye-node {
+      background: rgba(39, 45, 54, 0.72);
+      border: 1px dashed var(--border-strong);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 9px;
+      font-size: 11.5px;
+      color: var(--text-primary);
+    }
+
+    .bracket-abs-node.champion-trophy-node {
+      background: linear-gradient(145deg, rgba(224, 179, 84, 0.22), rgba(56, 47, 29, 0.92));
+      border: 1.5px solid var(--gold);
+      box-shadow: 0 0 16px rgba(224, 179, 84, 0.22);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 8px 10px;
+      text-align: center;
+      gap: 4px;
+    }
+
+    .bracket-abs-node .bracket-team-slot {
+      height: 32px;
+      padding: 0 8px;
+      font-size: 11.5px;
+    }
+
+    .trade-viz-svg-wrap {
+      position: relative;
+    }
+
+    .trade-viz-hover-tip {
+      position: absolute;
+      z-index: 15;
+      pointer-events: none;
+      background: rgba(22, 26, 31, 0.96);
+      border: 1px solid var(--border-strong);
+      border-radius: 8px;
+      padding: 6px 9px;
+      font-size: 11px;
+      line-height: 1.35;
+      color: var(--text-primary);
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.48);
+      max-width: 230px;
+      white-space: normal;
+      transform: translate(-50%, -115%);
+    }
+
+    .trade-viz-hover-tip.flip-down {
+      transform: translate(-50%, 16px);
+    }
+
+    .trade-viz-hover-tip.align-left {
+      transform: translate(-8%, -115%);
+    }
+
+    .trade-viz-hover-tip.align-left.flip-down {
+      transform: translate(-8%, 16px);
+    }
+
+    .trade-viz-hover-tip.align-right {
+      transform: translate(-92%, -115%);
+    }
+
+    .trade-viz-hover-tip.align-right.flip-down {
+      transform: translate(-92%, 16px);
     }
 
     .bracket-team-slot {
@@ -2010,7 +2111,7 @@
 
   <div class="app-top-banner" id="topAppBanner">
     <span>Fantasy Insights</span>
-    <span class="version-pill" id="appVersionBadge">V4.8</span>
+    <span class="version-pill" id="appVersionBadge">V4.9</span>
   </div>
 
   <div id="loadingSplashScreen" class="loading-splash hidden" role="status" aria-live="polite">
@@ -2220,7 +2321,7 @@
             <div class="card-title">Trade Activity &amp; Frequent Partners</div>
           </div>
           <p style="font-size:12px; color:var(--text-secondary); margin-bottom:10px;">
-            Tap any manager row to inspect all trades with their partners and open the interactive Trade Visualizer.
+            Tap a <strong>Manager</strong> to see all of their trades, or tap their <strong>Top Trade Partner</strong> to see deals between those two managers.
           </p>
           <div class="table-wrap">
             <table data-sort-table="trades">
@@ -2244,7 +2345,6 @@
           <p style="font-size:12px; color:var(--text-secondary); margin-bottom:10px;">
             Tracks each manager's total traded draft picks and average draft round given away vs. acquired.
           </p>
-          <div id="pickTradeHighlightStrip" style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:10px;"></div>
           <div class="table-wrap">
             <table data-sort-table="pickTrades">
               <thead>
@@ -2267,7 +2367,7 @@
             <div class="card-title">Adds, Drops &amp; Waiver Activity</div>
           </div>
           <p style="font-size:12px; color:var(--text-secondary); margin-bottom:10px;">
-            Total waiver claims, free-agent pickups, player drops, and commissioner roster moves per manager.
+            Tap any manager's <strong>Waivers</strong>, <strong>FA Adds</strong>, <strong>Total Wire</strong>, or <strong>Drops</strong> count to inspect their full move log (including competing waiver claims).
           </p>
           <div class="table-wrap">
             <table data-sort-table="adds">
@@ -2282,28 +2382,6 @@
                 </tr>
               </thead>
               <tbody id="addsActivityBody"></tbody>
-            </table>
-          </div>
-        </div>
-
-        <div class="card">
-          <div class="card-header">
-            <div class="card-title">Waiver Wire &amp; Free-Agent Leaderboard</div>
-          </div>
-          <p style="font-size:12px; color:var(--text-secondary); margin-bottom:10px;">
-            Measures total starting-lineup points scored by waiver and free-agent pickups after claiming.
-          </p>
-          <div id="waiverHighlightStrip" style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:10px;"></div>
-          <div class="table-wrap">
-            <table data-sort-table="waiverRoi">
-              <thead>
-                <tr>
-                  <th data-col="name" onclick="sortTable('waiverRoi', 'name')">Manager</th>
-                  <th class="num" data-col="wireStarterPts" onclick="sortTable('waiverRoi', 'wireStarterPts')">Wire Start Pts</th>
-                  <th data-col="bestPickupPts" onclick="sortTable('waiverRoi', 'bestPickupPts')">Best Pickup</th>
-                </tr>
-              </thead>
-              <tbody id="waiverRoiBody"></tbody>
             </table>
           </div>
         </div>
@@ -2363,7 +2441,7 @@
             <div class="card-title">Draft Retention & No-Transactions Sim</div>
           </div>
           <p style="font-size:12px; color:var(--text-secondary); margin-bottom:10px;">
-            <strong>Retained:</strong> Drafted players still on roster at season end. <strong>Draft-Only PF:</strong> Optimal weekly starting lineup score if the team made <em>zero</em> trades or waiver moves all year.
+            <strong>Retained:</strong> Drafted players still on roster at season end. <strong>Draft-Only PF/Yr</strong>, <strong>Actual PF/Yr</strong>, and <strong>Move Net/Yr</strong> show each manager's average per season.
           </p>
           <div id="draftHighlightStrip" style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:10px;"></div>
           <div class="table-wrap">
@@ -2373,10 +2451,10 @@
                   <th data-col="name" onclick="sortTable('draft', 'name')">Manager</th>
                   <th class="num" data-col="retainedCount" onclick="sortTable('draft', 'retainedCount')">Retained</th>
                   <th class="num" data-col="retainedPct" onclick="sortTable('draft', 'retainedPct')">Retain%</th>
-                  <th class="num" data-col="draftOnlyPf" onclick="sortTable('draft', 'draftOnlyPf')">Draft-Only PF</th>
-                  <th class="num" data-col="actualPf" onclick="sortTable('draft', 'actualPf')">Actual PF</th>
-                  <th class="num" data-col="moveNet" onclick="sortTable('draft', 'moveNet')">Move Net</th>
-                  <th class="num" data-col="draftTotalPts" onclick="sortTable('draft', 'draftTotalPts')">All Picks Pts</th>
+                  <th class="num" data-col="draftOnlyPf" onclick="sortTable('draft', 'draftOnlyPf')">Draft-Only PF/Yr</th>
+                  <th class="num" data-col="actualPf" onclick="sortTable('draft', 'actualPf')">Actual PF/Yr</th>
+                  <th class="num" data-col="moveNet" onclick="sortTable('draft', 'moveNet')">Move Net/Yr</th>
+                  <th class="num" data-col="draftTotalPts" onclick="sortTable('draft', 'draftTotalPts')">All Picks/Yr</th>
                 </tr>
               </thead>
               <tbody id="draftBody"></tbody>
@@ -2932,6 +3010,47 @@
     </div>
   </div>
 
+  <!-- MODAL WINDOW 1C: DRAFT CAPITAL TRADE ANALYZER -->
+  <div id="draftCapitalModalBackdrop" class="modal-backdrop hidden" onclick="closeDraftCapitalModalOnBackdrop(event)">
+    <div class="modal-window" onclick="event.stopPropagation()" style="max-width:700px;">
+      <div class="modal-head">
+        <div>
+          <div class="card-title" id="draftCapitalModalTitle">🎓 Draft Capital Outcome</div>
+          <div style="font-size:11px; color:var(--text-secondary);" id="draftCapitalModalSub">Players selected with the traded draft picks</div>
+        </div>
+        <button class="btn-icon" onclick="closeDraftCapitalModal()">✕ Close</button>
+      </div>
+      <div class="modal-body" id="draftCapitalModalBody"></div>
+    </div>
+  </div>
+
+  <!-- MODAL WINDOW 4B: PROCESSED WAIVERS, ADDS & DROPS POPUP -->
+  <div id="wireMovesModalBackdrop" class="modal-backdrop hidden" onclick="closeWireMovesModalOnBackdrop(event)">
+    <div class="modal-window" onclick="event.stopPropagation()">
+      <div class="modal-head">
+        <div>
+          <div class="card-title" id="wireMovesModalTitle">Waivers, Adds &amp; Drops</div>
+          <div style="font-size:11px; color:var(--text-secondary);" id="wireMovesModalSub">Processed waiver claims, free-agent adds, drops &amp; contested bids</div>
+        </div>
+        <button class="btn-icon" onclick="closeWireMovesModal()">✕ Close</button>
+      </div>
+      <div class="modal-body">
+        <div class="controls-row">
+          <select id="modalWireOwnerSelect" class="grow" onchange="renderWireMovesModalContent()"></select>
+          <select id="modalWireTypeSelect" onchange="renderWireMovesModalContent()">
+            <option value="ALL">All Moves</option>
+            <option value="WAIVER">Waivers</option>
+            <option value="ADD">Adds</option>
+            <option value="DROP">Drops</option>
+          </select>
+          <select id="modalWireSeasonSelect" onchange="renderWireMovesModalContent()"></select>
+        </div>
+        <div id="wireMovesModalSummary" style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:10px;"></div>
+        <div id="wireMovesModalContainer"></div>
+      </div>
+    </div>
+  </div>
+
   <!-- MODAL WINDOW 2: ROSTERED PLAYERS LOST TO IR / SEASON-ENDING INJURY (SORTABLE) -->
   <div id="injuryModalBackdrop" class="modal-backdrop hidden" onclick="closeInjuryModalOnBackdrop(event)">
     <div class="modal-window" onclick="event.stopPropagation()">
@@ -3301,7 +3420,7 @@
     /* ==========================================================================
        1. HARDCODED LEAGUE ID, CACHE KEYS & AUTOMATIC THEME SYNC
        ========================================================================== */
-    const APP_VERSION = "V4.8";
+    const APP_VERSION = "V4.9";
     const CUSTOM_RULES_LEAGUE_ID = "1389754082821947392";
     const SLEEPER_BASE = "https://api.sleeper.app/v1";
     const ESPN_BASE = "https://lm-api-reads.fantasy.espn.com/apis/v3/games/ffl";
@@ -3610,7 +3729,7 @@
       closeSettingsModal();
       applyLeagueModeUI();
     }
-    const ARCHIVE_CACHE_KEY = "sleeper_vault_seasons_cache_v12";
+    const ARCHIVE_CACHE_KEY = "sleeper_vault_seasons_cache_v13";
     const PLAYERS_CACHE_KEY = "sleeper_vault_players_compact_v5";
     const PLAYERS_TS_KEY = "sleeper_vault_players_ts_v5";
     const MNF_SCHEDULE_CACHE_KEY = "sleeper_vault_mnf_schedule_v1";
@@ -3634,7 +3753,6 @@
         adds: { col: "totalWire", dir: "desc" },
         commish: { col: "commishCount", dir: "desc" },
         pickTrades: { col: "avgRoundAcq", dir: "asc" },
-        waiverRoi: { col: "wireStarterPts", dir: "desc" },
         draft: { col: "draftOnlyPf", dir: "desc" },
         injuries: { col: "seasonEndingCount", dir: "desc" },
         luck: { col: "luck", dir: "desc" },
@@ -3689,6 +3807,10 @@
         document.getElementById("modalCommishSeasonSelect").value = yr;
         renderCommishModalContent();
       }
+      if (!document.getElementById("wireMovesModalBackdrop").classList.contains("hidden")) {
+        document.getElementById("modalWireSeasonSelect").value = yr;
+        renderWireMovesModalContent();
+      }
     }
 
     function isIncludedTeam(uid) {
@@ -3715,6 +3837,9 @@
       if (!document.getElementById("commishModalBackdrop").classList.contains("hidden")) {
         renderCommishModalContent();
       }
+      if (!document.getElementById("wireMovesModalBackdrop").classList.contains("hidden")) {
+        renderWireMovesModalContent();
+      }
     }
 
     function sortTable(tableKey, col) {
@@ -3731,7 +3856,7 @@
       else if (tableKey === "playoffs") renderPlayoffHistory();
       else if (tableKey === "positions") renderPositions();
       else if (tableKey === "efficiency") renderEfficiencyCard();
-      else if (tableKey === "trades" || tableKey === "adds" || tableKey === "commish" || tableKey === "pickTrades" || tableKey === "waiverRoi") renderActivityAndWaivers();
+      else if (tableKey === "trades" || tableKey === "adds" || tableKey === "commish" || tableKey === "pickTrades") renderActivityAndWaivers();
       else if (tableKey === "draft") renderDraftAnalysis();
       else if (tableKey === "injuries") renderInjuries();
       else if (tableKey === "luck" || tableKey === "cutoffLuck" || tableKey === "closeGames") renderLuck();
@@ -4121,11 +4246,26 @@
 
       const tradeMap = new Map();
       const wireTxMap = new Map();
+      const failedWaiverMap = new Map();
       const commishTxMap = new Map();
 
       rawTxWeeks.forEach((txList, idx) => {
         if (!Array.isArray(txList)) return;
         for (const tx of txList) {
+          if (tx.status === "failed" && tx.type === "waiver") {
+            if (failedWaiverMap.has(tx.transaction_id)) continue;
+            failedWaiverMap.set(tx.transaction_id, {
+              transaction_id: tx.transaction_id,
+              week: tx.leg || (idx + 1),
+              created: tx.status_updated || tx.created || 0,
+              roster_ids: tx.roster_ids || [],
+              adds: tx.adds || {},
+              drops: tx.drops || {},
+              waiver_bid: tx.settings?.waiver_bid ?? null,
+              notes: tx.metadata?.notes || ""
+            });
+            continue;
+          }
           if (tx.status !== "complete") continue;
           if (tx.type === "trade") {
             if (tradeMap.has(tx.transaction_id)) continue;
@@ -4144,9 +4284,11 @@
               transaction_id: tx.transaction_id,
               type: tx.type,
               week: tx.leg || (idx + 1),
+              created: tx.status_updated || tx.created || 0,
               roster_ids: tx.roster_ids || [],
               adds: tx.adds || {},
-              drops: tx.drops || {}
+              drops: tx.drops || {},
+              waiver_bid: tx.settings?.waiver_bid ?? null
             });
           } else if (tx.type === "commissioner") {
             if (commishTxMap.has(tx.transaction_id)) continue;
@@ -4201,6 +4343,7 @@
         matchups_by_week: matchupsByWeek,
         trades: Array.from(tradeMap.values()).sort((a, b) => b.created - a.created),
         wire_transactions: Array.from(wireTxMap.values()),
+        failed_waivers: Array.from(failedWaiverMap.values()),
         commissioner_transactions: Array.from(commishTxMap.values()).sort((a, b) => b.created - a.created)
       };
     }
@@ -4963,6 +5106,7 @@
       // Fetch ESPN transactions across all scoring periods (1..maxTxWeek) for 2018+ seasons
       const trades = [];
       const wireTransactions = [];
+      const failedWaivers = [];
       const seenTxIds = new Set();
 
       if (yrNum >= 2018) {
@@ -4980,7 +5124,10 @@
               const txId = String(tx.id || `${yrNum}_${wk}_${seenTxIds.size}`);
               if (seenTxIds.has(txId)) continue;
               const statusStr = String(tx.status || "EXECUTED").toUpperCase();
-              if (statusStr !== "EXECUTED" && statusStr !== "COMPLETE") continue;
+              const txType = String(tx.type || tx.executionType || "").toUpperCase();
+              const isFailedWaiver = (statusStr.includes("FAILED") || statusStr.includes("INVALID")) && txType.includes("WAIVER");
+              const isCompleteTx = statusStr === "EXECUTED" || statusStr === "COMPLETE";
+              if (!isCompleteTx && !isFailedWaiver) continue;
               seenTxIds.add(txId);
 
               const txWk = Number(tx.scoringPeriodId || wk);
@@ -5020,7 +5167,20 @@
               }
 
               const rosterIds = Array.from(rosterIdsSet).filter(Boolean);
-              const txType = String(tx.type || tx.executionType || "").toUpperCase();
+              if (isFailedWaiver) {
+                failedWaivers.push({
+                  transaction_id: txId,
+                  week: txWk,
+                  created: Number(tx.processDate || tx.proposedDate || 0),
+                  roster_ids: rosterIds,
+                  adds,
+                  drops,
+                  waiver_bid: tx.bidAmount ?? null,
+                  notes: statusStr
+                });
+                continue;
+              }
+
               const isTradeTx = txType.includes("TRADE") ||
                 itemsArr.some(it => String(it.type || "").toUpperCase() === "TRADE") ||
                 (rosterIds.length >= 2 && Object.keys(adds).length >= 2);
@@ -5040,9 +5200,11 @@
                   transaction_id: txId,
                   type: txType.includes("WAIVER") ? "waiver" : "free_agent",
                   week: txWk,
+                  created: Number(tx.processDate || tx.proposedDate || 0),
                   roster_ids: rosterIds,
                   adds,
-                  drops
+                  drops,
+                  waiver_bid: tx.bidAmount ?? null
                 });
               }
             }
@@ -5077,6 +5239,7 @@
         matchups_by_week: matchupsByWeek,
         trades: trades.sort((a, b) => b.created - a.created),
         wire_transactions: wireTransactions,
+        failed_waivers: failedWaivers,
         commissioner_transactions: []
       };
     }
@@ -5101,6 +5264,7 @@
           Array.isArray(cItem.drafts_list) &&
           Array.isArray(cItem.rosters_final) &&
           Array.isArray(cItem.wire_transactions) &&
+          Array.isArray(cItem.failed_waivers) &&
           Array.isArray(cItem.commissioner_transactions)
         ) {
           seasons.push(cItem);
@@ -5969,6 +6133,7 @@
             user_id: uid,
             name: meta.name,
             avatar: meta.avatar,
+            seasonsCount: 0,
             draftedCount: 0,
             retainedCount: 0,
             draftOnlyPf: 0,
@@ -6092,6 +6257,7 @@
               const finalSet = finalRosterByOwner[uid] || new Set();
               const draftedIds = picks.map(p => p.player_id);
 
+              rec.seasonsCount += 1;
               rec.draftedCount += draftedIds.length;
               rec.actualPf += (actualPfByOwner[uid] || 0);
 
@@ -6122,11 +6288,21 @@
         ? allEvaluatedPicks
         : evaluateSeasons(appData.seasons, false);
 
-      const managerRows = Object.values(managersMap).map(r => ({
-        ...r,
-        retainedPct: r.draftedCount > 0 ? (r.retainedCount / r.draftedCount) * 100 : 0,
-        moveNet: r.actualPf - r.draftOnlyPf
-      }));
+      const managerRows = Object.values(managersMap).map(r => {
+        const yrs = Math.max(1, r.seasonsCount || 1);
+        const draftOnlyPfAvg = r.draftOnlyPf / yrs;
+        const actualPfAvg = r.actualPf / yrs;
+        const moveNetAvg = actualPfAvg - draftOnlyPfAvg;
+        const draftTotalPtsAvg = r.draftTotalPts / yrs;
+        return {
+          ...r,
+          draftOnlyPf: draftOnlyPfAvg,
+          actualPf: actualPfAvg,
+          moveNet: moveNetAvg,
+          draftTotalPts: draftTotalPtsAvg,
+          retainedPct: r.draftedCount > 0 ? (r.retainedCount / r.draftedCount) * 100 : 0
+        };
+      });
 
       // Round averages
       const roundRows = Object.values(roundBuckets)
@@ -6873,6 +7049,7 @@
       const closeSeasonEl = document.getElementById("modalCloseSeasonSelect");
       if (closeSeasonEl) closeSeasonEl.innerHTML = seasonOpts;
       document.getElementById("modalCommishSeasonSelect").innerHTML = seasonOpts;
+      document.getElementById("modalWireSeasonSelect").innerHTML = seasonOpts;
 
       populateManagerDropdowns();
     }
@@ -6905,6 +7082,7 @@
       applySelect("modalLuckOwnerSelect", managerOpts, 0);
       applySelect("modalCloseOwnerSelect", managerOpts, 0);
       applySelect("modalCommishOwnerSelect", `<option value="ALL">All Managers</option>` + managerOpts, 0, true);
+      applySelect("modalWireOwnerSelect", `<option value="ALL">All Managers</option>` + managerOpts, 0, true);
       applySelect("modalTeamProfileSelect", managerOpts, 0);
     }
 
@@ -7628,13 +7806,13 @@
         `;
       };
 
-      // 4. Vertical Bar Graph: Average Weekly Points per Year + Dashed League Average Line
+      // 4. Vertical Bar Graph: Average Weekly Points per Year + Per-Season League Average Line
       const buildPpgBarsSvg = () => {
-        const W = 660, H = 205;
-        const padL = 38, padR = 18, padT = 24, padB = 28;
+        const W = 660, H = 215;
+        const padL = 38, padR = 18, padT = 26, padB = 28;
         const plotW = W - padL - padR;
         const plotH = H - padT - padB;
-        const maxPpgVal = Math.max(140, ...yearly.map(y => Math.max(y.teamPpg, y.leagueAvgPpg)), overallLeagueAvgPpg);
+        const maxPpgVal = Math.max(140, ...yearly.map(y => Math.max(y.teamPpg, y.leagueAvgPpg)));
         const yMax = Math.ceil(maxPpgVal / 20) * 20;
 
         const yFor = (val) => padT + plotH - (val / yMax) * plotH;
@@ -7650,40 +7828,58 @@
         const groupW = plotW / yearly.length;
         const barW = Math.min(44, Math.max(18, groupW * 0.52));
 
+        const seasonAvgPts = [];
         const barsHtml = yearly.map((y, idx) => {
           const centerX = padL + groupW * (idx + 0.5);
           const bx = centerX - barW / 2;
           const by = yFor(y.teamPpg);
           const bh = Math.max(2, (padT + plotH) - by);
-          const aboveAvg = y.teamPpg >= overallLeagueAvgPpg;
+          const aboveAvg = y.teamPpg >= y.leagueAvgPpg;
+          const lgY = yFor(y.leagueAvgPpg);
+
+          if (y.leagueAvgPpg > 0) {
+            seasonAvgPts.push({ x: centerX, y: lgY, val: y.leagueAvgPpg, teamY: by, bx, barW });
+          }
+
+          // Offset team label slightly higher if the seasonal league avg line sits right at the top of the bar
+          const closeToAvg = Math.abs(by - lgY) < 12;
+          const teamLblY = closeToAvg && y.teamPpg >= y.leagueAvgPpg ? (by - 9) : (by - 5);
 
           return `
-            <rect x="${bx.toFixed(1)}" y="${by.toFixed(1)}" width="${barW.toFixed(1)}" height="${bh.toFixed(1)}" rx="4" fill="${teamColor.hex}" opacity="${aboveAvg ? "0.95" : "0.7"}" />
-            <text x="${centerX.toFixed(1)}" y="${(by - 5).toFixed(1)}" text-anchor="middle" fill="#e6ebf0" font-size="10" font-weight="700" font-family="sans-serif">${y.teamPpg.toFixed(1)}</text>
+            <rect x="${bx.toFixed(1)}" y="${by.toFixed(1)}" width="${barW.toFixed(1)}" height="${bh.toFixed(1)}" rx="4" fill="${teamColor.hex}" opacity="${aboveAvg ? "0.95" : "0.68"}" />
+            <text x="${centerX.toFixed(1)}" y="${teamLblY.toFixed(1)}" text-anchor="middle" fill="#e6ebf0" font-size="10" font-weight="700" font-family="sans-serif">${y.teamPpg.toFixed(1)}</text>
             <text x="${centerX.toFixed(1)}" y="${H - 7}" text-anchor="middle" fill="#a2aebc" font-size="10.5" font-weight="600" font-family="sans-serif">${y.season}</text>
           `;
         }).join("");
 
-        const lgAvgY = yFor(overallLeagueAvgPpg).toFixed(1);
-        const dashedLeagueLine = overallLeagueAvgPpg > 0
-          ? `
-            <line x1="${padL}" y1="${lgAvgY}" x2="${W - padR}" y2="${lgAvgY}" stroke="#e0b354" stroke-width="2" stroke-dasharray="6 4" />
-            <rect x="${W - padR - 118}" y="${(Number(lgAvgY) - 16).toFixed(1)}" width="118" height="14" rx="4" fill="#1f242b" opacity="0.9" />
-            <text x="${W - padR - 4}" y="${(Number(lgAvgY) - 6).toFixed(1)}" text-anchor="end" fill="#e0b354" font-size="9.5" font-weight="800" font-family="sans-serif">Lg Avg: ${overallLeagueAvgPpg.toFixed(1)} PPG</text>
-          `
+        // Per-season dashed league average markers + connecting dashed polyline
+        const avgPolyline = seasonAvgPts.length > 1
+          ? `<polyline fill="none" stroke="#e0b354" stroke-width="2" stroke-dasharray="5 3" opacity="0.9" points="${seasonAvgPts.map(p => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(" ")}" />`
           : "";
+
+        const avgMarkersHtml = seasonAvgPts.map(p => {
+          const segHalf = Math.max(p.barW * 0.62, 16);
+          const lblBelow = p.teamY < p.y + 12 && p.teamY > p.y - 16;
+          const avgLblY = lblBelow ? (p.y + 12) : (p.y - 6);
+          return `
+            <line x1="${(p.x - segHalf).toFixed(1)}" y1="${p.y.toFixed(1)}" x2="${(p.x + segHalf).toFixed(1)}" y2="${p.y.toFixed(1)}" stroke="#e0b354" stroke-width="2.2" />
+            <circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="3.4" fill="#e0b354" stroke="#161a1f" stroke-width="1.2" />
+            <text x="${p.x.toFixed(1)}" y="${avgLblY.toFixed(1)}" text-anchor="middle" fill="#e0b354" font-size="8.8" font-weight="800" font-family="sans-serif">${p.val.toFixed(1)}</text>
+          `;
+        }).join("");
 
         return `
           <div class="team-viz-card">
             <div class="team-viz-card-head">
               <span class="team-viz-card-title">Average Weekly Points per Year</span>
-              <span class="badge badge-gold">--- League Avg: ${overallLeagueAvgPpg.toFixed(1)} PPG</span>
+              <span class="badge badge-gold">--- Season League Avg</span>
             </div>
             <div class="trade-viz-svg-wrap">
               <svg class="trade-viz-svg" viewBox="0 0 ${W} ${H}">
                 ${grid}
                 ${barsHtml}
-                ${dashedLeagueLine}
+                ${avgPolyline}
+                ${avgMarkersHtml}
               </svg>
             </div>
           </div>
@@ -7754,11 +7950,11 @@
         wins: r => r.wins + ((r.wins + r.losses) > 0 ? (r.wins / (r.wins + r.losses)) * 0.001 : 0)
       });
       document.getElementById("playoffLeaderboardBody").innerHTML = rows.map(r => `
-        <tr>
+        <tr class="clickable-row" onclick="openTeamProfileModal('${r.user_id}')" title="Open ${r.name} visualizations">
           <td>
             <div class="manager-cell">
               ${renderAvatar(r)}
-              <span class="manager-name">${r.name}</span>
+              <span class="manager-name" style="color:var(--accent); text-decoration:underline;">${r.name}</span>
             </div>
           </td>
           <td class="num">${r.titles > 0 ? `<span class="badge badge-gold">🏆 ${r.titles}</span>` : "0"}</td>
@@ -7787,19 +7983,19 @@
         <div class="podium-card champ">
           <div style="font-size:11px; font-weight:700; color:var(--gold); text-transform:uppercase;">🏆 Champion</div>
           <div style="margin-top:6px;">
-            ${champMeta ? `<div class="manager-cell">${renderAvatar(champMeta)}<span class="manager-name">${champMeta.name}</span></div>` : "<strong>TBD / In Progress</strong>"}
+            ${champMeta ? `<div class="manager-cell" style="cursor:pointer;" onclick="openTeamProfileModal('${s.champion_user_id}')">${renderAvatar(champMeta)}<span class="manager-name">${champMeta.name}</span></div>` : "<strong>TBD / In Progress</strong>"}
           </div>
         </div>
         <div class="podium-card">
           <div style="font-size:11px; font-weight:700; color:var(--text-secondary); text-transform:uppercase;">🥈 Runner-Up</div>
           <div style="margin-top:6px;">
-            ${runnerMeta ? `<div class="manager-cell">${renderAvatar(runnerMeta)}<span class="manager-name">${runnerMeta.name}</span></div>` : "<strong>TBD</strong>"}
+            ${runnerMeta ? `<div class="manager-cell" style="cursor:pointer;" onclick="openTeamProfileModal('${s.runner_up_user_id}')">${renderAvatar(runnerMeta)}<span class="manager-name">${runnerMeta.name}</span></div>` : "<strong>TBD</strong>"}
           </div>
         </div>
         <div class="podium-card">
           <div style="font-size:11px; font-weight:700; color:var(--text-secondary); text-transform:uppercase;">🥉 3rd Place</div>
           <div style="margin-top:6px;">
-            ${thirdMeta ? `<div class="manager-cell">${renderAvatar(thirdMeta)}<span class="manager-name">${thirdMeta.name}</span></div>` : "<strong>TBD</strong>"}
+            ${thirdMeta ? `<div class="manager-cell" style="cursor:pointer;" onclick="openTeamProfileModal('${s.third_place_user_id}')">${renderAvatar(thirdMeta)}<span class="manager-name">${thirdMeta.name}</span></div>` : "<strong>TBD</strong>"}
           </div>
         </div>
       `;
@@ -7811,7 +8007,8 @@
         return;
       }
 
-      const maxRound = Math.max(...bracket.map(m => m.r || 0));
+      const maxRound = Math.max(...bracket.map(m => Number(m.r || 0)));
+      const minRound = Math.min(...bracket.map(m => Number(m.r || 1)));
       const playoffStart = s.playoff_week_start || 15;
 
       const getTeamDisplay = (rosterId, fromObj, weekEntries) => {
@@ -7831,12 +8028,14 @@
         return { uid: null, name: "TBD", avatarHtml: "", pts: "-" };
       };
 
-      // Separate Main Championship Bracket rounds from Placement/Consolation games (3rd Place, 5th Place, etc.)
+      // Separate Main Championship Bracket matches from Placement/Consolation games (3rd Place, 5th Place, etc.)
       const mainMatches = [];
       const placementMatches = [];
+      const matchById = {};
 
       for (const m of bracket) {
-        const isTitleGame = m.p === 1 || (m.r === maxRound && !m.t1_from?.l && !m.t2_from?.l);
+        matchById[m.m] = m;
+        const isTitleGame = m.p === 1 || (Number(m.r) === maxRound && !m.t1_from?.l && !m.t2_from?.l);
         const isPlacementGame = (typeof m.p === "number" && m.p > 1) || (!isTitleGame && (m.t1_from?.l || m.t2_from?.l));
         if (isPlacementGame) {
           placementMatches.push(m);
@@ -7845,17 +8044,57 @@
         }
       }
 
-      const roundsMap = new Map();
-      for (const m of mainMatches) {
-        const rNum = Number(m.r || 1);
-        if (!roundsMap.has(rNum)) roundsMap.set(rNum, []);
-        roundsMap.get(rNum).push(m);
-      }
+      const titleMatch = mainMatches.find(m => m.isTitleGame) || mainMatches.filter(m => Number(m.r) === maxRound)[0] || mainMatches[mainMatches.length - 1];
 
-      const sortedRoundNums = Array.from(roundsMap.keys()).sort((a, b) => a - b);
+      // Build recursive tournament tree from titleMatch backwards to minRound (inserting BYE nodes for teams with first-round byes)
+      const findFeederMatch = (parentMatch, slotIdx) => {
+        const fromObj = slotIdx === 1 ? parentMatch.t1_from : parentMatch.t2_from;
+        if (fromObj?.w && matchById[fromObj.w]) {
+          const fm = matchById[fromObj.w];
+          if (Number(fm.r) < Number(parentMatch.r)) return fm;
+        }
+        // Fallback for ESPN brackets without explicit t1_from / t2_from
+        const teamRid = slotIdx === 1 ? parentMatch.t1 : parentMatch.t2;
+        if (typeof teamRid === "number" && Number(parentMatch.r) > minRound) {
+          const prevRound = Number(parentMatch.r) - 1;
+          return mainMatches.find(cand => Number(cand.r) === prevRound && cand.w === teamRid) || null;
+        }
+        return null;
+      };
 
-      const renderBracketMatchNode = (m, isChampionship = false) => {
-        const weekNum = playoffStart + (m.r - 1);
+      const usedMatchIds = new Set();
+      const buildTreeNode = (m, targetRound) => {
+        usedMatchIds.add(m.m);
+        const rNum = Number(m.r || targetRound);
+        if (rNum <= minRound) {
+          return { kind: "MATCH", r: rNum, match: m, children: [] };
+        }
+        const f1 = findFeederMatch(m, 1);
+        const f2 = findFeederMatch(m, 2);
+        const child1 = f1
+          ? buildTreeNode(f1, rNum - 1)
+          : { kind: "BYE", r: rNum - 1, rosterId: m.t1, children: [] };
+        const child2 = f2
+          ? buildTreeNode(f2, rNum - 1)
+          : { kind: "BYE", r: rNum - 1, rosterId: m.t2, children: [] };
+
+        // Propagate BYE nodes down to minRound if multi-round bye
+        const padToMin = (node) => {
+          if (node.kind === "BYE" && node.r > minRound) {
+            node.children = [padToMin({ kind: "BYE", r: node.r - 1, rosterId: node.rosterId, children: [] })];
+          }
+          return node;
+        };
+        return {
+          kind: "MATCH",
+          r: rNum,
+          match: m,
+          children: [padToMin(child1), padToMin(child2)]
+        };
+      };
+
+      const renderCompactMatchCard = (m, isChampionship = false, absStyle = "") => {
+        const weekNum = playoffStart + (Number(m.r || 1) - 1);
         const weekEntries = s.matchups_by_week[String(weekNum)] || [];
         const t1Info = getTeamDisplay(m.t1, m.t1_from, weekEntries);
         const t2Info = getTeamDisplay(m.t2, m.t2_from, weekEntries);
@@ -7864,14 +8103,16 @@
 
         const canOpenDetail = t1Info.uid && t2Info.uid && (t1Info.pts !== "-" || t2Info.pts !== "-");
         const clickAttr = canOpenDetail
-          ? `onclick="openMatchupDetailModal('${s.season}', ${weekNum}, '${t1Info.uid}', '${t2Info.uid}')" style="cursor:pointer;" title="View playoff box score"`
+          ? `onclick="openMatchupDetailModal('${s.season}', ${weekNum}, '${t1Info.uid}', '${t2Info.uid}')" title="Tap to view playoff box score"`
           : "";
+        const cursorStyle = canOpenDetail ? "cursor:pointer;" : "";
 
         const t1Cls = t1Won ? (isChampionship ? "champ-win" : "winner") : "";
         const t2Cls = t2Won ? (isChampionship ? "champ-win" : "winner") : "";
+        const cls = absStyle ? `bracket-abs-node ${isChampionship ? "championship" : ""}` : `bracket-node ${isChampionship ? "championship" : ""}`;
 
         return `
-          <div class="bracket-node ${isChampionship ? "championship" : ""}" ${clickAttr}>
+          <div class="${cls}" style="${absStyle}${cursorStyle}" ${clickAttr}>
             <div class="bracket-team-slot ${t1Cls}">
               <div style="display:flex; align-items:center; gap:6px; min-width:0;">
                 ${t1Info.avatarHtml}
@@ -7890,35 +8131,129 @@
         `;
       };
 
-      const treeColsHtml = sortedRoundNums.map((rNum, idx) => {
-        const weekNum = playoffStart + (rNum - 1);
-        const rMatches = roundsMap.get(rNum) || [];
-        const isFinalCol = idx === sortedRoundNums.length - 1;
-        const isSemiCol = sortedRoundNums.length >= 3 && idx === sortedRoundNums.length - 2;
+      // Layout tournament tree with exact orthogonal SVG connector lines
+      const colW = 198;
+      const colGap = 42;
+      const cardH = 65;
+      const byeH = 38;
+      const headerH = 26;
+      const topOffset = headerH + 14;
+      const leafPitch = 82;
+      const numRounds = Math.max(1, maxRound - minRound + 1);
+      const champColW = 158;
 
+      const rootNode = titleMatch ? buildTreeNode(titleMatch, maxRound) : null;
+      const allNodes = [];
+      let leafCursor = 0;
+
+      const assignCoords = (node) => {
+        if (!node) return;
+        const colIdx = Math.max(0, node.r - minRound);
+        node.x = colIdx * (colW + colGap);
+        if (!node.children || node.children.length === 0) {
+          node.centerY = topOffset + leafCursor * leafPitch + cardH / 2;
+          leafCursor++;
+        } else {
+          node.children.forEach(assignCoords);
+          const firstY = node.children[0].centerY;
+          const lastY = node.children[node.children.length - 1].centerY;
+          node.centerY = (firstY + lastY) / 2;
+        }
+        allNodes.push(node);
+      };
+
+      if (rootNode) {
+        assignCoords(rootNode);
+      }
+
+      const canvasH = Math.max(150, topOffset + Math.max(1, leafCursor) * leafPitch + 12);
+      const champX = numRounds * (colW + colGap);
+      const canvasW = champX + champColW + 10;
+
+      // Round column headers
+      const headersHtml = Array.from({ length: numRounds }, (_, idx) => {
+        const rNum = minRound + idx;
+        const weekNum = playoffStart + (rNum - 1);
+        const isFinalCol = idx === numRounds - 1;
+        const isSemiCol = numRounds >= 3 && idx === numRounds - 2;
         const colTitle = isFinalCol
-          ? `🏆 Championship • Wk ${weekNum}`
+          ? `Championship • Wk ${weekNum}`
           : isSemiCol
             ? `Semifinals • Wk ${weekNum}`
             : `Round ${rNum} • Wk ${weekNum}`;
+        const leftPx = idx * (colW + colGap);
+        return `<div class="bracket-abs-header ${isFinalCol ? "final" : ""}" style="left:${leftPx}px; top:0; width:${colW}px;">${colTitle}</div>`;
+      }).join("") + `<div class="bracket-abs-header final" style="left:${champX}px; top:0; width:${champColW}px;">🏆 Champion</div>`;
 
-        const nodesHtml = rMatches.map(m => renderBracketMatchNode(m, isFinalCol)).join("");
+      // SVG orthogonal bracket connector paths
+      const svgPaths = [];
+      const addConnector = (parentNode) => {
+        if (!parentNode || !parentNode.children || parentNode.children.length === 0) return;
+        const parentLeftX = parentNode.x;
+        const childRightX = parentNode.children[0].x + colW;
+        const midX = childRightX + colGap / 2;
+        const lineStroke = parentNode.r === maxRound ? "#e0b354" : "#556478";
 
-        return `
-          <div class="bracket-round-col">
-            <div class="bracket-round-header ${isFinalCol ? "final" : ""}">${colTitle}</div>
-            <div class="bracket-matches-col">
-              ${nodesHtml}
+        if (parentNode.children.length === 2) {
+          const y1 = parentNode.children[0].centerY;
+          const y2 = parentNode.children[1].centerY;
+          const py = parentNode.centerY;
+          svgPaths.push(`<path d="M ${childRightX} ${y1} H ${midX} V ${y2} H ${childRightX}" fill="none" stroke="${lineStroke}" stroke-width="2" stroke-linejoin="round" />`);
+          svgPaths.push(`<path d="M ${midX} ${py} H ${parentLeftX}" fill="none" stroke="${lineStroke}" stroke-width="2" />`);
+        } else if (parentNode.children.length === 1) {
+          const y1 = parentNode.children[0].centerY;
+          svgPaths.push(`<path d="M ${childRightX} ${y1} H ${parentLeftX}" fill="none" stroke="${lineStroke}" stroke-width="2" stroke-dasharray="4 3" />`);
+        }
+        parentNode.children.forEach(addConnector);
+      };
+      if (rootNode) {
+        addConnector(rootNode);
+        // Gold connector from Championship match to Champion trophy card
+        const titleRightX = rootNode.x + colW;
+        const cy = rootNode.centerY;
+        svgPaths.push(`<path d="M ${titleRightX} ${cy} H ${champX}" fill="none" stroke="#e0b354" stroke-width="2.5" />`);
+      }
+
+      // Render positioned match cards & bye cards
+      const nodesHtml = allNodes.map(node => {
+        if (node.kind === "BYE") {
+          const uid = typeof node.rosterId === "number" ? ownerMap[node.rosterId] : null;
+          const meta = uid ? getManagerMeta(uid) : null;
+          const topPx = node.centerY - byeH / 2;
+          return `
+            <div class="bracket-abs-node bye-node" style="left:${node.x}px; top:${topPx}px; width:${colW}px; height:${byeH}px;">
+              <div style="display:flex; align-items:center; gap:6px; min-width:0;">
+                ${meta ? renderAvatar(meta) : ""}
+                <span class="b-name" style="font-weight:700;">${meta ? meta.name : "TBD"}</span>
+              </div>
+              <span class="badge badge-neutral" style="font-size:9.5px;">BYE</span>
             </div>
-          </div>
-        `;
+          `;
+        }
+        const isChampMatch = node.r === maxRound;
+        const topPx = node.centerY - cardH / 2;
+        return renderCompactMatchCard(node.match, isChampMatch, `left:${node.x}px; top:${topPx}px; width:${colW}px; height:${cardH}px;`);
       }).join("");
+
+      // Champion trophy card on far right
+      const champBoxH = 74;
+      const champTopPx = (rootNode ? rootNode.centerY : canvasH / 2) - champBoxH / 2;
+      const champCardHtml = `
+        <div class="bracket-abs-node champion-trophy-node" style="left:${champX}px; top:${champTopPx}px; width:${champColW}px; height:${champBoxH}px; ${champMeta ? "cursor:pointer;" : ""}"
+          ${champMeta ? `onclick="openTeamProfileModal('${s.champion_user_id}')"` : ""}>
+          <div style="font-size:10px; font-weight:800; color:var(--gold); text-transform:uppercase; letter-spacing:0.05em;">🏆 ${s.season} Winner</div>
+          ${champMeta
+            ? `<div style="display:flex; align-items:center; gap:6px; max-width:100%;">${renderAvatar(champMeta)}<span style="font-size:12px; font-weight:800; color:#fff; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${champMeta.name}</span></div>`
+            : `<strong style="font-size:12px; color:var(--text-secondary);">TBD</strong>`
+          }
+        </div>
+      `;
 
       const placementHtml = placementMatches.length > 0
         ? `
           <div class="bracket-consolation-wrap">
             ${placementMatches.map(m => {
-              const weekNum = playoffStart + (m.r - 1);
+              const weekNum = playoffStart + (Number(m.r || 1) - 1);
               let label = `Placement Game • Wk ${weekNum}`;
               if (m.p === 3) label = `🥉 3rd Place Game • Wk ${weekNum}`;
               else if (m.p === 5) label = `5th Place Game • Wk ${weekNum}`;
@@ -7928,7 +8263,7 @@
                   <div style="font-size:10.5px; font-weight:800; color:var(--text-secondary); text-transform:uppercase; margin-bottom:5px;">
                     ${label}
                   </div>
-                  ${renderBracketMatchNode(m, false)}
+                  ${renderCompactMatchCard(m, false)}
                 </div>
               `;
             }).join("")}
@@ -7938,8 +8273,13 @@
 
       document.getElementById("seasonBracketList").innerHTML = `
         <div class="bracket-scroll-wrap">
-          <div class="bracket-tree">
-            ${treeColsHtml}
+          <div class="bracket-canvas" style="width:${canvasW}px; height:${canvasH}px;">
+            <svg class="bracket-svg-lines" width="${canvasW}" height="${canvasH}" viewBox="0 0 ${canvasW} ${canvasH}">
+              ${svgPaths.join("")}
+            </svg>
+            ${headersHtml}
+            ${nodesHtml}
+            ${champCardHtml}
           </div>
         </div>
         ${placementHtml}
@@ -8175,37 +8515,52 @@
       const visibleRows = rows.filter(r => isIncludedTeam(r.user_id));
 
       const tradesSorted = sortRowsGeneric(visibleRows, "trades");
-      document.getElementById("tradesActivityBody").innerHTML = tradesSorted.map(r => `
-        <tr class="clickable-row" onclick="openOwnerTradeModal('${r.user_id}', '${r.topPartnerUid || "ALL"}')">
-          <td>
-            <div class="manager-cell">
-              ${renderAvatar(r)}
-              <span class="manager-name">${r.name}</span>
-            </div>
-          </td>
-          <td class="num"><strong>${r.tradesCount}</strong></td>
-          <td>
-            <span style="color:var(--accent); font-weight:600; text-decoration:underline;">
-              ${r.topPartnerLabel}
-            </span>
-          </td>
-          <td class="num">${r.uniquePartners}</td>
-        </tr>
-      `).join("");
+      document.getElementById("tradesActivityBody").innerHTML = tradesSorted.map(r => {
+        const partnerBtnHtml = r.topPartnerUid
+          ? `<button type="button" onclick="event.stopPropagation(); openOwnerTradeModal('${r.user_id}', '${r.topPartnerUid}')"
+              style="background:none; border:none; padding:0; color:var(--accent); font:inherit; font-weight:600; text-decoration:underline; cursor:pointer;"
+              title="View trades between ${r.name} and ${r.topPartnerLabel}">${r.topPartnerLabel}</button>`
+          : `<span style="color:var(--text-secondary);">-</span>`;
+        return `
+          <tr class="clickable-row" onclick="openOwnerTradeModal('${r.user_id}', 'ALL')" title="View all trades for ${r.name}">
+            <td>
+              <div class="manager-cell">
+                ${renderAvatar(r)}
+                <span class="manager-name" style="color:var(--accent); text-decoration:underline;">${r.name}</span>
+              </div>
+            </td>
+            <td class="num"><strong>${r.tradesCount}</strong></td>
+            <td>${partnerBtnHtml}</td>
+            <td class="num">${r.uniquePartners}</td>
+          </tr>
+        `;
+      }).join("");
 
       const addsSorted = sortRowsGeneric(visibleRows, "adds");
       document.getElementById("addsActivityBody").innerHTML = addsSorted.map(r => `
-        <tr>
+        <tr class="clickable-row" onclick="openWireMovesModal('${r.user_id}', 'ALL')">
           <td>
             <div class="manager-cell">
               ${renderAvatar(r)}
-              <span class="manager-name">${r.name}</span>
+              <span class="manager-name" style="color:var(--accent); text-decoration:underline;">${r.name}</span>
             </div>
           </td>
-          <td class="num">${r.waiversCount}</td>
-          <td class="num">${r.faCount}</td>
-          <td class="num"><span class="badge badge-neutral">${r.totalWire}</span></td>
-          <td class="num">${r.dropsCount}</td>
+          <td class="num">
+            <button type="button" class="luck-pill-btn ${r.waiversCount > 0 ? "win" : "zero"}"
+              onclick="event.stopPropagation(); openWireMovesModal('${r.user_id}', 'WAIVER')" title="View processed waivers for ${r.name}">${r.waiversCount}</button>
+          </td>
+          <td class="num">
+            <button type="button" class="luck-pill-btn ${r.faCount > 0 ? "win" : "zero"}"
+              onclick="event.stopPropagation(); openWireMovesModal('${r.user_id}', 'ADD')" title="View free-agent adds for ${r.name}">${r.faCount}</button>
+          </td>
+          <td class="num">
+            <button type="button" class="luck-pill-btn ${r.totalWire > 0 ? "gold" : "zero"}"
+              onclick="event.stopPropagation(); openWireMovesModal('${r.user_id}', 'ALL')" title="View all wire moves for ${r.name}">${r.totalWire}</button>
+          </td>
+          <td class="num">
+            <button type="button" class="luck-pill-btn ${r.dropsCount > 0 ? "loss" : "zero"}"
+              onclick="event.stopPropagation(); openWireMovesModal('${r.user_id}', 'DROP')" title="View drops for ${r.name}">${r.dropsCount}</button>
+          </td>
           <td class="num">
             <button type="button" class="luck-pill-btn ${r.commishCount > 0 ? "gold" : "zero"}"
               onclick="event.stopPropagation(); openCommishModal('${r.user_id}')">${r.commishCount}</button>
@@ -8261,18 +8616,6 @@
         pickTradeCardEl.classList.toggle("hidden", allTimePickCheck.length === 0);
       }
 
-      const stripPickRows = pickMgrRows.filter(r => isIncludedTeam(r.user_id));
-      if (stripPickRows.length > 0) {
-        const topBuyer = [...stripPickRows].sort((a, b) => b.acqCount - a.acqCount)[0];
-        const earliestAcq = [...stripPickRows].filter(r => r.avgRoundAcq !== null).sort((a, b) => a.avgRoundAcq - b.avgRoundAcq)[0];
-        document.getElementById("pickTradeHighlightStrip").innerHTML = `
-          <span class="badge badge-gold">Most Picks Acq: ${topBuyer.name} (${topBuyer.acqCount} pick${topBuyer.acqCount === 1 ? "" : "s"})</span>
-          ${earliestAcq ? `<span class="badge badge-win">Best Avg Rd Acq: ${earliestAcq.name} (Rd ${earliestAcq.avgRoundAcq.toFixed(1)})</span>` : ""}
-        `;
-      } else {
-        document.getElementById("pickTradeHighlightStrip").innerHTML = "";
-      }
-
       const visiblePickMgrRows = pickMgrRows.filter(r => isIncludedTeam(r.user_id));
       const sortedPickMgrRows = sortRowsGeneric(visiblePickMgrRows, "pickTrades", {
         avgRoundGiven: r => r.avgRoundGiven ?? 999,
@@ -8298,42 +8641,8 @@
           }).join("")
         : `<tr><td colspan="3" style="color:var(--text-secondary);">No draft pick trades recorded for this filter.</td></tr>`;
 
-      const { managerRows: rawWaiverMgrRows, bargains: rawBargains } = computeWaiverBargains(filter);
-      const managerRows = rawWaiverMgrRows.filter(r => isIncludedTeam(r.user_id));
+      const { bargains: rawBargains } = computeWaiverBargains(filter);
       const bargains = rawBargains.filter(b => isIncludedTeam(b.ownerId));
-
-      if (bargains.length > 0) {
-        const topBargain = bargains[0];
-        const freeBargain = bargains.find(b => b.type === "free_agent") || topBargain;
-        document.getElementById("waiverHighlightStrip").innerHTML = `
-          <span class="badge badge-win">Top Wire Producer: ${topBargain.playerLabel} — ${topBargain.starterPts.toFixed(1)} starter pts (${topBargain.ownerName})</span>
-          <span class="badge badge-gold">Top Free Agent: ${freeBargain.playerLabel} — ${freeBargain.starterPts.toFixed(1)} pts (${freeBargain.ownerName})</span>
-        `;
-      } else {
-        document.getElementById("waiverHighlightStrip").innerHTML = "";
-      }
-
-      const sortedWaiverMgrRows = sortRowsGeneric(managerRows, "waiverRoi", {
-        bestPickupPts: r => r.bestPickup ? r.bestPickup.starterPts : -1
-      });
-
-      document.getElementById("waiverRoiBody").innerHTML = sortedWaiverMgrRows.map(r => {
-        const bestLabel = r.bestPickup
-          ? `${r.bestPickup.playerLabel} (${r.bestPickup.starterPts.toFixed(1)} pts)`
-          : "-";
-        return `
-          <tr>
-            <td>
-              <div class="manager-cell">
-                ${renderAvatar(r)}
-                <span class="manager-name">${r.name}</span>
-              </div>
-            </td>
-            <td class="num"><strong>${r.wireStarterPts.toFixed(1)}</strong></td>
-            <td style="font-size:12px;">${bestLabel}</td>
-          </tr>
-        `;
-      }).join("");
 
       document.getElementById("topWaiverBargainsList").innerHTML = bargains.length > 0
         ? bargains.slice(0, 12).map((b, idx) => `
@@ -8623,13 +8932,17 @@
         topPreAvg, topPostAvg, botPreAvg, botPostAvg, metricMode
       } = vizData;
 
+      // Compute one unified Y-axis scale shared strictly by both the upper and lower graphs
       const allVals = [
         ...seriesPkgA.map(d => d.val),
-        ...seriesPkgB.map(d => d.val)
-      ].filter(v => v !== null && !Number.isNaN(v));
+        ...seriesPkgB.map(d => d.val),
+        topPreAvg, topPostAvg, botPreAvg, botPostAvg
+      ].filter(v => v !== null && v !== undefined && !Number.isNaN(v));
 
-      const maxY = Math.max(20, Math.ceil((allVals.length ? Math.max(...allVals) : 25) / 5) * 5);
-      const minY = Math.min(0, Math.floor((allVals.length ? Math.min(...allVals) : 0) / 5) * 5);
+      const rawMax = allVals.length ? Math.max(...allVals) : 25;
+      const rawMin = allVals.length ? Math.min(...allVals) : 0;
+      const maxY = Math.max(20, Math.ceil((rawMax + 1) / 5) * 5);
+      const minY = Math.min(0, Math.floor(rawMin / 5) * 5);
       const ySpan = Math.max(1, maxY - minY);
 
       const W = 680;
@@ -8669,7 +8982,8 @@
         return segs;
       };
 
-      const renderSingleOwnerChart = (sideRole, ownerMeta, ownColor, otherColor, preSeries, postSeries, preAvg, postAvg, sentLabels, gotLabels) => {
+      const renderSingleOwnerChart = (panelKey, sideRole, ownerMeta, ownColor, otherColor, preSeries, postSeries, preAvg, postAvg, sentLabels, gotLabels) => {
+        const panelId = `${containerPrefix}_${panelKey}`;
         const yTicks = [minY, minY + ySpan * 0.5, maxY];
         const gridHtml = yTicks.map(tv => {
           const yy = yForVal(tv).toFixed(1);
@@ -8695,7 +9009,6 @@
           .map((d, idx) => ({ ...d, idx, x: xForIdx(idx), y: d.val !== null ? yForVal(d.val) : null }))
           .filter(d => d.wk >= tradeWeek);
 
-        // Average reference lines (Before Avg & After Avg)
         const preAvgLine = preAvg !== null && tradeX > padL + 8
           ? `<line x1="${padL}" y1="${yForVal(preAvg).toFixed(1)}" x2="${tradeX.toFixed(1)}" y2="${yForVal(preAvg).toFixed(1)}" stroke="${ownColor.hex}" stroke-width="1.5" stroke-dasharray="4 3" opacity="0.7" />`
           : "";
@@ -8703,14 +9016,15 @@
           ? `<line x1="${tradeX.toFixed(1)}" y1="${yForVal(postAvg).toFixed(1)}" x2="${W - padR}" y2="${yForVal(postAvg).toFixed(1)}" stroke="${otherColor.hex}" stroke-width="1.5" stroke-dasharray="4 3" opacity="0.7" />`
           : "";
 
-        // Dashed handoff bridge across trade week showing the switch
         const lastPreValid = [...prePts].reverse().find(p => p.val !== null);
         const firstPostValid = postPts.find(p => p.val !== null);
         const switchBridge = (lastPreValid && firstPostValid)
           ? `<line x1="${lastPreValid.x.toFixed(1)}" y1="${lastPreValid.y.toFixed(1)}" x2="${firstPostValid.x.toFixed(1)}" y2="${firstPostValid.y.toFixed(1)}" stroke="#a2aebc" stroke-width="1.5" stroke-dasharray="2 3" opacity="0.65" />`
           : "";
 
-        const renderLinesAndDots = (ptsList, strokeHex, phaseLabel) => {
+        const escAttr = (str) => String(str || "").replace(/\/g, "\\").replace(/'/g, "\'").replace(/"/g, "&quot;");
+
+        const renderLinesAndDots = (ptsList, strokeHex, phaseTag) => {
           const segs = buildPolylineSegments(ptsList);
           const polylines = segs.map(seg => {
             const coords = seg.map(p => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(" ");
@@ -8718,11 +9032,17 @@
           }).join("");
 
           const dots = ptsList.filter(p => p.val !== null).map(p => {
-            const safeDetails = `${ownerMeta.name} (${phaseLabel}) • ${season} Wk ${p.wk}: ${p.val.toFixed(1)} pts (${p.details.join(", ")})`.replace(/"/g, "&quot;");
+            const xPct = ((p.x / W) * 100).toFixed(2);
+            const yPct = ((p.y / H) * 100).toFixed(2);
+            const headTxt = escAttr(`Wk ${p.wk} (${phaseTag}) • ${p.val.toFixed(1)} pts`);
+            const bodyTxt = escAttr(p.details.join(" • "));
             return `
-              <g style="cursor:pointer;" onclick="selectTradeVizWeek('${containerPrefix}', '${safeDetails}')" onmouseenter="selectTradeVizWeek('${containerPrefix}', '${safeDetails}')">
-                <circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="8" fill="transparent" />
-                <circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="3.8" fill="${strokeHex}" stroke="#161a1f" stroke-width="1.4" />
+              <g style="cursor:pointer;"
+                onmouseenter="showTradeVizPointTip('${panelId}', ${xPct}, ${yPct}, '${headTxt}', '${bodyTxt}')"
+                onmouseleave="hideTradeVizPointTip('${panelId}')"
+                onclick="showTradeVizPointTip('${panelId}', ${xPct}, ${yPct}, '${headTxt}', '${bodyTxt}', true)">
+                <circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="9" fill="transparent" />
+                <circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="4" fill="${strokeHex}" stroke="#161a1f" stroke-width="1.4" />
               </g>
             `;
           }).join("");
@@ -8730,11 +9050,12 @@
           return polylines + dots;
         };
 
-        const preStr = preAvg !== null ? `${preAvg.toFixed(1)} PPG` : "N/A";
-        const postStr = postAvg !== null ? `${postAvg.toFixed(1)} PPG` : "N/A";
+        const unitShort = metricMode === "TOTAL" ? "pts/wk" : "PPG";
+        const preStr = preAvg !== null ? `${preAvg.toFixed(1)} ${unitShort}` : "N/A";
+        const postStr = postAvg !== null ? `${postAvg.toFixed(1)} ${unitShort}` : "N/A";
         const delta = (preAvg !== null && postAvg !== null) ? (postAvg - preAvg) : null;
         const deltaBadge = delta !== null
-          ? `<span class="badge ${delta >= 0 ? "badge-win" : "badge-loss"}">${delta >= 0 ? "+" : ""}${delta.toFixed(1)} PPG</span>`
+          ? `<span class="badge ${delta >= 0 ? "badge-win" : "badge-loss"}">${delta >= 0 ? "+" : ""}${delta.toFixed(1)} ${unitShort}</span>`
           : "";
 
         return `
@@ -8753,7 +9074,8 @@
               </div>
             </div>
 
-            <div class="trade-viz-svg-wrap">
+            <div class="trade-viz-svg-wrap" onmouseleave="hideTradeVizPointTip('${panelId}')">
+              <div class="trade-viz-hover-tip hidden" id="${panelId}_tip"></div>
               <svg class="trade-viz-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="${ownerMeta.name} trade weekly line chart">
                 <!-- Pre/Post Background Shading -->
                 <rect x="${padL}" y="${padT}" width="${Math.max(0, tradeX - padL)}" height="${plotH}" fill="${ownColor.soft}" opacity="0.45" />
@@ -8765,8 +9087,8 @@
                 <line x1="${tradeX.toFixed(1)}" y1="${padT - 4}" x2="${tradeX.toFixed(1)}" y2="${padT + plotH}" stroke="#e6ebf0" stroke-width="1.5" stroke-dasharray="4 3" opacity="0.85" />
                 <text x="${Math.min(W - 44, Math.max(padL + 34, tradeX)).toFixed(1)}" y="${padT - 6}" text-anchor="middle" fill="#e6ebf0" font-size="9.5" font-weight="700" font-family="sans-serif">⇄ TRADE WK ${tradeWeek}</text>
                 ${switchBridge}
-                ${renderLinesAndDots(prePts, ownColor.hex, `Pre-Trade: ${sentLabels.join(", ")}`)}
-                ${renderLinesAndDots(postPts, otherColor.hex, `Post-Trade: ${gotLabels.join(", ")}`)}
+                ${renderLinesAndDots(prePts, ownColor.hex, "Pre")}
+                ${renderLinesAndDots(postPts, otherColor.hex, "Post")}
                 ${xLabelsHtml}
               </svg>
             </div>
@@ -8785,30 +9107,48 @@
         `;
       };
 
-      const unitLabel = metricMode === "TOTAL" ? "Combined Weekly Points" : "Average Weekly Points (PPG)";
       return `
         <div class="trade-viz-stack">
-          ${renderSingleOwnerChart("Top Owner", metaA, colorA, colorB, seriesPkgA, seriesPkgB, topPreAvg, topPostAvg, pkgALabels, pkgBLabels)}
-          ${renderSingleOwnerChart("Bottom Owner", metaB, colorB, colorA, seriesPkgB, seriesPkgA, botPreAvg, botPostAvg, pkgBLabels, pkgALabels)}
-          <div class="trade-viz-tooltip" id="${containerPrefix}_tooltip">
-            <span>Showing <strong>${unitLabel}</strong> • Tap or hover any dot to inspect that week's player scores.</span>
-            <span class="badge badge-neutral">${season} • Trade Wk ${tradeWeek}</span>
-          </div>
+          ${renderSingleOwnerChart("top", "Top Owner", metaA, colorA, colorB, seriesPkgA, seriesPkgB, topPreAvg, topPostAvg, pkgALabels, pkgBLabels)}
+          ${renderSingleOwnerChart("bot", "Bottom Owner", metaB, colorB, colorA, seriesPkgB, seriesPkgA, botPreAvg, botPostAvg, pkgBLabels, pkgALabels)}
         </div>
       `;
     }
 
-    function selectTradeVizWeek(containerPrefix, text) {
-      const el = document.getElementById(`${containerPrefix}_tooltip`);
-      if (el) {
-        el.innerHTML = `<strong>${text}</strong>`;
+    function showTradeVizPointTip(panelId, xPct, yPct, headTxt, bodyTxt, isTap = false) {
+      const tip = document.getElementById(`${panelId}_tip`);
+      if (!tip) return;
+      tip.classList.remove("hidden", "flip-down", "align-left", "align-right");
+      if (Number(yPct) < 34) tip.classList.add("flip-down");
+      if (Number(xPct) < 22) tip.classList.add("align-left");
+      else if (Number(xPct) > 78) tip.classList.add("align-right");
+      tip.style.left = `${xPct}%`;
+      tip.style.top = `${yPct}%`;
+      tip.innerHTML = `<div style="font-weight:800; color:var(--accent);">${headTxt}</div><div style="font-size:10.5px; color:var(--text-secondary); margin-top:2px;">${bodyTxt}</div>`;
+      if (isTap) {
+        clearTimeout(tip._hideTimer);
+        tip._hideTimer = setTimeout(() => tip.classList.add("hidden"), 4500);
       }
+    }
+
+    function hideTradeVizPointTip(panelId) {
+      const tip = document.getElementById(`${panelId}_tip`);
+      if (tip) tip.classList.add("hidden");
     }
 
     let activeModalTradeVizKey = "";
 
     function openTradeVizModal(tradeKey) {
       activeModalTradeVizKey = tradeKey;
+      const found = findTradeByKey(tradeKey);
+      const metricSel = document.getElementById("modalTradeVizMetricSelect");
+      if (found && metricSel) {
+        const ridA = found.tx.roster_ids[0];
+        const ridB = found.tx.roster_ids[1];
+        const countA = Object.entries(found.tx.adds || {}).filter(([, destRid]) => destRid === ridB).length;
+        const countB = Object.entries(found.tx.adds || {}).filter(([, destRid]) => destRid === ridA).length;
+        metricSel.value = (countA > 1 || countB > 1) ? "TOTAL" : "AVG";
+      }
       document.getElementById("tradeVizModalBackdrop").classList.remove("hidden");
       renderModalTradeVisualizer();
     }
@@ -8836,6 +9176,394 @@
       document.getElementById("tradeVizModalSub").textContent =
         `${vizData.season} Season • Week ${vizData.tradeWeek} Trade Visualizer`;
       body.innerHTML = renderTradeVisualizerHtml(vizData, "modalViz");
+    }
+
+    /* ==========================================================================
+       5C. DRAFT CAPITAL TRADE ANALYZER MODAL ("VIEW DRAFT CAPITAL")
+       ========================================================================== */
+    function resolveTradeDraftCapital(tradeSeasonObj, tx) {
+      const dps = Array.isArray(tx?.draft_picks) ? tx.draft_picks : [];
+      if (dps.length === 0) return { picks: [], hasUsedCapital: false };
+
+      const tradeOwnerMap = tradeSeasonObj.roster_owner_map || {};
+      const resolved = [];
+
+      for (const dp of dps) {
+        const pickSeasonStr = String(dp.season || "");
+        const roundNum = Number(dp.round || 0);
+        const origRid = Number(dp.roster_id);
+        const receiverRid = Number(dp.owner_id);
+        const senderRid = Number(dp.previous_owner_id || (tx.roster_ids || []).find(r => Number(r) !== receiverRid) || 0);
+
+        const origUid = tradeOwnerMap[origRid] || null;
+        const receiverUid = tradeOwnerMap[receiverRid] || null;
+        const senderUid = tradeOwnerMap[senderRid] || null;
+
+        const targetSeason = appData.seasons.find(s => String(s.season) === pickSeasonStr) || null;
+        let matchedPick = null;
+        let matchedDraft = null;
+        let slotNum = null;
+        let totalPts = 0;
+        let activeWks = 0;
+        let ppg = 0;
+
+        if (targetSeason) {
+          const drafts = getSeasonDraftEntries(targetSeason);
+          const targetOwnerMap = targetSeason.roster_owner_map || {};
+
+          // Find origUid's roster_id in the target season
+          const targetOrigRid = origUid
+            ? Number(Object.entries(targetOwnerMap).find(([, u]) => u === origUid)?.[0] || 0)
+            : 0;
+
+          for (const dr of drafts) {
+            const roundPicks = (dr.picks || []).filter(pk => Number(pk.round) === roundNum);
+            if (roundPicks.length === 0) continue;
+
+            const slotMap = dr.slot_to_roster_id || {};
+            let origSlot = 0;
+            if (targetOrigRid) {
+              const foundSlotEntry = Object.entries(slotMap).find(([, r]) => Number(r) === targetOrigRid);
+              if (foundSlotEntry) origSlot = Number(foundSlotEntry[0]);
+            }
+
+            // Priority 1: Exact original draft slot + drafted by receiverUid
+            let cand = origSlot > 0
+              ? roundPicks.find(pk => Number(pk.draft_slot) === origSlot && pk.owner_id === receiverUid)
+              : null;
+            // Priority 2: Exact original draft slot (even if pick was re-traded before the draft)
+            if (!cand && origSlot > 0) {
+              cand = roundPicks.find(pk => Number(pk.draft_slot) === origSlot) || null;
+            }
+            // Priority 3: Fallback match by receiverUid in that round
+            if (!cand && receiverUid) {
+              cand = roundPicks.find(pk => pk.owner_id === receiverUid) || null;
+            }
+
+            if (cand) {
+              matchedPick = cand;
+              matchedDraft = dr;
+              slotNum = Number(cand.draft_slot || origSlot || 0) || null;
+              break;
+            }
+          }
+
+          if (matchedPick) {
+            const pid = matchedPick.player_id;
+            for (const entries of Object.values(targetSeason.matchups_by_week || {})) {
+              let foundWeekPts = null;
+              for (const e of entries) {
+                if (e.players_points && e.players_points[pid] !== undefined) {
+                  foundWeekPts = Number(e.players_points[pid] || 0);
+                  if (foundWeekPts !== 0) break;
+                }
+              }
+              if (foundWeekPts !== null && foundWeekPts !== 0) {
+                totalPts += foundWeekPts;
+                activeWks += 1;
+              }
+            }
+            ppg = activeWks > 0 ? totalPts / activeWks : 0;
+          }
+        }
+
+        const numTeams = Number(matchedDraft?.teams || Object.keys(targetSeason?.roster_owner_map || tradeOwnerMap).length || 12);
+        const pickInRound = matchedPick
+          ? (slotNum || (((Number(matchedPick.pick_no || 1) - 1) % numTeams) + 1))
+          : null;
+        const pickCode = matchedPick
+          ? `${roundNum}.${String(pickInRound).padStart(2, "0")}${matchedPick.pick_no ? ` (#${matchedPick.pick_no})` : ""}`
+          : null;
+
+        const actualPickerUid = matchedPick ? matchedPick.owner_id : null;
+        const wasRetraded = Boolean(matchedPick && receiverUid && actualPickerUid && actualPickerUid !== receiverUid);
+
+        resolved.push({
+          season: pickSeasonStr,
+          round: roundNum,
+          origUid,
+          origName: origUid ? getManagerMeta(origUid).name : `Roster ${origRid}`,
+          senderUid,
+          senderName: senderUid ? getManagerMeta(senderUid).name : `Roster ${senderRid}`,
+          receiverUid,
+          receiverName: receiverUid ? getManagerMeta(receiverUid).name : `Roster ${receiverRid}`,
+          used: Boolean(matchedPick),
+          playerName: matchedPick ? (matchedPick.player_name || getPlayerNameOnly(matchedPick.player_id)).replace(/\s*\([A-Z]+\)$/, "") : null,
+          pos: matchedPick ? (matchedPick.pos || getPlayerPos(matchedPick.player_id)) : null,
+          pickCode,
+          actualPickerName: actualPickerUid ? getManagerMeta(actualPickerUid).name : null,
+          wasRetraded,
+          totalPts,
+          activeWks,
+          ppg
+        });
+      }
+
+      return {
+        picks: resolved,
+        hasUsedCapital: resolved.some(p => p.used)
+      };
+    }
+
+    function openDraftCapitalModal(tradeKey) {
+      const found = findTradeByKey(tradeKey);
+      const body = document.getElementById("draftCapitalModalBody");
+      if (!found || !body) return;
+
+      const { season: s, tx } = found;
+      const dc = resolveTradeDraftCapital(s, tx);
+      const ownerMap = s.roster_owner_map || {};
+      const teamNames = (tx.roster_ids || []).map(rid => getManagerMeta(ownerMap[rid]).name).join(" ↔ ");
+
+      document.getElementById("draftCapitalModalTitle").textContent = `🎓 Draft Capital — ${teamNames}`;
+      document.getElementById("draftCapitalModalSub").textContent = `${s.season} Season • Week ${tx.week} Trade`;
+
+      if (dc.picks.length === 0) {
+        body.innerHTML = `<p style="font-size:13px; color:var(--text-secondary);">No draft capital was traded in this deal.</p>`;
+      } else {
+        body.innerHTML = dc.picks.map(p => {
+          const origTag = p.origUid && p.origUid !== p.senderUid ? ` (via ${p.origName})` : "";
+          if (!p.used) {
+            return `
+              <div class="inj-detail-card">
+                <div class="inj-detail-top">
+                  <div>
+                    <strong style="font-size:13px;">${p.season} Round ${p.round}${origTag}</strong>
+                    <div style="font-size:11px; color:var(--text-secondary);">Acquired by <strong>${p.receiverName}</strong> from ${p.senderName}</div>
+                  </div>
+                  <span class="badge badge-neutral">Not Drafted Yet</span>
+                </div>
+              </div>
+            `;
+          }
+          return `
+            <div class="inj-detail-card" style="border-left:3.5px solid var(--gold);">
+              <div class="inj-detail-top">
+                <div>
+                  <span class="badge badge-gold" style="margin-right:6px;">${p.season} Pick ${p.pickCode}</span>
+                  <strong style="font-size:13.5px;">${p.playerName}</strong>
+                  <span style="font-size:12px; color:var(--text-secondary);">(${p.pos})</span>
+                </div>
+                <span class="badge badge-win">${p.totalPts.toFixed(1)} pts (${p.ppg.toFixed(1)} PPG)</span>
+              </div>
+              <div style="font-size:11.5px; color:var(--text-secondary); margin-top:4px;">
+                Acquired by <strong>${p.receiverName}</strong> from <strong>${p.senderName}</strong>${origTag}
+                ${p.wasRetraded ? ` • <span style="color:var(--gold);">Re-traded before draft (selected by ${p.actualPickerName})</span>` : ""}
+              </div>
+              <div style="font-size:11px; color:var(--text-muted); margin-top:3px;">
+                ${p.season} Season Output: <strong>${p.totalPts.toFixed(1)} pts</strong> across ${p.activeWks} active week${p.activeWks === 1 ? "" : "s"}
+              </div>
+            </div>
+          `;
+        }).join("");
+      }
+
+      document.getElementById("draftCapitalModalBackdrop").classList.remove("hidden");
+    }
+
+    function closeDraftCapitalModal() {
+      document.getElementById("draftCapitalModalBackdrop").classList.add("hidden");
+    }
+
+    function closeDraftCapitalModalOnBackdrop(e) {
+      if (e.target.id === "draftCapitalModalBackdrop") closeDraftCapitalModal();
+    }
+
+    /* ==========================================================================
+       5D. WAIVERS, ADDS & DROPS POPUP MODAL (WITH COMPETING FAILED WAIVER BIDS)
+       ========================================================================== */
+    function openWireMovesModal(ownerUid = "ALL", moveType = "ALL") {
+      const currentSeasonFilter = getSelectedSeason();
+      const ownerSel = document.getElementById("modalWireOwnerSelect");
+      const typeSel = document.getElementById("modalWireTypeSelect");
+      const seasonSel = document.getElementById("modalWireSeasonSelect");
+      if (ownerSel) ownerSel.value = ownerUid || "ALL";
+      if (typeSel) typeSel.value = moveType || "ALL";
+      if (seasonSel) seasonSel.value = currentSeasonFilter;
+      document.getElementById("wireMovesModalBackdrop").classList.remove("hidden");
+      renderWireMovesModalContent();
+    }
+
+    function closeWireMovesModal() {
+      document.getElementById("wireMovesModalBackdrop").classList.add("hidden");
+    }
+
+    function closeWireMovesModalOnBackdrop(e) {
+      if (e.target.id === "wireMovesModalBackdrop") closeWireMovesModal();
+    }
+
+    function renderWireMovesModalContent() {
+      const ownerUid = document.getElementById("modalWireOwnerSelect")?.value || "ALL";
+      const moveType = document.getElementById("modalWireTypeSelect")?.value || "ALL";
+      const seasonFilter = document.getElementById("modalWireSeasonSelect")?.value || "ALL";
+      const isAllOwners = ownerUid === "ALL";
+      const meta = isAllOwners ? null : getManagerMeta(ownerUid);
+
+      const typeLabelMap = {
+        ALL: "All Moves",
+        WAIVER: "Processed Waivers",
+        ADD: "Free-Agent Adds",
+        DROP: "Drops"
+      };
+
+      document.getElementById("wireMovesModalTitle").textContent = meta
+        ? `${meta.name} — ${typeLabelMap[moveType] || "Wire Moves"}`
+        : `League — ${typeLabelMap[moveType] || "Wire Moves"}`;
+      document.getElementById("wireMovesModalSub").textContent =
+        seasonFilter === "ALL" ? "All-Time Processed Waivers, Free-Agent Adds & Drops" : `${seasonFilter} Season Wire Moves`;
+
+      const targetSeasons = seasonFilter === "ALL"
+        ? [...appData.seasons].reverse()
+        : appData.seasons.filter(s => s.season === seasonFilter);
+
+      const moves = [];
+
+      for (const s of targetSeasons) {
+        const ownerMap = s.roster_owner_map || {};
+        // Build index of failed waivers by (week, pid) so we can show competing waiver claims!
+        const failedByWeekPid = {};
+        for (const fw of (s.failed_waivers || [])) {
+          const wk = Number(fw.week || 0);
+          for (const [pid, destRid] of Object.entries(fw.adds || {})) {
+            const bidderUid = ownerMap[destRid];
+            if (!bidderUid) continue;
+            const key = `${wk}_${pid}`;
+            if (!failedByWeekPid[key]) failedByWeekPid[key] = [];
+            failedByWeekPid[key].push({
+              uid: bidderUid,
+              name: getManagerMeta(bidderUid).name,
+              bid: fw.waiver_bid,
+              created: Number(fw.created || 0)
+            });
+          }
+        }
+
+        for (const wtx of (s.wire_transactions || [])) {
+          const wk = Number(wtx.week || 1);
+          const created = Number(wtx.created || 0);
+          const isWaiver = wtx.type === "waiver";
+
+          // Group adds and drops by owner_id involved in this transaction
+          const uidsInTx = [...new Set([
+            ...(wtx.roster_ids || []).map(rid => ownerMap[rid]),
+            ...Object.values(wtx.adds || {}).map(rid => ownerMap[rid]),
+            ...Object.values(wtx.drops || {}).map(rid => ownerMap[rid])
+          ].filter(Boolean))];
+
+          for (const uid of uidsInTx) {
+            if (!isAllOwners && uid !== ownerUid) continue;
+            if (isAllOwners && !isIncludedTeam(uid)) continue;
+
+            const addedPids = Object.entries(wtx.adds || {})
+              .filter(([, rid]) => ownerMap[rid] === uid)
+              .map(([pid]) => pid);
+            const droppedPids = Object.entries(wtx.drops || {})
+              .filter(([, rid]) => ownerMap[rid] === uid)
+              .map(([pid]) => pid);
+
+            const isDropOnly = addedPids.length === 0 && droppedPids.length > 0;
+
+            if (moveType === "WAIVER" && !isWaiver) continue;
+            if (moveType === "ADD" && (isWaiver || addedPids.length === 0)) continue;
+            if (moveType === "DROP" && droppedPids.length === 0) continue;
+
+            // Find competing failed waiver claims for each added player on processed waivers
+            const competitors = [];
+            if (isWaiver && addedPids.length > 0) {
+              const seenCompUids = new Set();
+              for (const pid of addedPids) {
+                const cands = failedByWeekPid[`${wk}_${pid}`] || [];
+                for (const c of cands) {
+                  if (c.uid === uid) continue;
+                  // If both timestamps exist, require them to be within 36 hours (same waiver run)
+                  if (created > 0 && c.created > 0 && Math.abs(created - c.created) > 36 * 3600 * 1000) continue;
+                  const dedupKey = `${c.uid}_${pid}`;
+                  if (seenCompUids.has(dedupKey)) continue;
+                  seenCompUids.add(dedupKey);
+                  competitors.push({
+                    name: c.name,
+                    bid: c.bid,
+                    player: getPlayerNameOnly(pid)
+                  });
+                }
+              }
+            }
+
+            moves.push({
+              season: Number(s.season),
+              seasonStr: s.season,
+              week: wk,
+              created,
+              uid,
+              ownerName: getManagerMeta(uid).name,
+              isWaiver,
+              isDropOnly,
+              waiverBid: wtx.waiver_bid ?? null,
+              addedPids,
+              droppedPids,
+              competitors
+            });
+          }
+        }
+      }
+
+      moves.sort((a, b) => b.season - a.season || b.week - a.week || b.created - a.created);
+
+      const waiverCnt = moves.filter(m => m.isWaiver).length;
+      const faAddCnt = moves.filter(m => !m.isWaiver && m.addedPids.length > 0).length;
+      const dropCnt = moves.filter(m => m.droppedPids.length > 0).length;
+      const contestedCnt = moves.filter(m => m.competitors.length > 0).length;
+
+      document.getElementById("wireMovesModalSummary").innerHTML = `
+        <span class="badge badge-neutral">${moves.length} Move${moves.length === 1 ? "" : "s"}</span>
+        ${waiverCnt > 0 ? `<span class="badge badge-win">${waiverCnt} Waiver${waiverCnt === 1 ? "" : "s"}</span>` : ""}
+        ${faAddCnt > 0 ? `<span class="badge badge-gold">${faAddCnt} FA Add${faAddCnt === 1 ? "" : "s"}</span>` : ""}
+        ${dropCnt > 0 ? `<span class="badge badge-loss">${dropCnt} With Drop${dropCnt === 1 ? "" : "s"}</span>` : ""}
+        ${contestedCnt > 0 ? `<span class="badge badge-gold">⚔️ ${contestedCnt} Contested</span>` : ""}
+      `;
+
+      const container = document.getElementById("wireMovesModalContainer");
+      if (moves.length === 0) {
+        container.innerHTML = `<p style="font-size:13px; color:var(--text-secondary);">No matching moves found for this filter.</p>`;
+        return;
+      }
+
+      container.innerHTML = moves.slice(0, 150).map(m => {
+        const dateTxt = m.created
+          ? new Date(m.created).toLocaleDateString([], { month: "short", day: "numeric", year: "numeric" })
+          : "";
+        const typeBadgeCls = m.isWaiver ? "badge-win" : m.isDropOnly ? "badge-loss" : "badge-gold";
+        const bidTxt = m.isWaiver && m.waiverBid !== null && Number(m.waiverBid) > 0 ? ` • $${m.waiverBid}` : "";
+        const typeTxt = m.isWaiver ? `Waiver${bidTxt}` : m.isDropOnly ? "Drop" : "FA Add";
+
+        const addsHtml = m.addedPids.map(pid =>
+          `<div class="trade-asset"><span style="color:var(--win); font-weight:600;">+ ${getPlayerLabel(pid)}</span></div>`
+        ).join("");
+        const dropsHtml = m.droppedPids.map(pid =>
+          `<div class="trade-asset"><span style="color:var(--loss);">- ${getPlayerLabel(pid)}</span></div>`
+        ).join("");
+
+        const compHtml = m.competitors.length > 0
+          ? `<div style="margin-top:6px; padding-top:6px; border-top:1px dashed var(--border); font-size:11px; color:var(--gold);">
+              ⚔️ <strong>Also put in a waiver:</strong> ${m.competitors.map(c => `${c.name}${c.bid !== null && Number(c.bid) > 0 ? ` ($${c.bid})` : ""}`).join(", ")}
+            </div>`
+          : "";
+
+        return `
+          <div class="inj-detail-card">
+            <div class="inj-detail-top">
+              <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+                <span class="badge ${typeBadgeCls}">${typeTxt}</span>
+                ${isAllOwners ? `<strong style="font-size:12.5px;">${m.ownerName}</strong>` : ""}
+              </div>
+              <span style="font-size:11px; color:var(--text-secondary);">${m.seasonStr} • Wk ${m.week}${dateTxt ? ` (${dateTxt})` : ""}</span>
+            </div>
+            ${addsHtml}
+            ${dropsHtml}
+            ${compHtml}
+          </div>
+        `;
+      }).join("") + (moves.length > 150 ? `<p style="font-size:11.5px; color:var(--text-secondary); text-align:center; margin-top:6px;">Showing most recent 150 of ${moves.length} moves. Narrow by season or move type to see older moves.</p>` : "");
     }
 
     /* ==========================================================================
@@ -8995,12 +9723,20 @@
             : "";
 
           const tradeKey = `${s.season}__${tx.transaction_id}`;
+          const dcInfo = resolveTradeDraftCapital(s, tx);
+          const draftCapBtnHtml = dcInfo.hasUsedCapital
+            ? `<button type="button" class="btn-icon" style="padding:3px 8px; font-size:11px; border-color:var(--gold); color:var(--gold);"
+                onclick="openDraftCapitalModal('${tradeKey}')">🎓 View Draft Capital</button>`
+            : "";
           renderedCards.push(`
             <div class="trade-card">
               <div class="trade-header">
                 <span><strong>${s.season}</strong> • Week ${tx.week}${dateStr ? ` • ${dateStr}` : ""}</span>
-                <button type="button" class="btn-icon" style="padding:3px 8px; font-size:11px; border-color:var(--accent); color:var(--accent);"
-                  onclick="openTradeVizModal('${tradeKey}')">📊 Visualize</button>
+                <div style="display:flex; gap:5px; flex-wrap:wrap; align-items:center;">
+                  ${draftCapBtnHtml}
+                  <button type="button" class="btn-icon" style="padding:3px 8px; font-size:11px; border-color:var(--accent); color:var(--accent);"
+                    onclick="openTradeVizModal('${tradeKey}')">📊 Visualize</button>
+                </div>
               </div>
               <div class="trade-sides">
                 ${sides.map(side => {
@@ -9083,7 +9819,7 @@
 
       document.getElementById("draftHighlightStrip").innerHTML = `
         <span class="badge badge-gold">Most Drafted Kept: ${topRetainer.name} (${topRetainer.retainedCount}/${topRetainer.draftedCount})</span>
-        <span class="badge badge-win">Best Draft-Only Lineup: ${topDrafter.name} (${topDrafter.draftOnlyPf.toFixed(1)} pts)</span>
+        <span class="badge badge-win">Best Draft-Only Avg: ${topDrafter.name} (${topDrafter.draftOnlyPf.toFixed(1)} pts/yr)</span>
       `;
 
       document.getElementById("draftBody").innerHTML = managerRows.map(r => {
@@ -11457,7 +12193,7 @@
       }
 
       function isOverlayOpen() {
-        const ids = ["tradeModalBackdrop", "tradeVizModalBackdrop", "injuryModalBackdrop", "luckModalBackdrop", "commishModalBackdrop", "closeGamesModalBackdrop", "leagueIdModalBackdrop", "espnConnectModalBackdrop", "draftBoardModalBackdrop", "matchupDetailModalBackdrop", "teamProfileModalBackdrop", "aiDrawer"];
+        const ids = ["tradeModalBackdrop", "tradeVizModalBackdrop", "draftCapitalModalBackdrop", "wireMovesModalBackdrop", "injuryModalBackdrop", "luckModalBackdrop", "commishModalBackdrop", "closeGamesModalBackdrop", "leagueIdModalBackdrop", "espnConnectModalBackdrop", "draftBoardModalBackdrop", "matchupDetailModalBackdrop", "teamProfileModalBackdrop", "aiDrawer"];
         return ids.some(id => {
           const el = document.getElementById(id);
           return el && !el.classList.contains("hidden");
