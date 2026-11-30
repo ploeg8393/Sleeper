@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Fantasy Insights" />
-  <title>Fantasy Insights V5.2 — Multi-Season Analytics</title>
+  <title>Fantasy Insights V5.3 — Multi-Season Analytics</title>
   <style>
     :root {
       color-scheme: dark;
@@ -2387,7 +2387,7 @@
 
   <div class="app-top-banner" id="topAppBanner">
     <span>Fantasy Insights</span>
-    <span class="version-pill" id="appVersionBadge">V5.2</span>
+    <span class="version-pill" id="appVersionBadge">V5.3</span>
   </div>
 
   <div id="loadingSplashScreen" class="loading-splash hidden" role="status" aria-live="polite">
@@ -2556,6 +2556,29 @@
                 </tr>
               </thead>
               <tbody id="positionsBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">Start / Sit Luck &amp; Terrible Benches</div>
+          </div>
+          <p style="font-size:12px; color:var(--text-secondary); margin-bottom:10px;">
+            Tracks <strong>Unlucky Starts</strong> (mostly benched &amp; scoring well, then started for a dud), <strong>Lucky Starts</strong> (mostly benched/quiet, then started for a boom), and <strong>Terrible Benches</strong> (benched while scoring near their season best or way over projection). Tap any count to inspect the games.
+          </p>
+          <div id="startSitHighlightStrip" style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:10px;"></div>
+          <div class="table-wrap">
+            <table data-sort-table="startSitLuck">
+              <thead>
+                <tr>
+                  <th data-col="name" onclick="sortTable('startSitLuck', 'name')">Manager</th>
+                  <th class="num" data-col="unluckyStarts" onclick="sortTable('startSitLuck', 'unluckyStarts')">Unlucky Starts</th>
+                  <th class="num" data-col="luckyStarts" onclick="sortTable('startSitLuck', 'luckyStarts')">Lucky Starts</th>
+                  <th class="num" data-col="terribleBenches" onclick="sortTable('startSitLuck', 'terribleBenches')">Terrible Benches</th>
+                </tr>
+              </thead>
+              <tbody id="startSitLuckBody"></tbody>
             </table>
           </div>
         </div>
@@ -3658,6 +3681,33 @@
     </div>
   </div>
 
+  <!-- MODAL WINDOW 11: START / SIT LUCK & TERRIBLE BENCHES POPUP -->
+  <div id="startSitModalBackdrop" class="modal-backdrop hidden" onclick="closeStartSitModalOnBackdrop(event)">
+    <div class="modal-window" onclick="event.stopPropagation()">
+      <div class="modal-head">
+        <div>
+          <div class="card-title" id="startSitModalTitle">Start / Sit Luck &amp; Terrible Benches</div>
+          <div style="font-size:11px; color:var(--text-secondary);" id="startSitModalSub">Player start &amp; bench timing breakdown</div>
+        </div>
+        <button class="btn-icon" onclick="closeStartSitModal()">✕ Close</button>
+      </div>
+      <div class="modal-body">
+        <div class="controls-row">
+          <select id="modalStartSitOwnerSelect" class="grow" onchange="renderStartSitModalContent()"></select>
+          <select id="modalStartSitTypeSelect" class="grow" onchange="renderStartSitModalContent()">
+            <option value="UNLUCKY_START">Unlucky Starts</option>
+            <option value="LUCKY_START">Lucky Starts</option>
+            <option value="TERRIBLE_BENCH">Terrible Benches</option>
+            <option value="ALL">All Events</option>
+          </select>
+          <select id="modalStartSitSeasonSelect" onchange="renderStartSitModalContent()"></select>
+        </div>
+        <div id="startSitModalSummary" style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:10px;"></div>
+        <div id="startSitModalContainer"></div>
+      </div>
+    </div>
+  </div>
+
   <!-- BOTTOM NAVIGATION (SCROLLABLE TABS + SETTINGS GEAR) -->
   <nav class="bottom-nav">
     <button class="nav-btn active" data-tab="standings" onclick="switchTab('standings')">
@@ -3710,7 +3760,7 @@
     /* ==========================================================================
        1. HARDCODED LEAGUE ID, CACHE KEYS & AUTOMATIC THEME SYNC
        ========================================================================== */
-    const APP_VERSION = "V5.2";
+    const APP_VERSION = "V5.3";
     const CUSTOM_RULES_LEAGUE_ID = "1389754082821947392";
     const SLEEPER_BASE = "https://api.sleeper.app/v1";
     const ESPN_BASE = "https://lm-api-reads.fantasy.espn.com/apis/v3/games/ffl";
@@ -4039,6 +4089,7 @@
         standings: { col: "winPct", dir: "desc" },
         playoffs: { col: "titles", dir: "desc" },
         positions: { col: "QB", dir: "desc" },
+        startSitLuck: { col: "unluckyStarts", dir: "desc" },
         efficiency: { col: "efficiencyPct", dir: "desc" },
         trades: { col: "tradesCount", dir: "desc" },
         adds: { col: "totalWire", dir: "desc" },
@@ -4135,6 +4186,9 @@
       if (!document.getElementById("wireMovesModalBackdrop").classList.contains("hidden")) {
         renderWireMovesModalContent();
       }
+      if (!document.getElementById("startSitModalBackdrop").classList.contains("hidden")) {
+        renderStartSitModalContent();
+      }
     }
 
     function sortTable(tableKey, col) {
@@ -4150,6 +4204,7 @@
       if (tableKey === "standings") renderStandings();
       else if (tableKey === "playoffs") renderPlayoffHistory();
       else if (tableKey === "positions") renderPositions();
+      else if (tableKey === "startSitLuck") renderStartSitLuckCard();
       else if (tableKey === "efficiency") renderEfficiencyCard();
       else if (tableKey === "trades" || tableKey === "adds" || tableKey === "commish" || tableKey === "pickTrades") renderActivityAndWaivers();
       else if (tableKey === "draft") renderDraftAnalysis();
@@ -7439,6 +7494,7 @@
       if (closeSeasonEl) closeSeasonEl.innerHTML = seasonOpts;
       document.getElementById("modalCommishSeasonSelect").innerHTML = seasonOpts;
       document.getElementById("modalWireSeasonSelect").innerHTML = seasonOpts;
+      document.getElementById("modalStartSitSeasonSelect").innerHTML = seasonOpts;
 
       populateManagerDropdowns();
     }
@@ -7472,6 +7528,7 @@
       applySelect("modalCloseOwnerSelect", managerOpts, 0);
       applySelect("modalCommishOwnerSelect", `<option value="ALL">All Managers</option>` + managerOpts, 0, true);
       applySelect("modalWireOwnerSelect", `<option value="ALL">All Managers</option>` + managerOpts, 0, true);
+      applySelect("modalStartSitOwnerSelect", `<option value="ALL">All Managers</option>` + managerOpts, 0, true);
       applySelect("modalTeamProfileSelect", managerOpts, 0);
     }
 
@@ -7479,6 +7536,7 @@
       renderStandings();
       renderPlayoffHistory();
       renderPositions();
+      renderStartSitLuckCard();
       renderEfficiencyCard();
       renderActivityAndWaivers();
       renderDraftAnalysis();
@@ -8679,6 +8737,7 @@
 
     function onPositionsSeasonChange() {
       renderPositions();
+      renderStartSitLuckCard();
     }
 
     function getPositionsFilterSeason() {
@@ -9159,6 +9218,410 @@
       return result;
     }
 
+    /* ==========================================================================
+       5A-2B. START / SIT LUCK (UNLUCKY STARTS, LUCKY STARTS & TERRIBLE BENCHES)
+       ========================================================================== */
+    const POS_START_SIT_THRESHOLDS = {
+      QB:    { good: 15.0, dud: 9.0,  mediocre: 13.5, boom: 22.0, benchBig: 22.0 },
+      RB:    { good: 11.5, dud: 5.5,  mediocre: 9.5,  boom: 18.0, benchBig: 18.5 },
+      WR:    { good: 11.5, dud: 5.5,  mediocre: 9.5,  boom: 18.0, benchBig: 18.5 },
+      TE:    { good: 9.0,  dud: 4.0,  mediocre: 7.5,  boom: 14.0, benchBig: 15.0 },
+      K:     { good: 8.0,  dud: 3.0,  mediocre: 7.0,  boom: 12.0, benchBig: 13.0 },
+      DEF:   { good: 8.0,  dud: 2.0,  mediocre: 6.5,  boom: 13.0, benchBig: 14.0 },
+      OTHER: { good: 10.5, dud: 5.0,  mediocre: 8.5,  boom: 17.0, benchBig: 17.5 }
+    };
+
+    function getStartSitThresholds(pos) {
+      return POS_START_SIT_THRESHOLDS[String(pos || "").toUpperCase()] || POS_START_SIT_THRESHOLDS.OTHER;
+    }
+
+    function isPlayerEligibleForSlot(pos, slot) {
+      const p = String(pos || "").toUpperCase();
+      const s = String(slot || "").toUpperCase();
+      if (!s || ["BN", "IR", "TAXI"].includes(s)) return false;
+      if (s === "SUPER_FLEX" || s === "SFLEX") return ["QB", "RB", "WR", "TE"].includes(p);
+      if (s === "REC_FLEX" || s === "RFLEX") return ["WR", "TE"].includes(p);
+      if (s.includes("FLEX")) return ["RB", "WR", "TE"].includes(p);
+      return p === s;
+    }
+
+    function computeStartSitLuckAnalysis(seasonFilter) {
+      const targetSeasons = seasonFilter === "ALL"
+        ? appData.seasons
+        : appData.seasons.filter(s => String(s.season) === String(seasonFilter));
+
+      const managerMap = {};
+      const events = [];
+
+      const ensure = (uid) => {
+        if (!managerMap[uid]) {
+          const meta = getManagerMeta(uid);
+          managerMap[uid] = {
+            user_id: uid,
+            name: meta.name,
+            avatar: meta.avatar,
+            unluckyStarts: 0,
+            luckyStarts: 0,
+            terribleBenches: 0
+          };
+        }
+        return managerMap[uid];
+      };
+
+      for (const s of targetSeasons) {
+        const ownerMap = s.roster_owner_map || {};
+        for (const uid of Object.values(ownerMap)) {
+          if (uid) ensure(uid);
+        }
+
+        const playedWeekNums = Object.keys(s.matchups_by_week || {})
+          .map(Number)
+          .filter(w => (s.matchups_by_week[String(w)] || []).some(e => Number(e.points || 0) > 0))
+          .sort((a, b) => a - b);
+
+        if (playedWeekNums.length === 0) continue;
+
+        // 1. Compute seasonal max & average points for every player in season s
+        const seasonPlayerPts = {};
+        for (const wk of playedWeekNums) {
+          const seenPidThisWk = new Set();
+          for (const e of (s.matchups_by_week[String(wk)] || [])) {
+            for (const [pid, rawPts] of Object.entries(e.players_points || {})) {
+              if (seenPidThisWk.has(pid)) continue;
+              seenPidThisWk.add(pid);
+              const val = Number(rawPts || 0);
+              if (val !== 0) {
+                if (!seasonPlayerPts[pid]) seasonPlayerPts[pid] = [];
+                seasonPlayerPts[pid].push(val);
+              }
+            }
+          }
+        }
+
+        const seasonPlayerSummary = {};
+        for (const [pid, arr] of Object.entries(seasonPlayerPts)) {
+          const sum = arr.reduce((a, b) => a + b, 0);
+          seasonPlayerSummary[pid] = {
+            maxPts: Math.max(...arr),
+            avgPts: sum / arr.length,
+            gamesPlayed: arr.length
+          };
+        }
+
+        // 2. Track chronological start/bench history per (ownerId, playerId)
+        const historyByOwnerPid = {};
+        const slots = s.roster_positions || [];
+        const scoring = s.scoring_settings || {};
+
+        for (const wk of playedWeekNums) {
+          const entries = (s.matchups_by_week[String(wk)] || []).filter(
+            e => e.matchup_id !== null && e.matchup_id !== undefined && Number(e.points || 0) > 0
+          );
+
+          for (const e of entries) {
+            const uid = e.owner_id;
+            if (!uid) continue;
+            const rec = ensure(uid);
+
+            const starters = e.starters || [];
+            const starterSet = new Set(starters.filter(Boolean));
+            const rosterPids = [...new Set([...(e.players || []), ...starters].filter(Boolean))];
+            const ptsMap = e.players_points || {};
+            const sPts = e.starters_points || [];
+
+            // Map started players & scores for bench comparison context
+            const startedSlotList = starters.map((spid, idx) => ({
+              pid: spid,
+              slot: slots[idx] || getPlayerPos(spid),
+              pts: sPts[idx] !== undefined ? Number(sPts[idx] || 0) : (spid ? Number(ptsMap[spid] || 0) : 0)
+            })).filter(x => x.pid);
+
+            for (const pid of rosterPids) {
+              const isStarted = starterSet.has(pid);
+              const pts = Number(ptsMap[pid] || 0);
+              const pos = getPlayerPos(pid);
+              const cfg = getStartSitThresholds(pos);
+              const histKey = `${uid}_${pid}`;
+              if (!historyByOwnerPid[histKey]) historyByOwnerPid[histKey] = [];
+              const hist = historyByOwnerPid[histKey];
+
+              // Prior active games on this manager's roster (exclude 0-pt bye/inactive bench weeks)
+              const priorActive = hist.filter(h => h.pts !== 0 || h.started);
+              const priorBenched = priorActive.filter(h => !h.started && h.pts !== 0);
+              const priorStarted = priorActive.filter(h => h.started);
+              const mostlyBenched = priorBenched.length >= 2 && priorBenched.length > priorStarted.length;
+
+              // Check cached projection if available
+              const cachedExt = playerSeasonLogsCache[`${pid}_${s.season}`];
+              const rawProjStats = cachedExt?.projByWeek?.[String(wk)]?.stats || null;
+              const projPts = rawProjStats ? computeFantasyPtsFromRawStats(rawProjStats, scoring) : null;
+
+              if (isStarted) {
+                if (mostlyBenched) {
+                  const priorBenchAvg = priorBenched.reduce((sum, h) => sum + h.pts, 0) / priorBenched.length;
+                  const priorAllAvg = priorActive.reduce((sum, h) => sum + h.pts, 0) / priorActive.length;
+
+                  // UNLUCKY START: Mostly benched & putting up good points, then gets started and has a terrible performance
+                  if (priorBenchAvg >= cfg.good && pts <= cfg.dud && pts <= priorBenchAvg * 0.55) {
+                    rec.unluckyStarts += 1;
+                    events.push({
+                      type: "UNLUCKY_START",
+                      season: Number(s.season),
+                      seasonStr: s.season,
+                      week: wk,
+                      ownerId: uid,
+                      ownerName: rec.name,
+                      pid,
+                      playerName: getPlayerNameOnly(pid),
+                      pos,
+                      pts,
+                      projPts,
+                      priorBenchCount: priorBenched.length,
+                      priorStartCount: priorStarted.length,
+                      priorBenchAvg,
+                      diff: pts - priorBenchAvg,
+                      headline: `Benched ${priorBenched.length}/${priorActive.length} prior wks (${priorBenchAvg.toFixed(1)} PPG), then started for ${pts.toFixed(1)} pts`
+                    });
+                  }
+                  // LUCKY START: Opposite — mostly benched with low/mediocre points, then gets started and has a great performance
+                  else if (priorAllAvg <= cfg.mediocre && pts >= cfg.boom && pts >= Math.max(cfg.boom, priorAllAvg * 1.65)) {
+                    rec.luckyStarts += 1;
+                    events.push({
+                      type: "LUCKY_START",
+                      season: Number(s.season),
+                      seasonStr: s.season,
+                      week: wk,
+                      ownerId: uid,
+                      ownerName: rec.name,
+                      pid,
+                      playerName: getPlayerNameOnly(pid),
+                      pos,
+                      pts,
+                      projPts,
+                      priorBenchCount: priorBenched.length,
+                      priorStartCount: priorStarted.length,
+                      priorBenchAvg: priorAllAvg,
+                      diff: pts - priorAllAvg,
+                      headline: `Benched ${priorBenched.length}/${priorActive.length} prior wks (${priorAllAvg.toFixed(1)} PPG), then started for ${pts.toFixed(1)} pts`
+                    });
+                  }
+                }
+              } else if (pts > 0) {
+                // TERRIBLE BENCH: Benched and scores way over projection or near his best game of the year
+                const pSum = seasonPlayerSummary[pid] || { maxPts: pts, avgPts: pts, gamesPlayed: 1 };
+                const pctOfBest = pSum.maxPts > 0 ? (pts / pSum.maxPts) * 100 : 100;
+
+                const nearSeasonBest = pSum.gamesPlayed >= 3 && pts >= cfg.benchBig && pts >= pSum.maxPts * 0.90;
+                const massiveSpike = pSum.gamesPlayed >= 3 && pts >= (cfg.benchBig + 2.5) && pts >= pSum.avgPts * 1.65;
+                const wayOverProj = projPts !== null && projPts > 0 && pts >= (cfg.benchBig - 2.0) && pts >= projPts + 10.0 && pts >= projPts * 1.65;
+
+                if (nearSeasonBest || massiveSpike || wayOverProj) {
+                  // Find lowest-scoring starter in an eligible slot that could have been replaced
+                  const eligibleStarters = startedSlotList
+                    .filter(st => isPlayerEligibleForSlot(pos, st.slot))
+                    .sort((a, b) => a.pts - b.pts);
+                  const lowestStarter = eligibleStarters[0] || null;
+                  const starterSubTxt = lowestStarter
+                    ? ` (started ${getPlayerNameOnly(lowestStarter.pid)}: ${lowestStarter.pts.toFixed(1)} pts)`
+                    : "";
+
+                  const reasonTxt = wayOverProj
+                    ? `Scored ${pts.toFixed(1)} pts on bench vs. ${projPts.toFixed(1)} proj (+${(pts - projPts).toFixed(1)})${starterSubTxt}`
+                    : `Scored ${pts.toFixed(1)} pts on bench (${pctOfBest.toFixed(0)}% of ${pSum.maxPts.toFixed(1)} season best, avg ${pSum.avgPts.toFixed(1)} PPG)${starterSubTxt}`;
+
+                  rec.terribleBenches += 1;
+                  events.push({
+                    type: "TERRIBLE_BENCH",
+                    season: Number(s.season),
+                    seasonStr: s.season,
+                    week: wk,
+                    ownerId: uid,
+                    ownerName: rec.name,
+                    pid,
+                    playerName: getPlayerNameOnly(pid),
+                    pos,
+                    pts,
+                    projPts,
+                    seasonMaxPts: pSum.maxPts,
+                    seasonAvgPts: pSum.avgPts,
+                    pctOfBest,
+                    lowestStarterName: lowestStarter ? getPlayerNameOnly(lowestStarter.pid) : "",
+                    lowestStarterPts: lowestStarter ? lowestStarter.pts : null,
+                    diff: lowestStarter ? (pts - lowestStarter.pts) : (pts - pSum.avgPts),
+                    headline: reasonTxt
+                  });
+                }
+              }
+
+              hist.push({ wk, started: isStarted, pts });
+            }
+          }
+        }
+      }
+
+      events.sort((a, b) => b.season - a.season || b.week - a.week || Math.abs(b.diff) - Math.abs(a.diff));
+      return {
+        rows: Object.values(managerMap),
+        events
+      };
+    }
+
+    function renderStartSitLuckCard() {
+      const tbody = document.getElementById("startSitLuckBody");
+      const strip = document.getElementById("startSitHighlightStrip");
+      if (!tbody) return;
+
+      const filter = getPositionsFilterSeason();
+      const { rows: rawRows } = computeStartSitLuckAnalysis(filter);
+      const visibleRows = rawRows.filter(r => isIncludedTeam(r.user_id));
+      const sortedRows = sortRowsGeneric(visibleRows, "startSitLuck");
+
+      const totUnlucky = visibleRows.reduce((s, r) => s + r.unluckyStarts, 0);
+      const totLucky = visibleRows.reduce((s, r) => s + r.luckyStarts, 0);
+      const totBench = visibleRows.reduce((s, r) => s + r.terribleBenches, 0);
+
+      if (strip) {
+        strip.innerHTML = `
+          <button type="button" class="luck-pill-btn ${totUnlucky > 0 ? "loss" : "zero"}" onclick="openStartSitModal('ALL', 'UNLUCKY_START')">
+            ${totUnlucky} Unlucky Start${totUnlucky === 1 ? "" : "s"}
+          </button>
+          <button type="button" class="luck-pill-btn ${totLucky > 0 ? "win" : "zero"}" onclick="openStartSitModal('ALL', 'LUCKY_START')">
+            ${totLucky} Lucky Start${totLucky === 1 ? "" : "s"}
+          </button>
+          <button type="button" class="luck-pill-btn ${totBench > 0 ? "gold" : "zero"}" onclick="openStartSitModal('ALL', 'TERRIBLE_BENCH')">
+            ${totBench} Terrible Bench${totBench === 1 ? "" : "es"}
+          </button>
+        `;
+      }
+
+      tbody.innerHTML = sortedRows.map(r => `
+        <tr>
+          <td>
+            <div class="manager-cell">
+              ${renderAvatar(r)}
+              <span class="manager-name">${r.name}</span>
+            </div>
+          </td>
+          <td class="num">
+            <button type="button" class="luck-pill-btn ${r.unluckyStarts > 0 ? "loss" : "zero"}"
+              onclick="openStartSitModal('${r.user_id}', 'UNLUCKY_START')" title="View ${r.name} unlucky starts">${r.unluckyStarts}</button>
+          </td>
+          <td class="num">
+            <button type="button" class="luck-pill-btn ${r.luckyStarts > 0 ? "win" : "zero"}"
+              onclick="openStartSitModal('${r.user_id}', 'LUCKY_START')" title="View ${r.name} lucky starts">${r.luckyStarts}</button>
+          </td>
+          <td class="num">
+            <button type="button" class="luck-pill-btn ${r.terribleBenches > 0 ? "gold" : "zero"}"
+              onclick="openStartSitModal('${r.user_id}', 'TERRIBLE_BENCH')" title="View ${r.name} terrible benches">${r.terribleBenches}</button>
+          </td>
+        </tr>
+      `).join("");
+    }
+
+    function openStartSitModal(ownerUid = "ALL", eventType = "UNLUCKY_START") {
+      const posSeason = getPositionsFilterSeason();
+      const ownerSel = document.getElementById("modalStartSitOwnerSelect");
+      const typeSel = document.getElementById("modalStartSitTypeSelect");
+      const seasonSel = document.getElementById("modalStartSitSeasonSelect");
+      if (ownerSel) ownerSel.value = ownerUid || "ALL";
+      if (typeSel) typeSel.value = eventType || "UNLUCKY_START";
+      if (seasonSel) seasonSel.value = posSeason || "ALL";
+      document.getElementById("startSitModalBackdrop").classList.remove("hidden");
+      renderStartSitModalContent();
+    }
+
+    function closeStartSitModal() {
+      document.getElementById("startSitModalBackdrop").classList.add("hidden");
+    }
+
+    function closeStartSitModalOnBackdrop(e) {
+      if (e.target.id === "startSitModalBackdrop") closeStartSitModal();
+    }
+
+    function renderStartSitModalContent() {
+      const ownerUid = document.getElementById("modalStartSitOwnerSelect")?.value || "ALL";
+      const eventType = document.getElementById("modalStartSitTypeSelect")?.value || "ALL";
+      const seasonFilter = document.getElementById("modalStartSitSeasonSelect")?.value || "ALL";
+      const isAllOwners = ownerUid === "ALL";
+      const meta = isAllOwners ? null : getManagerMeta(ownerUid);
+
+      const typeLabelMap = {
+        UNLUCKY_START: "Unlucky Starts",
+        LUCKY_START: "Lucky Starts",
+        TERRIBLE_BENCH: "Terrible Benches",
+        ALL: "Start / Sit Luck & Terrible Benches"
+      };
+
+      document.getElementById("startSitModalTitle").textContent = meta
+        ? `${meta.name} — ${typeLabelMap[eventType] || "Start / Sit Details"}`
+        : `League — ${typeLabelMap[eventType] || "Start / Sit Details"}`;
+      document.getElementById("startSitModalSub").textContent =
+        seasonFilter === "ALL" ? "All-Time Start / Sit Timing & Bench Explosions" : `${seasonFilter} Season Start / Sit Details`;
+
+      const { events } = computeStartSitLuckAnalysis(seasonFilter);
+      const ownerEvents = events.filter(ev => isAllOwners ? isIncludedTeam(ev.ownerId) : ev.ownerId === ownerUid);
+      const filteredEvents = eventType === "ALL"
+        ? ownerEvents
+        : ownerEvents.filter(ev => ev.type === eventType);
+
+      const unluckyCnt = ownerEvents.filter(e => e.type === "UNLUCKY_START").length;
+      const luckyCnt = ownerEvents.filter(e => e.type === "LUCKY_START").length;
+      const benchCnt = ownerEvents.filter(e => e.type === "TERRIBLE_BENCH").length;
+
+      document.getElementById("startSitModalSummary").innerHTML = `
+        <span class="badge badge-loss">${unluckyCnt} Unlucky Start${unluckyCnt === 1 ? "" : "s"}</span>
+        <span class="badge badge-win">${luckyCnt} Lucky Start${luckyCnt === 1 ? "" : "s"}</span>
+        <span class="badge badge-gold">${benchCnt} Terrible Bench${benchCnt === 1 ? "" : "es"}</span>
+      `;
+
+      const container = document.getElementById("startSitModalContainer");
+      if (filteredEvents.length === 0) {
+        container.innerHTML = `<p style="font-size:13px; color:var(--text-secondary);">No matching events found for this filter.</p>`;
+        return;
+      }
+
+      container.innerHTML = filteredEvents.map(ev => {
+        const isUnlucky = ev.type === "UNLUCKY_START";
+        const isLucky = ev.type === "LUCKY_START";
+        const borderCol = isUnlucky ? "var(--loss)" : isLucky ? "var(--win)" : "var(--gold)";
+        const badgeCls = isUnlucky ? "badge-loss" : isLucky ? "badge-win" : "badge-gold";
+        const badgeLabel = isUnlucky ? "Unlucky Start" : isLucky ? "Lucky Start" : "Terrible Bench";
+
+        const subPillsHtml = ev.type === "TERRIBLE_BENCH"
+          ? `
+            <span class="badge badge-gold">Bench: ${ev.pts.toFixed(1)} pts</span>
+            <span class="badge badge-neutral">Season Best: ${ev.seasonMaxPts.toFixed(1)} (${ev.pctOfBest.toFixed(0)}%)</span>
+            <span class="badge badge-neutral">Avg: ${ev.seasonAvgPts.toFixed(1)} PPG</span>
+            ${ev.projPts && ev.projPts > 0 ? `<span class="badge badge-neutral">Proj: ${ev.projPts.toFixed(1)}</span>` : ""}
+          `
+          : `
+            <span class="badge badge-neutral">Prior Bench: ${ev.priorBenchAvg.toFixed(1)} PPG (${ev.priorBenchCount}x)</span>
+            <span class="badge ${badgeCls}">Started: ${ev.pts.toFixed(1)} pts</span>
+          `;
+
+        return `
+          <div class="inj-detail-card clickable-row" style="border-left:3.5px solid ${borderCol}; cursor:pointer;"
+            onclick="openPlayerProfileModal('${ev.pid}', '${ev.seasonStr}')" title="Open ${ev.playerName} weekly breakdown">
+            <div class="inj-detail-top">
+              <div>
+                <span class="badge ${badgeCls}" style="margin-right:6px;">${badgeLabel}</span>
+                <strong style="font-size:13.5px; color:var(--accent); text-decoration:underline;">${ev.playerName}</strong>
+                <span style="font-size:12px; color:var(--text-secondary);">(${ev.pos})</span>
+                ${isAllOwners ? `<span style="font-size:11.5px; color:var(--text-secondary);"> • <strong>${ev.ownerName}</strong></span>` : ""}
+              </div>
+              <span class="badge badge-neutral">${ev.seasonStr} • Wk ${ev.week}</span>
+            </div>
+            <div style="font-size:11.5px; color:var(--text-secondary); margin-bottom:6px;">
+              ${ev.headline}
+            </div>
+            <div style="display:flex; gap:6px; flex-wrap:wrap;">
+              ${subPillsHtml}
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
     function openPlayerProfileModal(pid, seasonYear = "") {
       if (!pid) return;
       activePlayerModalPid = pid;
@@ -9278,6 +9741,16 @@
           }
         }
 
+        const isUnplayedWeek = Boolean(
+          isCurrentSeason &&
+          !weekPlayedInLeague &&
+          (wk > currentNflWk || (wk === currentNflWk && !ownerUid))
+        );
+        if (isUnplayedWeek && !ownerUid) {
+          ownerName = "";
+          ownerAvatar = "";
+        }
+
         const actEntry = extLogs.actualByWeek?.[wkStr] || null;
         const projEntry = extLogs.projByWeek?.[wkStr] || null;
         const rawActualStats = actEntry?.stats || null;
@@ -9328,6 +9801,7 @@
         return {
           wk,
           weekPlayedInLeague,
+          isUnplayedWeek,
           ownerUid,
           ownerName,
           ownerAvatar,
@@ -9364,9 +9838,15 @@
 
       const hasPlayedAnyGameThisSeason = rawTimeline.some(r => r.hasRealStatActivity);
 
-      // Second pass: classify each week cleanly into STARTED, BENCHED, IR, OUT, BYE, or UNROSTERED
+      // Second pass: classify each week cleanly into STARTED, BENCHED, IR, OUT, BYE, UNPLAYED, or UNROSTERED
       const timeline = rawTimeline.map(r => {
-        // 1) BYE: NFL team did not play that week (unless player was on IR, in which case IR or BYE — user: "A bye is if that team didnt play that week. Out is if the team played but the player was injured. IR is if they player was on IR.")
+        if (r.isUnplayedWeek) {
+          return {
+            ...r,
+            status: r.isBye ? "BYE" : "UNPLAYED"
+          };
+        }
+
         const isExplicitIR = Boolean(
           r.weekInjRaw === "IR" ||
           r.weekInjRaw === "PUP" ||
@@ -9456,7 +9936,8 @@
         // 1. Group consecutive weeks with the same ownerUid into contiguous ownership spans
         const spans = [];
         timeline.forEach((t, idx) => {
-          const key = t.ownerUid || "FREE_AGENT";
+          const isUnplayedNoOwner = t.isUnplayedWeek && !t.ownerUid;
+          const key = isUnplayedNoOwner ? "UNPLAYED" : (t.ownerUid || "FREE_AGENT");
           const last = spans[spans.length - 1];
           if (last && last.key === key) {
             last.endIdx = idx;
@@ -9464,6 +9945,7 @@
           } else {
             spans.push({
               key,
+              isUnplayed: isUnplayedNoOwner,
               ownerUid: t.ownerUid,
               ownerName: t.ownerName,
               startIdx: idx,
@@ -9488,6 +9970,7 @@
         }).join("");
 
         const teamSpansSvg = spans.map((sp, sIdx) => {
+          if (sp.isUnplayed) return "";
           const leftX = xForIdx(sp.startIdx) - stepW / 2 + 1;
           const rightX = xForIdx(sp.endIdx) + stepW / 2 - 1;
           const boxW = Math.max(4, rightX - leftX);
@@ -9530,11 +10013,11 @@
           const cellW = Math.max(4, stepW - 2);
           const isSel = t.wk === activePlayerModalSelectedWeek;
 
-          let code = "—";
-          let fillBg = "rgba(39, 45, 54, 0.72)";
+          let code = t.status === "UNPLAYED" ? "" : "—";
+          let fillBg = t.status === "UNPLAYED" ? "rgba(31, 36, 43, 0.35)" : "rgba(39, 45, 54, 0.72)";
           let fillTxt = "#7b8896";
-          let strokeCol = "rgba(54, 62, 74, 0.9)";
-          let label = "Free Agent";
+          let strokeCol = t.status === "UNPLAYED" ? "rgba(54, 62, 74, 0.45)" : "rgba(54, 62, 74, 0.9)";
+          let label = t.status === "UNPLAYED" ? "Not Played Yet" : "Free Agent";
 
           if (t.status === "STARTED") {
             code = "S";
@@ -9754,8 +10237,10 @@
               : selRow.status === "OUT"
                 ? `OUT (${selRow.ownerName})`
                 : selRow.status === "BYE"
-                  ? `Bye Week (${selRow.ownerName})`
-                  : "Free Agent";
+                  ? (selRow.ownerName ? `Bye Week (${selRow.ownerName})` : "NFL Bye Week")
+                  : selRow.status === "UNPLAYED"
+                    ? "Upcoming / Not Played Yet"
+                    : "Free Agent";
 
         const actBadgeCls = (selRow.actualPts !== null && selRow.projPts !== null && selRow.projPts > 0 && selRow.status !== "BYE")
           ? (selRow.actualPts > selRow.projPts ? "badge-win" : selRow.actualPts < selRow.projPts ? "badge-gold" : "badge-neutral")
@@ -9810,7 +10295,9 @@
                 ? `<span class="badge badge-loss">OUT</span>`
                 : t.status === "BYE"
                   ? `<span class="badge badge-bye">BYE</span>`
-                  : `<span class="badge badge-neutral">Free Agent</span>`;
+                  : t.status === "UNPLAYED"
+                    ? `<span style="color:var(--text-muted);">-</span>`
+                    : `<span class="badge badge-neutral">Free Agent</span>`;
 
         const hasActual = t.actualPts !== null && t.status !== "BYE" && (t.hasRealStatActivity || t.status === "STARTED" || t.status === "BENCHED");
         const hasProj = t.projPts !== null && t.projPts > 0 && t.status !== "BYE";
@@ -9836,10 +10323,7 @@
             style="${isSel ? "background:var(--accent-soft);" : ""}" title="Tap to view Week ${t.wk} point breakdown">
             <td><strong>Wk ${t.wk}</strong>${t.opp ? ` <span style="font-size:10.5px; color:var(--text-muted);">(${t.opp})</span>` : ""}</td>
             <td>
-              <div class="manager-cell">
-                ${t.ownerAvatar}
-                <span class="manager-name">${t.ownerName}</span>
-              </div>
+              ${t.ownerName ? `<div class="manager-cell">${t.ownerAvatar}<span class="manager-name">${t.ownerName}</span></div>` : ""}
             </td>
             <td>${statusBadge}</td>
             <td class="num" style="color:var(--text-secondary);">${projTxt}</td>
@@ -13642,7 +14126,7 @@
       }
 
       function isOverlayOpen() {
-        const ids = ["tradeModalBackdrop", "tradeVizModalBackdrop", "draftCapitalModalBackdrop", "wireMovesModalBackdrop", "injuryModalBackdrop", "luckModalBackdrop", "commishModalBackdrop", "closeGamesModalBackdrop", "leagueIdModalBackdrop", "espnConnectModalBackdrop", "draftBoardModalBackdrop", "playerDetailModalBackdrop", "matchupDetailModalBackdrop", "teamProfileModalBackdrop", "aiDrawer"];
+        const ids = ["tradeModalBackdrop", "tradeVizModalBackdrop", "draftCapitalModalBackdrop", "wireMovesModalBackdrop", "injuryModalBackdrop", "luckModalBackdrop", "commishModalBackdrop", "closeGamesModalBackdrop", "leagueIdModalBackdrop", "espnConnectModalBackdrop", "draftBoardModalBackdrop", "playerDetailModalBackdrop", "startSitModalBackdrop", "matchupDetailModalBackdrop", "teamProfileModalBackdrop", "aiDrawer"];
         return ids.some(id => {
           const el = document.getElementById(id);
           return el && !el.classList.contains("hidden");
