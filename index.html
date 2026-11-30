@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Fantasy Insights" />
-  <title>Fantasy Insights V4.9.1 — Multi-Season Analytics</title>
+  <title>Fantasy Insights V5.0 — Multi-Season Analytics</title>
   <style>
     :root {
       color-scheme: dark;
@@ -1216,15 +1216,15 @@
     }
 
     .draft-cell {
-      width: 110px;
-      min-width: 104px;
-      max-width: 118px;
+      width: 120px;
+      min-width: 114px;
+      max-width: 128px;
       vertical-align: top;
-      padding: 6px 7px;
+      padding: 5px 6px;
       border-radius: 6px;
       border: 1px solid var(--border);
       background: var(--bg-subtle);
-      white-space: normal;
+      white-space: nowrap;
       transition: opacity 0.15s ease, transform 0.15s ease, box-shadow 0.15s ease;
     }
 
@@ -1240,23 +1240,184 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
-      gap: 4px;
+      gap: 3px;
       font-size: 9.5px;
       font-weight: 700;
       color: var(--text-secondary);
       margin-bottom: 2px;
+      white-space: nowrap;
+      overflow: hidden;
+    }
+
+    .draft-move-inline {
+      display: inline-block;
+      padding: 0 4px;
+      border-radius: 3px;
+      font-size: 8.5px;
+      font-weight: 800;
+      line-height: 1.35;
+      white-space: nowrap;
+      flex-shrink: 1;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .draft-move-inline.kept {
+      background: rgba(76, 195, 138, 0.24);
+      color: #6ee7b7;
+      border: 1px solid rgba(76, 195, 138, 0.45);
+    }
+
+    .draft-move-inline.traded {
+      background: rgba(224, 179, 84, 0.24);
+      color: #fcd34d;
+      border: 1px solid rgba(224, 179, 84, 0.45);
+    }
+
+    .draft-move-inline.dropped {
+      background: rgba(229, 115, 115, 0.24);
+      color: #fca5a5;
+      border: 1px solid rgba(229, 115, 115, 0.45);
     }
 
     .draft-cell-name {
+      display: block;
       font-weight: 700;
       font-size: 11.5px;
       color: #ffffff;
       line-height: 1.25;
+      white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
-      display: -webkit-box;
-      -webkit-line-clamp: 2;
-      -webkit-box-orient: vertical;
+    }
+
+    /* Draft Capital Chain Banner (Player X > Pick 1 > Player Y) */
+    .dc-chain-bar {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 8px;
+      padding: 7px 9px;
+      border-radius: 7px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-strong);
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .dc-chain-step {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 7px;
+      border-radius: 5px;
+      font-size: 11.5px;
+    }
+
+    .dc-chain-step.given {
+      background: rgba(229, 115, 115, 0.16);
+      color: #fca5a5;
+      border: 1px solid rgba(229, 115, 115, 0.38);
+    }
+
+    .dc-chain-step.pick {
+      background: rgba(224, 179, 84, 0.18);
+      color: #fcd34d;
+      border: 1px solid rgba(224, 179, 84, 0.45);
+    }
+
+    .dc-chain-step.result.drafted {
+      background: rgba(76, 195, 138, 0.18);
+      color: #6ee7b7;
+      border: 1px solid rgba(76, 195, 138, 0.45);
+    }
+
+    .dc-chain-step.result.pending {
+      background: var(--bg-subtle);
+      color: var(--text-secondary);
+      border: 1px solid var(--border);
+    }
+
+    .dc-chain-arrow {
+      color: var(--text-muted);
+      font-weight: 900;
+      font-size: 14px;
+      line-height: 1;
+    }
+
+    /* Positions Inline Detail & Roster Grid */
+    tr.positions-inline-detail-row td {
+      background: var(--bg-canvas);
+      padding: 10px 6px;
+      white-space: normal;
+      border-bottom: 2px solid var(--accent);
+    }
+
+    .positions-inline-sticky {
+      position: sticky;
+      left: 0;
+      max-width: calc(100vw - 48px);
+      width: 100%;
+    }
+
+    .roster-split-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 10px;
+      margin-top: 10px;
+    }
+
+    @media (min-width: 640px) {
+      .roster-split-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+
+    .roster-group-box {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 9px 10px;
+    }
+
+    .roster-group-title {
+      font-size: 11px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-secondary);
+      margin-bottom: 6px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .roster-player-btn {
+      width: 100%;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 6px 8px;
+      margin-bottom: 5px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      color: var(--text-primary);
+      font-size: 12px;
+      cursor: pointer;
+      text-align: left;
+      transition: border-color 0.15s, background-color 0.15s;
+    }
+
+    .roster-player-btn:last-child {
+      margin-bottom: 0;
+    }
+
+    .roster-player-btn:hover {
+      background: var(--bg-hover);
+      border-color: var(--accent);
     }
 
     .draft-cell-ppg {
@@ -2111,7 +2272,7 @@
 
   <div class="app-top-banner" id="topAppBanner">
     <span>Fantasy Insights</span>
-    <span class="version-pill" id="appVersionBadge">V4.9.1</span>
+    <span class="version-pill" id="appVersionBadge">V5.0</span>
   </div>
 
   <div id="loadingSplashScreen" class="loading-splash hidden" role="status" aria-live="polite">
@@ -2264,7 +2425,7 @@
             </select>
           </div>
           <p style="font-size:12px; color:var(--text-secondary); margin-bottom:10px;" id="positionsSubDesc">
-            Average weekly single-starter points for each actual starting lineup slot. Tap any manager row to view their lineup score breakdown pie chart.
+            Average weekly single-starter points for each actual starting lineup slot. Tap any manager row to expand their starter breakdown and current roster right below.
           </p>
           <div class="table-wrap">
             <table data-sort-table="positions">
@@ -2284,7 +2445,6 @@
               <tbody id="positionsBody"></tbody>
             </table>
           </div>
-          <div id="positionsPieChartArea" class="hidden" style="margin-top:12px;"></div>
         </div>
 
         <div class="card">
@@ -3368,6 +3528,23 @@
     </div>
   </div>
 
+  <!-- MODAL WINDOW 10: PLAYER WEEKLY TIMELINE, ACTUAL VS PROJECTED & POINT BREAKDOWN -->
+  <div id="playerDetailModalBackdrop" class="modal-backdrop hidden" onclick="closePlayerDetailModalOnBackdrop(event)">
+    <div class="modal-window" onclick="event.stopPropagation()" style="max-width:760px;">
+      <div class="modal-head">
+        <div>
+          <div class="card-title" id="playerDetailModalTitle">Player Weekly Breakdown</div>
+          <div style="font-size:11px; color:var(--text-secondary);" id="playerDetailModalSub">Actual vs. Projected Points, Weekly Team Status &amp; Stat Breakdown</div>
+        </div>
+        <div style="display:flex; gap:6px; align-items:center;">
+          <select id="playerDetailSeasonSelect" onchange="renderPlayerProfileModal()" style="padding:5px 8px; font-size:11.5px;"></select>
+          <button class="btn-icon" onclick="closePlayerDetailModal()">✕ Close</button>
+        </div>
+      </div>
+      <div class="modal-body" id="playerDetailModalBody"></div>
+    </div>
+  </div>
+
   <!-- BOTTOM NAVIGATION (SCROLLABLE TABS + SETTINGS GEAR) -->
   <nav class="bottom-nav">
     <button class="nav-btn active" data-tab="standings" onclick="switchTab('standings')">
@@ -3420,7 +3597,7 @@
     /* ==========================================================================
        1. HARDCODED LEAGUE ID, CACHE KEYS & AUTOMATIC THEME SYNC
        ========================================================================== */
-    const APP_VERSION = "V4.9.1";
+    const APP_VERSION = "V5.0";
     const CUSTOM_RULES_LEAGUE_ID = "1389754082821947392";
     const SLEEPER_BASE = "https://api.sleeper.app/v1";
     const ESPN_BASE = "https://lm-api-reads.fantasy.espn.com/apis/v3/games/ffl";
@@ -3729,7 +3906,7 @@
       closeSettingsModal();
       applyLeagueModeUI();
     }
-    const ARCHIVE_CACHE_KEY = "sleeper_vault_seasons_cache_v13";
+    const ARCHIVE_CACHE_KEY = "sleeper_vault_seasons_cache_v14";
     const PLAYERS_CACHE_KEY = "sleeper_vault_players_compact_v5";
     const PLAYERS_TS_KEY = "sleeper_vault_players_ts_v5";
     const MNF_SCHEDULE_CACHE_KEY = "sleeper_vault_mnf_schedule_v1";
@@ -4317,6 +4494,7 @@
         name: league.name,
         status: league.status,
         has_median_game: hasMedianGame,
+        scoring_settings: league.scoring_settings || {},
         roster_positions: startingSlots,
         playoff_week_start: Number(league.settings?.playoff_week_start || 15),
         champion_user_id: podium.champUid,
@@ -8286,6 +8464,8 @@
       `;
     }
 
+    let selectedPositionsTeamUid = "";
+
     function renderPositions() {
       const filter = getSelectedSeason();
       const { rows, slotDefs } = computePositionsAndActivity(filter);
@@ -8303,7 +8483,7 @@
 
       const descEl = document.getElementById("positionsSubDesc");
       if (descEl) {
-        descEl.textContent = `Average weekly single-starter points for each actual lineup slot (${slotDefs.map(d => d.label).join(", ")}).`;
+        descEl.textContent = `Average weekly single-starter points for each actual lineup slot (${slotDefs.map(d => d.label).join(", ")}). Tap any manager row to expand their starter breakdown and current roster right below.`;
       }
 
       if (!slotKeys.includes(appData.tableSorts.positions.col) && appData.tableSorts.positions.col !== "name") {
@@ -8327,34 +8507,44 @@
       }
       const posSorted = sortRowsGeneric(visiblePosRows, "positions");
 
+      if (selectedPositionsTeamUid && !visiblePosRows.some(r => r.user_id === selectedPositionsTeamUid)) {
+        selectedPositionsTeamUid = "";
+      }
+
       const pieSel = document.getElementById("positionsPieTeamSelect");
       if (pieSel) {
-        const prevPieUid = pieSel.value || "";
         const sortedForDropdown = [...visiblePosRows].sort((a, b) => a.name.localeCompare(b.name));
         pieSel.innerHTML = `<option value="">Select Team for Breakdown...</option>` +
           sortedForDropdown.map(r => `<option value="${r.user_id}">${r.name}</option>`).join("");
-        if (prevPieUid && visiblePosRows.some(r => r.user_id === prevPieUid)) {
-          pieSel.value = prevPieUid;
-        } else {
-          pieSel.value = "";
-        }
+        pieSel.value = selectedPositionsTeamUid || "";
       }
 
-      const selectedPieUid = pieSel ? pieSel.value : "";
-
+      const colSpan = slotKeys.length + 1;
       const posHtml = posSorted.map(r => {
-        const isSelected = selectedPieUid === r.user_id;
+        const isSelected = selectedPositionsTeamUid === r.user_id;
+        const inlineDetailRow = isSelected
+          ? `
+            <tr class="positions-inline-detail-row" id="positionsInlineDetailRow">
+              <td colspan="${colSpan}">
+                <div class="positions-inline-sticky">
+                  ${buildPositionsInlineDetailHtml(r, slotDefs)}
+                </div>
+              </td>
+            </tr>
+          `
+          : "";
         return `
           <tr class="clickable-row" onclick="selectPositionsPieTeam('${r.user_id}', true)"
-            style="${isSelected ? "background:var(--accent-soft);" : ""}" title="Show ${r.name} starter score pie chart">
+            style="${isSelected ? "background:var(--accent-soft);" : ""}" title="Toggle ${r.name} starter breakdown &amp; current roster">
             <td>
               <div class="manager-cell">
                 ${renderAvatar(r)}
-                <span class="manager-name" style="color:var(--accent); text-decoration:underline;">${r.name}</span>
+                <span class="manager-name" style="color:var(--accent); text-decoration:underline;">${r.name} ${isSelected ? "▾" : "▸"}</span>
               </div>
             </td>
             ${slotKeys.map(k => `<td class="num">${r[k] !== null && r[k] !== undefined ? r[k].toFixed(1) : "-"}</td>`).join("")}
           </tr>
+          ${inlineDetailRow}
         `;
       }).join("");
 
@@ -8366,7 +8556,6 @@
       `;
 
       document.getElementById("positionsBody").innerHTML = posHtml + summaryRow;
-      renderPositionsPieChart(visiblePosRows, slotDefs, selectedPieUid);
     }
 
     const SLOT_PIE_COLORS = {
@@ -8389,37 +8578,102 @@
       DEF: "#64748b"
     };
 
-    function selectPositionsPieTeam(uid, scrollToChart = false) {
-      const pieSel = document.getElementById("positionsPieTeamSelect");
-      if (pieSel) {
-        pieSel.value = uid || "";
+    function selectPositionsPieTeam(uid, toggleIfSame = false) {
+      if (!uid) {
+        selectedPositionsTeamUid = "";
+      } else if (toggleIfSame && selectedPositionsTeamUid === uid) {
+        selectedPositionsTeamUid = "";
+      } else {
+        selectedPositionsTeamUid = uid;
       }
       renderPositions();
-      if (uid && scrollToChart) {
-        const area = document.getElementById("positionsPieChartArea");
-        if (area && area.scrollIntoView) {
-          area.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      if (selectedPositionsTeamUid) {
+        const rowEl = document.getElementById("positionsInlineDetailRow");
+        if (rowEl && rowEl.scrollIntoView) {
+          rowEl.scrollIntoView({ behavior: "smooth", block: "nearest" });
         }
       }
     }
 
-    function renderPositionsPieChart(visibleRows, slotDefs, selectedUid) {
-      const area = document.getElementById("positionsPieChartArea");
-      if (!area) return;
+    function getCurrentRosterForManager(ownerUid) {
+      if (!Array.isArray(appData.seasons) || appData.seasons.length === 0) return null;
+      const latestSeason = appData.seasons[appData.seasons.length - 1];
+      const isLiveSeason = String(appData.nflState?.season || "") === String(latestSeason.season);
+      const nflWk = Number(appData.nflState?.week || 0);
 
-      if (!selectedUid) {
-        area.classList.add("hidden");
-        area.innerHTML = "";
-        return;
+      const availableWeeks = Object.keys(latestSeason.matchups_by_week || {})
+        .map(Number)
+        .filter(w => (latestSeason.matchups_by_week[String(w)] || []).some(e => e.owner_id === ownerUid))
+        .sort((a, b) => a - b);
+
+      let targetWk = null;
+      if (isLiveSeason && nflWk > 0 && availableWeeks.includes(nflWk)) {
+        targetWk = nflWk;
+      } else if (availableWeeks.length > 0) {
+        targetWk = availableWeeks[availableWeeks.length - 1];
       }
 
-      const row = visibleRows.find(r => r.user_id === selectedUid);
-      if (!row) {
-        area.classList.add("hidden");
-        area.innerHTML = "";
-        return;
+      const weekEntries = targetWk ? (latestSeason.matchups_by_week[String(targetWk)] || []) : [];
+      const teamEntry = weekEntries.find(e => e.owner_id === ownerUid) || null;
+      const finalRoster = (latestSeason.rosters_final || []).find(r => r.owner_id === ownerUid) || null;
+
+      if (!teamEntry && !finalRoster) return null;
+
+      const slotDefs = buildSeasonSlotDefs(latestSeason.roster_positions);
+      const rawStarters = teamEntry?.starters || [];
+      const rawStarterPts = teamEntry?.starters_points || [];
+      const ptsMap = teamEntry?.players_points || {};
+      const starterSet = new Set(rawStarters.filter(Boolean));
+      const reserveSet = new Set(finalRoster?.reserve || []);
+
+      const starters = [];
+      const maxStarterLen = Math.max(slotDefs.length, rawStarters.length);
+      for (let i = 0; i < maxStarterLen; i++) {
+        const pid = rawStarters[i];
+        if (!pid) continue;
+        const slotLbl = slotDefs[i]?.label || latestSeason.roster_positions?.[i] || "FLEX";
+        const pts = rawStarterPts[i] !== undefined
+          ? Number(rawStarterPts[i] || 0)
+          : Number(ptsMap[pid] || 0);
+        starters.push({
+          pid,
+          slot: slotLbl,
+          name: getPlayerNameOnly(pid),
+          pos: getPlayerPos(pid),
+          nflTeam: getPlayerNflTeam(pid),
+          pts
+        });
       }
 
+      // Combine matchup week players with latest rosters_final players (when inspecting the latest week)
+      const isLatestAvailableWk = availableWeeks.length === 0 || targetWk === availableWeeks[availableWeeks.length - 1];
+      const allRosterPids = [...new Set([
+        ...(teamEntry?.players || []),
+        ...(isLatestAvailableWk ? (finalRoster?.players || []) : []),
+        ...(isLatestAvailableWk ? (finalRoster?.reserve || []) : [])
+      ].filter(Boolean))];
+
+      const bench = allRosterPids
+        .filter(pid => !starterSet.has(pid))
+        .map(pid => ({
+          pid,
+          status: reserveSet.has(pid) ? "IR" : "BN",
+          name: getPlayerNameOnly(pid),
+          pos: getPlayerPos(pid),
+          nflTeam: getPlayerNflTeam(pid),
+          pts: Number(ptsMap[pid] || 0)
+        }))
+        .sort((a, b) => b.pts - a.pts || a.name.localeCompare(b.name));
+
+      return {
+        season: latestSeason.season,
+        week: targetWk,
+        starters,
+        bench
+      };
+    }
+
+    function buildPositionsInlineDetailHtml(row, slotDefs) {
       const slices = slotDefs
         .map((def, idx) => {
           const val = Number(row[def.key] || 0);
@@ -8429,63 +8683,133 @@
         .filter(s => s.val > 0);
 
       const totalAvg = slices.reduce((sum, s) => sum + s.val, 0);
-      if (totalAvg <= 0) {
-        area.classList.remove("hidden");
-        area.innerHTML = `<p style="font-size:12.5px; color:var(--text-secondary);">No starter scoring breakdown available for ${row.name}.</p>`;
-        return;
-      }
+      let pieSectionHtml = `<p style="font-size:12px; color:var(--text-secondary);">No starter scoring breakdown available for ${row.name}.</p>`;
 
-      const cx = 110, cy = 110, rOuter = 94, rInner = 46;
-      let startAngle = -Math.PI / 2;
+      if (totalAvg > 0) {
+        const cx = 92, cy = 92, rOuter = 80, rInner = 38;
+        let startAngle = -Math.PI / 2;
+        const polarToCart = (r, angle) => ({
+          x: cx + r * Math.cos(angle),
+          y: cy + r * Math.sin(angle)
+        });
 
-      const polarToCart = (r, angle) => ({
-        x: cx + r * Math.cos(angle),
-        y: cy + r * Math.sin(angle)
-      });
+        const pathsHtml = slices.map(s => {
+          const pct = s.val / totalAvg;
+          const sweep = pct * Math.PI * 2;
+          const endAngle = startAngle + sweep;
+          const midAngle = startAngle + sweep / 2;
 
-      const pathsHtml = slices.map(s => {
-        const pct = s.val / totalAvg;
-        const sweep = pct * Math.PI * 2;
-        const endAngle = startAngle + sweep;
-        const midAngle = startAngle + sweep / 2;
+          const p1 = polarToCart(rOuter, startAngle);
+          const p2 = polarToCart(rOuter, endAngle);
+          const p3 = polarToCart(rInner, endAngle);
+          const p4 = polarToCart(rInner, startAngle);
+          const largeArc = sweep > Math.PI ? 1 : 0;
 
-        const p1 = polarToCart(rOuter, startAngle);
-        const p2 = polarToCart(rOuter, endAngle);
-        const p3 = polarToCart(rInner, endAngle);
-        const p4 = polarToCart(rInner, startAngle);
-        const largeArc = sweep > Math.PI ? 1 : 0;
+          const d = slices.length === 1
+            ? `M ${cx} ${cy - rOuter} A ${rOuter} ${rOuter} 0 1 1 ${cx - 0.01} ${cy - rOuter} Z`
+            : `M ${p1.x.toFixed(2)} ${p1.y.toFixed(2)} A ${rOuter} ${rOuter} 0 ${largeArc} 1 ${p2.x.toFixed(2)} ${p2.y.toFixed(2)} L ${p3.x.toFixed(2)} ${p3.y.toFixed(2)} A ${rInner} ${rInner} 0 ${largeArc} 0 ${p4.x.toFixed(2)} ${p4.y.toFixed(2)} Z`;
 
-        const d = slices.length === 1
-          ? `M ${cx} ${cy - rOuter} A ${rOuter} ${rOuter} 0 1 1 ${cx - 0.01} ${cy - rOuter} Z`
-          : `M ${p1.x.toFixed(2)} ${p1.y.toFixed(2)} A ${rOuter} ${rOuter} 0 ${largeArc} 1 ${p2.x.toFixed(2)} ${p2.y.toFixed(2)} L ${p3.x.toFixed(2)} ${p3.y.toFixed(2)} A ${rInner} ${rInner} 0 ${largeArc} 0 ${p4.x.toFixed(2)} ${p4.y.toFixed(2)} Z`;
+          const labelPos = polarToCart((rOuter + rInner) * 0.52, midAngle);
+          const sliceLabel = pct >= 0.065
+            ? `<text x="${labelPos.x.toFixed(1)}" y="${(labelPos.y + 3.5).toFixed(1)}" text-anchor="middle" fill="#11161d" font-size="9" font-weight="800" font-family="sans-serif">${s.label}</text>`
+            : "";
 
-        const labelPos = polarToCart((rOuter + rInner) * 0.52, midAngle);
-        const sliceLabel = pct >= 0.065
-          ? `<text x="${labelPos.x.toFixed(1)}" y="${(labelPos.y + 3.5).toFixed(1)}" text-anchor="middle" fill="#11161d" font-size="9.5" font-weight="800" font-family="sans-serif">${s.label}</text>`
-          : "";
+          startAngle = endAngle;
+          return `<path d="${d}" fill="${s.color}" stroke="#1f242b" stroke-width="1.6"></path>${sliceLabel}`;
+        }).join("");
 
-        startAngle = endAngle;
-        return `<path d="${d}" fill="${s.color}" stroke="#1f242b" stroke-width="1.8"></path>${sliceLabel}`;
-      }).join("");
+        const legendItemsHtml = slices.map(s => {
+          const pct = (s.val / totalAvg) * 100;
+          return `
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; padding:4px 7px; background:var(--bg-surface); border:1px solid var(--border); border-radius:6px; font-size:11px;">
+              <span style="display:inline-flex; align-items:center; gap:5px; font-weight:700;">
+                <span class="team-color-dot" style="background:${s.color};"></span>
+                <span>${s.label}</span>
+              </span>
+              <span style="font-variant-numeric:tabular-nums; color:var(--text-secondary);">
+                <strong style="color:var(--text-primary);">${s.val.toFixed(1)}</strong> (${pct.toFixed(0)}%)
+              </span>
+            </div>
+          `;
+        }).join("");
 
-      const legendItemsHtml = slices.map(s => {
-        const pct = (s.val / totalAvg) * 100;
-        return `
-          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; padding:4px 8px; background:var(--bg-surface); border:1px solid var(--border); border-radius:7px; font-size:11.5px;">
-            <span style="display:inline-flex; align-items:center; gap:6px; font-weight:700;">
-              <span class="team-color-dot" style="background:${s.color};"></span>
-              <span>${s.label}</span>
-            </span>
-            <span style="font-variant-numeric:tabular-nums; color:var(--text-secondary);">
-              <strong style="color:var(--text-primary);">${s.val.toFixed(1)}</strong> pts (${pct.toFixed(1)}%)
-            </span>
+        pieSectionHtml = `
+          <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap:10px; align-items:center;">
+            <div style="display:flex; justify-content:center;">
+              <svg width="184" height="184" viewBox="0 0 184 184" role="img" aria-label="${row.name} starter lineup score pie chart">
+                ${pathsHtml}
+                <text x="${cx}" y="${cy - 3}" text-anchor="middle" fill="#e6ebf0" font-size="13" font-weight="800" font-family="sans-serif">${totalAvg.toFixed(1)}</text>
+                <text x="${cx}" y="${cy + 10}" text-anchor="middle" fill="#a2aebc" font-size="8.5" font-weight="700" font-family="sans-serif">AVG PPG</text>
+              </svg>
+            </div>
+            <div style="display:grid; grid-template-columns: repeat(2, 1fr); gap:5px;">
+              ${legendItemsHtml}
+            </div>
           </div>
         `;
-      }).join("");
+      }
 
-      area.classList.remove("hidden");
-      area.innerHTML = `
-        <div class="team-viz-card" style="margin-bottom:0;">
+      // Build Current Season, Current Week Roster Section (Starting vs. Benched)
+      const rosterData = getCurrentRosterForManager(row.user_id);
+      let rosterSectionHtml = "";
+      if (rosterData) {
+        const wkBadge = rosterData.week ? `${rosterData.season} Week ${rosterData.week}` : `${rosterData.season} Roster`;
+        const startersHtml = rosterData.starters.length > 0
+          ? rosterData.starters.map(p => `
+              <button type="button" class="roster-player-btn" onclick="openPlayerProfileModal('${p.pid}', '${rosterData.season}')">
+                <span style="display:flex; align-items:center; gap:6px; min-width:0;">
+                  <span class="boxscore-slot-pill">${p.slot}</span>
+                  <span style="font-weight:700; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${p.name}</span>
+                  <span style="font-size:10.5px; color:var(--text-secondary); flex-shrink:0;">${p.pos}${p.nflTeam ? ` • ${p.nflTeam}` : ""}</span>
+                </span>
+                <span style="font-weight:700; color:var(--win); font-variant-numeric:tabular-nums; flex-shrink:0;">${p.pts.toFixed(1)} ›</span>
+              </button>
+            `).join("")
+          : `<div style="font-size:11.5px; color:var(--text-secondary);">No starters logged.</div>`;
+
+        const benchHtml = rosterData.bench.length > 0
+          ? rosterData.bench.map(p => `
+              <button type="button" class="roster-player-btn" onclick="openPlayerProfileModal('${p.pid}', '${rosterData.season}')">
+                <span style="display:flex; align-items:center; gap:6px; min-width:0;">
+                  <span class="badge ${p.status === "IR" ? "badge-loss" : "badge-neutral"}" style="min-width:34px; text-align:center;">${p.status}</span>
+                  <span style="font-weight:600; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${p.name}</span>
+                  <span style="font-size:10.5px; color:var(--text-secondary); flex-shrink:0;">${p.pos}${p.nflTeam ? ` • ${p.nflTeam}` : ""}</span>
+                </span>
+                <span style="color:var(--text-secondary); font-variant-numeric:tabular-nums; flex-shrink:0;">${p.pts.toFixed(1)} ›</span>
+              </button>
+            `).join("")
+          : `<div style="font-size:11.5px; color:var(--text-secondary);">No bench players logged.</div>`;
+
+        rosterSectionHtml = `
+          <div style="margin-top:12px; padding-top:10px; border-top:1px dashed var(--border-strong);">
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; margin-bottom:6px;">
+              <span style="font-size:12px; font-weight:800; text-transform:uppercase; letter-spacing:0.03em; color:var(--text-primary);">
+                🏈 ${wkBadge} Roster
+              </span>
+              <span style="font-size:11px; color:var(--text-secondary);">Tap any player for weekly team log, Actual vs. Proj chart &amp; stat breakdown</span>
+            </div>
+            <div class="roster-split-grid">
+              <div class="roster-group-box">
+                <div class="roster-group-title">
+                  <span style="color:var(--win);">Starting Lineup (${rosterData.starters.length})</span>
+                  <span>Pts</span>
+                </div>
+                ${startersHtml}
+              </div>
+              <div class="roster-group-box">
+                <div class="roster-group-title">
+                  <span>Bench &amp; IR (${rosterData.bench.length})</span>
+                  <span>Pts</span>
+                </div>
+                ${benchHtml}
+              </div>
+            </div>
+          </div>
+        `;
+      }
+
+      return `
+        <div class="team-viz-card" style="margin-bottom:0; border-color:var(--accent);">
           <div class="team-viz-card-head">
             <div class="manager-cell">
               ${renderAvatar(row)}
@@ -8493,17 +8817,528 @@
             </div>
             <button type="button" class="btn-icon" style="padding:3px 8px; font-size:11px;" onclick="selectPositionsPieTeam('')">✕ Hide</button>
           </div>
-          <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap:12px; align-items:center;">
-            <div style="display:flex; justify-content:center;">
-              <svg width="220" height="220" viewBox="0 0 220 220" role="img" aria-label="${row.name} starter lineup score pie chart">
-                ${pathsHtml}
-                <text x="${cx}" y="${cy - 4}" text-anchor="middle" fill="#e6ebf0" font-size="14" font-weight="800" font-family="sans-serif">${totalAvg.toFixed(1)}</text>
-                <text x="${cx}" y="${cy + 11}" text-anchor="middle" fill="#a2aebc" font-size="9.5" font-weight="700" font-family="sans-serif">AVG PPG</text>
+          ${pieSectionHtml}
+          ${rosterSectionHtml}
+        </div>
+      `;
+    }
+
+    /* ==========================================================================
+       5A-3. PLAYER WEEKLY TIMELINE, ACTUAL VS PROJECTED GRAPH & POINT BREAKDOWN
+       ========================================================================== */
+    const playerSeasonLogsCache = {};
+    let activePlayerModalPid = "";
+    let activePlayerModalSelectedWeek = null;
+
+    const SLEEPER_STAT_DEFS = [
+      { key: "pass_yd", label: "Passing Yards", unit: "yds", defaultWt: 0.04 },
+      { key: "pass_td", label: "Passing TDs", unit: "TD", defaultWt: 4 },
+      { key: "pass_2pt", label: "Passing 2-Pt", unit: "2PT", defaultWt: 2 },
+      { key: "pass_int", label: "Interceptions", unit: "INT", defaultWt: -2 },
+      { key: "rush_yd", label: "Rushing Yards", unit: "yds", defaultWt: 0.1 },
+      { key: "rush_td", label: "Rushing TDs", unit: "TD", defaultWt: 6 },
+      { key: "rush_2pt", label: "Rushing 2-Pt", unit: "2PT", defaultWt: 2 },
+      { key: "rec", label: "Receptions", unit: "rec", defaultWt: 1 },
+      { key: "rec_yd", label: "Receiving Yards", unit: "yds", defaultWt: 0.1 },
+      { key: "rec_td", label: "Receiving TDs", unit: "TD", defaultWt: 6 },
+      { key: "rec_2pt", label: "Receiving 2-Pt", unit: "2PT", defaultWt: 2 },
+      { key: "fum_lost", label: "Fumbles Lost", unit: "fum", defaultWt: -2 },
+      { key: "fum", label: "Fumbles", unit: "fum", defaultWt: 0 },
+      { key: "fum_rec_td", label: "Fumble Rec TD", unit: "TD", defaultWt: 6 },
+      { key: "st_td", label: "Special Teams TD", unit: "TD", defaultWt: 6 },
+      { key: "fgm_0_19", label: "FG Made (0–19)", unit: "FG", defaultWt: 3 },
+      { key: "fgm_20_29", label: "FG Made (20–29)", unit: "FG", defaultWt: 3 },
+      { key: "fgm_30_39", label: "FG Made (30–39)", unit: "FG", defaultWt: 3 },
+      { key: "fgm_40_49", label: "FG Made (40–49)", unit: "FG", defaultWt: 4 },
+      { key: "fgm_50p", label: "FG Made (50+)", unit: "FG", defaultWt: 5 },
+      { key: "fgm", label: "Field Goals Made", unit: "FG", defaultWt: 3 },
+      { key: "fgmiss", label: "Missed FG", unit: "miss", defaultWt: -1 },
+      { key: "xpm", label: "Extra Points Made", unit: "XP", defaultWt: 1 },
+      { key: "xpmiss", label: "Missed XP", unit: "miss", defaultWt: -1 },
+      { key: "sack", label: "Sacks", unit: "sack", defaultWt: 1 },
+      { key: "int", label: "DEF Interceptions", unit: "INT", defaultWt: 2 },
+      { key: "fum_rec", label: "Fumble Recoveries", unit: "rec", defaultWt: 2 },
+      { key: "def_td", label: "Defensive TDs", unit: "TD", defaultWt: 6 },
+      { key: "safe", label: "Safeties", unit: "safe", defaultWt: 2 },
+      { key: "blk_kick", label: "Blocked Kicks", unit: "blk", defaultWt: 2 },
+      { key: "pts_allow_0", label: "0 Pts Allowed", unit: "gm", defaultWt: 5 },
+      { key: "pts_allow_1_6", label: "1–6 Pts Allowed", unit: "gm", defaultWt: 4 },
+      { key: "pts_allow_7_13", label: "7–13 Pts Allowed", unit: "gm", defaultWt: 3 },
+      { key: "pts_allow_14_20", label: "14–20 Pts Allowed", unit: "gm", defaultWt: 1 },
+      { key: "pts_allow_21_27", label: "21–27 Pts Allowed", unit: "gm", defaultWt: 0 },
+      { key: "pts_allow_28_34", label: "28–34 Pts Allowed", unit: "gm", defaultWt: -1 },
+      { key: "pts_allow_35p", label: "35+ Pts Allowed", unit: "gm", defaultWt: -4 }
+    ];
+
+    function computeFantasyPtsFromRawStats(statsObj, scoringSettings) {
+      if (!statsObj || typeof statsObj !== "object") return 0;
+      const hasLeagueScoring = scoringSettings && Object.keys(scoringSettings).length > 0;
+      if (hasLeagueScoring) {
+        let sum = 0;
+        let matchedAny = false;
+        for (const [k, rawVal] of Object.entries(statsObj)) {
+          if (k.startsWith("pts_")) continue;
+          const wt = scoringSettings[k];
+          if (typeof wt === "number" && Number(rawVal || 0) !== 0) {
+            sum += Number(rawVal) * wt;
+            matchedAny = true;
+          }
+        }
+        if (matchedAny) return sum;
+      }
+      if (statsObj.pts_half_ppr !== undefined) return Number(statsObj.pts_half_ppr || 0);
+      if (statsObj.pts_ppr !== undefined) return Number(statsObj.pts_ppr || 0);
+      if (statsObj.pts_std !== undefined) return Number(statsObj.pts_std || 0);
+      return 0;
+    }
+
+    async function ensureSleeperPidForPlayer(pid) {
+      const sPid = String(pid || "");
+      if (!sPid.startsWith("espn_")) return sPid;
+      const rawEspnId = sPid.replace(/^espn_/, "");
+      if (Object.keys(appData.players || {}).length < 500) {
+        await ensurePlayerDirectory(false);
+      }
+      for (const [k, meta] of Object.entries(appData.players || {})) {
+        if (!k.startsWith("espn_") && meta && typeof meta === "object" && String(meta.eid) === rawEspnId) {
+          return k;
+        }
+      }
+      return null;
+    }
+
+    async function fetchPlayerSeasonExternalLogs(pid, seasonObj) {
+      const seasonYr = String(seasonObj.season);
+      const cacheKey = `${pid}_${seasonYr}`;
+      if (playerSeasonLogsCache[cacheKey]) {
+        return playerSeasonLogsCache[cacheKey];
+      }
+
+      // Ensure Sleeper league has scoring_settings loaded (even if season came from older cache)
+      if (seasonObj.source === "SLEEPER" && (!seasonObj.scoring_settings || Object.keys(seasonObj.scoring_settings).length === 0)) {
+        try {
+          const lg = await fetchJson(`/league/${seasonObj.league_id}`);
+          if (lg && lg.scoring_settings) {
+            seasonObj.scoring_settings = lg.scoring_settings;
+          }
+        } catch (e) {}
+      }
+
+      const sleeperPid = await ensureSleeperPidForPlayer(pid);
+      let actualByWeek = {};
+      let projByWeek = {};
+
+      if (sleeperPid) {
+        const [rawActual, rawProj] = await Promise.all([
+          fetch(`https://api.sleeper.app/stats/nfl/player/${sleeperPid}?season_type=regular&season=${seasonYr}&grouping=week`)
+            .then(r => r.ok ? r.json() : {})
+            .catch(() => ({})),
+          fetch(`https://api.sleeper.app/projections/nfl/player/${sleeperPid}?season_type=regular&season=${seasonYr}&grouping=week`)
+            .then(r => r.ok ? r.json() : {})
+            .catch(() => ({}))
+        ]);
+        if (rawActual && typeof rawActual === "object") actualByWeek = rawActual;
+        if (rawProj && typeof rawProj === "object") projByWeek = rawProj;
+      }
+
+      const result = { actualByWeek, projByWeek, sleeperPid };
+      playerSeasonLogsCache[cacheKey] = result;
+      return result;
+    }
+
+    function openPlayerProfileModal(pid, seasonYear = "") {
+      if (!pid) return;
+      activePlayerModalPid = pid;
+      activePlayerModalSelectedWeek = null;
+
+      const sel = document.getElementById("playerDetailSeasonSelect");
+      if (sel) {
+        const opts = [...appData.seasons]
+          .reverse()
+          .map(s => `<option value="${s.season}">${s.season} Season</option>`)
+          .join("");
+        sel.innerHTML = opts;
+        const targetYr = seasonYear || (getSelectedSeason() !== "ALL" ? getSelectedSeason() : appData.seasons[appData.seasons.length - 1]?.season);
+        if (targetYr && Array.from(sel.options).some(o => o.value === String(targetYr))) {
+          sel.value = String(targetYr);
+        }
+      }
+
+      document.getElementById("playerDetailModalBackdrop").classList.remove("hidden");
+      renderPlayerProfileModal();
+    }
+
+    function closePlayerDetailModal() {
+      document.getElementById("playerDetailModalBackdrop").classList.add("hidden");
+    }
+
+    function closePlayerDetailModalOnBackdrop(e) {
+      if (e.target.id === "playerDetailModalBackdrop") closePlayerDetailModal();
+    }
+
+    function selectPlayerBreakdownWeek(wkNum) {
+      activePlayerModalSelectedWeek = Number(wkNum);
+      renderPlayerProfileModal(true);
+      const box = document.getElementById("playerWeekPointBreakdownBox");
+      if (box && box.scrollIntoView) {
+        box.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      }
+    }
+
+    async function renderPlayerProfileModal(skipFetch = false) {
+      const pid = activePlayerModalPid;
+      const body = document.getElementById("playerDetailModalBody");
+      const seasonYr = document.getElementById("playerDetailSeasonSelect")?.value || appData.seasons[appData.seasons.length - 1]?.season;
+      const seasonObj = appData.seasons.find(s => String(s.season) === String(seasonYr));
+      if (!pid || !body || !seasonObj) return;
+
+      const pName = getPlayerNameOnly(pid);
+      const pPos = getPlayerPos(pid);
+      const pNfl = getPlayerNflTeam(pid);
+
+      document.getElementById("playerDetailModalTitle").textContent = `${pName} (${pPos}${pNfl ? ` • ${pNfl}` : ""})`;
+      document.getElementById("playerDetailModalSub").textContent = `${seasonObj.season} Season • Weekly Team Log, Actual vs. Projected & Point Breakdown`;
+
+      if (!skipFetch && !playerSeasonLogsCache[`${pid}_${seasonObj.season}`]) {
+        body.innerHTML = `<p style="font-size:13px; color:var(--text-secondary); padding:16px 0; text-align:center;">Loading ${pName}'s ${seasonObj.season} projections &amp; game logs...</p>`;
+      }
+
+      const extLogs = await fetchPlayerSeasonExternalLogs(pid, seasonObj);
+      const scoring = seasonObj.scoring_settings || {};
+
+      // Determine all weeks to display (all weeks in matchups_by_week + any weeks in actual/proj logs up to 18)
+      const weekSet = new Set([
+        ...Object.keys(seasonObj.matchups_by_week || {}).map(Number),
+        ...Object.keys(extLogs.actualByWeek || {}).map(Number),
+        ...Object.keys(extLogs.projByWeek || {}).map(Number)
+      ].filter(w => w >= 1 && w <= 18));
+
+      const weeks = Array.from(weekSet).sort((a, b) => a - b);
+      const maxLeagueWk = Object.keys(seasonObj.matchups_by_week || {}).map(Number).reduce((mx, w) => Math.max(mx, w), 0);
+
+      // Build per-week timeline row
+      const timeline = weeks.map(wk => {
+        const wkStr = String(wk);
+        const entries = seasonObj.matchups_by_week?.[wkStr] || [];
+        let ownerUid = null;
+        let ownerName = "Free Agent";
+        let ownerAvatar = "";
+        let status = "UNROSTERED"; // "STARTED" | "BENCHED" | "IR" | "UNROSTERED"
+        let leaguePts = null;
+
+        for (const e of entries) {
+          const inPlayers = Array.isArray(e.players) && e.players.includes(pid);
+          const inStarters = Array.isArray(e.starters) && e.starters.includes(pid);
+          if (inPlayers || inStarters) {
+            ownerUid = e.owner_id;
+            const meta = getManagerMeta(ownerUid);
+            ownerName = meta.name;
+            ownerAvatar = renderAvatar(meta);
+            status = inStarters ? "STARTED" : "BENCHED";
+            if (e.players_points && e.players_points[pid] !== undefined) {
+              leaguePts = Number(e.players_points[pid] || 0);
+            }
+            break;
+          }
+        }
+
+        // Check final reserve if latest week
+        if (wk === maxLeagueWk && ownerUid) {
+          const rf = (seasonObj.rosters_final || []).find(r => r.owner_id === ownerUid);
+          if (rf && Array.isArray(rf.reserve) && rf.reserve.includes(pid) && status !== "STARTED") {
+            status = "IR";
+          }
+        }
+
+        const actEntry = extLogs.actualByWeek?.[wkStr] || null;
+        const projEntry = extLogs.projByWeek?.[wkStr] || null;
+        const rawActualStats = actEntry?.stats || null;
+        const rawProjStats = projEntry?.stats || null;
+
+        const computedActual = rawActualStats ? computeFantasyPtsFromRawStats(rawActualStats, scoring) : null;
+        const actualPts = leaguePts !== null ? leaguePts : computedActual;
+        const projPts = rawProjStats ? computeFantasyPtsFromRawStats(rawProjStats, scoring) : null;
+        const opp = actEntry?.opponent || projEntry?.opponent || "";
+
+        return {
+          wk,
+          ownerUid,
+          ownerName,
+          ownerAvatar,
+          status,
+          actualPts,
+          projPts,
+          rawActualStats,
+          rawProjStats,
+          opp
+        };
+      });
+
+      // Default selected week to most recent week with actual points or stats
+      if (activePlayerModalSelectedWeek === null || !timeline.some(t => t.wk === activePlayerModalSelectedWeek)) {
+        const playedRows = timeline.filter(t => (t.actualPts !== null && t.actualPts !== 0) || t.rawActualStats);
+        activePlayerModalSelectedWeek = playedRows.length > 0
+          ? playedRows[playedRows.length - 1].wk
+          : (timeline[0]?.wk || 1);
+      }
+
+      // Compute summary metrics
+      const validActuals = timeline.filter(t => t.actualPts !== null && (t.actualPts !== 0 || t.rawActualStats));
+      const validProjs = timeline.filter(t => t.projPts !== null && t.projPts > 0);
+      const avgActual = validActuals.length > 0 ? validActuals.reduce((s, t) => s + t.actualPts, 0) / validActuals.length : 0;
+      const avgProj = validProjs.length > 0 ? validProjs.reduce((s, t) => s + t.projPts, 0) / validProjs.length : 0;
+      const startedCnt = timeline.filter(t => t.status === "STARTED").length;
+      const benchedCnt = timeline.filter(t => t.status === "BENCHED" || t.status === "IR").length;
+
+      // 1. Line Graph: Actual vs Projected Points Each Week
+      const buildActualVsProjSvg = () => {
+        const W = 680, H = 205;
+        const padL = 38, padR = 16, padT = 20, padB = 26;
+        const plotW = W - padL - padR;
+        const plotH = H - padT - padB;
+
+        const allVals = [
+          ...timeline.map(t => t.actualPts),
+          ...timeline.map(t => t.projPts)
+        ].filter(v => v !== null && v !== undefined && !Number.isNaN(v));
+
+        const maxY = Math.max(20, Math.ceil(((allVals.length ? Math.max(...allVals) : 20) + 2) / 5) * 5);
+        const minY = Math.min(0, Math.floor((allVals.length ? Math.min(...allVals) : 0) / 5) * 5);
+        const ySpan = Math.max(1, maxY - minY);
+
+        const xForIdx = (idx) => timeline.length <= 1 ? padL + plotW / 2 : padL + (idx / (timeline.length - 1)) * plotW;
+        const yForVal = (v) => padT + plotH - ((v - minY) / ySpan) * plotH;
+
+        const yTicks = [minY, minY + ySpan * 0.5, maxY];
+        const gridHtml = yTicks.map(tv => {
+          const yy = yForVal(tv).toFixed(1);
+          return `
+            <line x1="${padL}" y1="${yy}" x2="${W - padR}" y2="${yy}" stroke="rgba(162, 174, 188, 0.16)" stroke-width="1" />
+            <text x="${padL - 6}" y="${Number(yy) + 3.5}" text-anchor="end" fill="#7b8896" font-size="10" font-family="sans-serif">${tv.toFixed(0)}</text>
+          `;
+        }).join("");
+
+        const xLabelsHtml = timeline.map((t, idx) => {
+          const xx = xForIdx(idx).toFixed(1);
+          const isSel = t.wk === activePlayerModalSelectedWeek;
+          return `<text x="${xx}" y="${H - 7}" text-anchor="middle" fill="${isSel ? "#63a4db" : "#7b8896"}" font-weight="${isSel ? "800" : "400"}" font-size="10" font-family="sans-serif">W${t.wk}</text>`;
+        }).join("");
+
+        const buildSegs = (arr) => {
+          const segs = [];
+          let cur = [];
+          arr.forEach(pt => {
+            if (pt.val === null) {
+              if (cur.length > 0) { segs.push(cur); cur = []; }
+            } else {
+              cur.push(pt);
+            }
+          });
+          if (cur.length > 0) segs.push(cur);
+          return segs;
+        };
+
+        const projPtsArr = timeline.map((t, idx) => ({
+          wk: t.wk,
+          x: xForIdx(idx),
+          val: t.projPts !== null && t.projPts > 0 ? t.projPts : null,
+          y: t.projPts !== null && t.projPts > 0 ? yForVal(t.projPts) : null
+        }));
+
+        const actPtsArr = timeline.map((t, idx) => ({
+          wk: t.wk,
+          x: xForIdx(idx),
+          val: (t.actualPts !== null && (t.actualPts !== 0 || t.rawActualStats)) ? t.actualPts : null,
+          y: (t.actualPts !== null && (t.actualPts !== 0 || t.rawActualStats)) ? yForVal(t.actualPts) : null
+        }));
+
+        const projLines = buildSegs(projPtsArr).map(seg =>
+          `<polyline fill="none" stroke="#e0b354" stroke-width="2.2" stroke-dasharray="5 3" stroke-linecap="round" stroke-linejoin="round" points="${seg.map(p => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(" ")}" />`
+        ).join("");
+
+        const actLines = buildSegs(actPtsArr).map(seg =>
+          `<polyline fill="none" stroke="#63a4db" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" points="${seg.map(p => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(" ")}" />`
+        ).join("");
+
+        const selIdx = timeline.findIndex(t => t.wk === activePlayerModalSelectedWeek);
+        const selGuide = selIdx >= 0
+          ? `<line x1="${xForIdx(selIdx).toFixed(1)}" y1="${padT}" x2="${xForIdx(selIdx).toFixed(1)}" y2="${padT + plotH}" stroke="#63a4db" stroke-width="1.4" stroke-dasharray="3 3" opacity="0.7" />`
+          : "";
+
+        const projDots = projPtsArr.filter(p => p.val !== null).map(p =>
+          `<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="3.2" fill="#e0b354" stroke="#161a1f" stroke-width="1.2" style="cursor:pointer;" onclick="selectPlayerBreakdownWeek(${p.wk})" />`
+        ).join("");
+
+        const actDots = actPtsArr.filter(p => p.val !== null).map(p => {
+          const isSel = p.wk === activePlayerModalSelectedWeek;
+          return `
+            <g style="cursor:pointer;" onclick="selectPlayerBreakdownWeek(${p.wk})">
+              <circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="9" fill="transparent" />
+              <circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="${isSel ? "5.5" : "4"}" fill="#63a4db" stroke="${isSel ? "#ffffff" : "#161a1f"}" stroke-width="${isSel ? "2" : "1.4"}" />
+            </g>
+          `;
+        }).join("");
+
+        return `
+          <div class="team-viz-card">
+            <div class="team-viz-card-head">
+              <span class="team-viz-card-title">Actual vs. Projected Points by Week</span>
+              <div style="display:flex; gap:8px; font-size:11px; font-weight:700;">
+                <span style="color:#63a4db;">— Actual (${avgActual.toFixed(1)} PPG)</span>
+                <span style="color:#e0b354;">--- Proj (${avgProj.toFixed(1)} PPG)</span>
+              </div>
+            </div>
+            <div class="trade-viz-svg-wrap">
+              <svg class="trade-viz-svg" viewBox="0 0 ${W} ${H}">
+                ${gridHtml}
+                ${selGuide}
+                ${projLines}
+                ${actLines}
+                ${projDots}
+                ${actDots}
+                ${xLabelsHtml}
               </svg>
             </div>
-            <div style="display:grid; grid-template-columns: repeat(2, 1fr); gap:6px;">
-              ${legendItemsHtml}
+            <div style="font-size:11px; color:var(--text-secondary); margin-top:4px;">
+              Tap any week dot or row below to view that week's stat breakdown (yards, TDs, receptions, fumbles, etc.).
             </div>
+          </div>
+        `;
+      };
+
+      // 2. Selected Week Stat Breakdown Card (Yds, TDs, Fumbles, Receptions, etc.)
+      const buildSelectedWeekBreakdownHtml = () => {
+        const selRow = timeline.find(t => t.wk === activePlayerModalSelectedWeek) || timeline[0];
+        if (!selRow) return "";
+
+        const statsObj = selRow.rawActualStats || {};
+        const projObj = selRow.rawProjStats || {};
+        const hasLeagueScoring = scoring && Object.keys(scoring).length > 0;
+
+        const statItems = [];
+        for (const def of SLEEPER_STAT_DEFS) {
+          const rawVal = Number(statsObj[def.key] || 0);
+          const projVal = Number(projObj[def.key] || 0);
+          if (rawVal === 0 && projVal === 0) continue;
+          const wt = hasLeagueScoring && typeof scoring[def.key] === "number" ? scoring[def.key] : def.defaultWt;
+          const ptsEarned = rawVal * wt;
+          if (rawVal === 0 && ptsEarned === 0) continue;
+          statItems.push({
+            label: def.label,
+            rawVal,
+            unit: def.unit,
+            ptsEarned,
+            projVal
+          });
+        }
+
+        const actStr = selRow.actualPts !== null ? `${selRow.actualPts.toFixed(2)} pts` : "N/A";
+        const projStr = selRow.projPts !== null && selRow.projPts > 0 ? `${selRow.projPts.toFixed(2)} pts` : "N/A";
+        const oppStr = selRow.opp ? ` • vs ${selRow.opp}` : "";
+        const statusLabel = selRow.status === "STARTED"
+          ? `Started (${selRow.ownerName})`
+          : selRow.status === "BENCHED"
+            ? `Benched (${selRow.ownerName})`
+            : selRow.status === "IR"
+              ? `IR (${selRow.ownerName})`
+              : "Free Agent";
+
+        const breakdownRowsHtml = statItems.length > 0
+          ? statItems.map(it => {
+              const ptsColor = it.ptsEarned > 0 ? "var(--win)" : it.ptsEarned < 0 ? "var(--loss)" : "var(--text-secondary)";
+              const sign = it.ptsEarned > 0 ? "+" : "";
+              const valFormatted = Number.isInteger(it.rawVal) ? it.rawVal : it.rawVal.toFixed(1);
+              return `
+                <div style="display:flex; justify-content:space-between; align-items:center; padding:5px 8px; background:var(--bg-surface); border:1px solid var(--border); border-radius:6px; font-size:12px;">
+                  <div>
+                    <strong>${it.label}</strong>
+                    <span style="color:var(--text-secondary); margin-left:6px;">${valFormatted} ${it.unit}</span>
+                  </div>
+                  <span style="font-weight:800; color:${ptsColor}; font-variant-numeric:tabular-nums;">${sign}${it.ptsEarned.toFixed(2)} pts</span>
+                </div>
+              `;
+            }).join("")
+          : `<p style="font-size:12px; color:var(--text-secondary);">No individual stat lines logged for Week ${selRow.wk} (bye week, inactive, or pre-game).</p>`;
+
+        return `
+          <div class="team-viz-card" id="playerWeekPointBreakdownBox" style="border-color:var(--accent);">
+            <div class="team-viz-card-head">
+              <div>
+                <span class="team-viz-card-title">Week ${selRow.wk} Point Breakdown${oppStr}</span>
+                <div style="font-size:11px; color:var(--text-secondary); margin-top:2px;">${statusLabel}</div>
+              </div>
+              <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                <span class="badge badge-win">Actual: ${actStr}</span>
+                <span class="badge badge-gold">Proj: ${projStr}</span>
+              </div>
+            </div>
+            <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap:6px;">
+              ${breakdownRowsHtml}
+            </div>
+          </div>
+        `;
+      };
+
+      // 3. Weekly Team & Lineup Status Table (Every Week of the Season)
+      const weeklyRowsHtml = timeline.map(t => {
+        const isSel = t.wk === activePlayerModalSelectedWeek;
+        const statusBadge = t.status === "STARTED"
+          ? `<span class="badge badge-win">Started</span>`
+          : t.status === "BENCHED"
+            ? `<span class="badge badge-gold">Benched</span>`
+            : t.status === "IR"
+              ? `<span class="badge badge-loss">IR</span>`
+              : `<span class="badge badge-neutral">Free Agent</span>`;
+
+        const actTxt = t.actualPts !== null ? `<strong>${t.actualPts.toFixed(1)}</strong>` : "-";
+        const projTxt = t.projPts !== null && t.projPts > 0 ? t.projPts.toFixed(1) : "-";
+
+        return `
+          <tr class="clickable-row" onclick="selectPlayerBreakdownWeek(${t.wk})"
+            style="${isSel ? "background:var(--accent-soft);" : ""}" title="Tap to view Week ${t.wk} point breakdown">
+            <td><strong>Wk ${t.wk}</strong>${t.opp ? ` <span style="font-size:10.5px; color:var(--text-muted);">(${t.opp})</span>` : ""}</td>
+            <td>
+              <div class="manager-cell">
+                ${t.ownerAvatar}
+                <span class="manager-name">${t.ownerName}</span>
+              </div>
+            </td>
+            <td>${statusBadge}</td>
+            <td class="num" style="color:var(--gold);">${projTxt}</td>
+            <td class="num">${actTxt}</td>
+          </tr>
+        `;
+      }).join("");
+
+      body.innerHTML = `
+        <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:10px;">
+          <span class="badge badge-win">Started: ${startedCnt} wk${startedCnt === 1 ? "" : "s"}</span>
+          <span class="badge badge-gold">Benched / IR: ${benchedCnt} wk${benchedCnt === 1 ? "" : "s"}</span>
+          <span class="badge badge-neutral">Avg Actual: ${avgActual.toFixed(1)} PPG</span>
+          <span class="badge badge-neutral">Avg Proj: ${avgProj.toFixed(1)} PPG</span>
+        </div>
+        ${buildActualVsProjSvg()}
+        ${buildSelectedWeekBreakdownHtml()}
+        <div class="team-viz-card" style="margin-bottom:0;">
+          <div class="team-viz-card-head">
+            <span class="team-viz-card-title">Every-Week Team &amp; Lineup Status</span>
+            <span style="font-size:11px; color:var(--text-secondary);">Tap a week for stat breakdown</span>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Week</th>
+                  <th>Fantasy Team</th>
+                  <th>Status</th>
+                  <th class="num">Proj</th>
+                  <th class="num">Actual</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${weeklyRowsHtml}
+              </tbody>
+            </table>
           </div>
         </div>
       `;
@@ -8982,7 +9817,7 @@
         return segs;
       };
 
-      const renderSingleOwnerChart = (panelKey, sideRole, ownerMeta, ownColor, otherColor, preSeries, postSeries, preAvg, postAvg, sentLabels, gotLabels) => {
+      const renderSingleOwnerChart = (panelKey, sideRole, ownerMeta, ownColor, otherColor, preSeries, postSeries, preAvg, postAvg, otherPostAvg, sentLabels, gotLabels) => {
         const panelId = `${containerPrefix}_${panelKey}`;
         const yTicks = [minY, minY + ySpan * 0.5, maxY];
         const gridHtml = yTicks.map(tv => {
@@ -9053,9 +9888,12 @@
         const unitShort = metricMode === "TOTAL" ? "pts/wk" : "PPG";
         const preStr = preAvg !== null ? `${preAvg.toFixed(1)} ${unitShort}` : "N/A";
         const postStr = postAvg !== null ? `${postAvg.toFixed(1)} ${unitShort}` : "N/A";
-        const delta = (preAvg !== null && postAvg !== null) ? (postAvg - preAvg) : null;
+        const delta = (postAvg !== null && otherPostAvg !== null) ? (postAvg - otherPostAvg) : null;
+        const deltaTitle = delta !== null
+          ? `Post-trade net vs. given away (${postStr} received vs. ${otherPostAvg.toFixed(1)} ${unitShort} given)`
+          : "";
         const deltaBadge = delta !== null
-          ? `<span class="badge ${delta >= 0 ? "badge-win" : "badge-loss"}">${delta >= 0 ? "+" : ""}${delta.toFixed(1)} ${unitShort}</span>`
+          ? `<span class="badge ${delta >= 0 ? "badge-win" : "badge-loss"}" title="${deltaTitle}">${delta >= 0 ? "+" : ""}${delta.toFixed(1)} ${unitShort}</span>`
           : "";
 
         return `
@@ -9109,8 +9947,8 @@
 
       return `
         <div class="trade-viz-stack">
-          ${renderSingleOwnerChart("top", "Top Owner", metaA, colorA, colorB, seriesPkgA, seriesPkgB, topPreAvg, topPostAvg, pkgALabels, pkgBLabels)}
-          ${renderSingleOwnerChart("bot", "Bottom Owner", metaB, colorB, colorA, seriesPkgB, seriesPkgA, botPreAvg, botPostAvg, pkgBLabels, pkgALabels)}
+          ${renderSingleOwnerChart("top", "Top Owner", metaA, colorA, colorB, seriesPkgA, seriesPkgB, topPreAvg, topPostAvg, botPostAvg, pkgALabels, pkgBLabels)}
+          ${renderSingleOwnerChart("bot", "Bottom Owner", metaB, colorB, colorA, seriesPkgB, seriesPkgA, botPreAvg, botPostAvg, topPostAvg, pkgBLabels, pkgALabels)}
         </div>
       `;
     }
@@ -9199,6 +10037,29 @@
         const receiverUid = tradeOwnerMap[receiverRid] || null;
         const senderUid = tradeOwnerMap[senderRid] || null;
 
+        // What did receiverUid trade away to senderUid to acquire this draft capital?
+        const givenPlayers = Object.entries(tx.adds || {})
+          .filter(([, destRid]) => Number(destRid) === senderRid)
+          .map(([pid]) => {
+            const prod = evaluatePlayerPostTradePoints(tradeSeasonObj, senderRid, pid, tx.week);
+            return {
+              pid,
+              name: getPlayerNameOnly(pid),
+              pos: getPlayerPos(pid),
+              ...prod
+            };
+          });
+
+        const givenOtherPicks = dps
+          .filter(otherDp => otherDp !== dp && Number(otherDp.owner_id) === senderRid)
+          .map(otherDp => `${otherDp.season} Rd ${otherDp.round}`);
+
+        const givenChainParts = [
+          ...givenPlayers.map(gp => `${gp.name} (${gp.pos})`),
+          ...givenOtherPicks
+        ];
+        const givenSummary = givenChainParts.length > 0 ? givenChainParts.join(" + ") : "Trade Deal";
+
         const targetSeason = appData.seasons.find(s => String(s.season) === pickSeasonStr) || null;
         let matchedPick = null;
         let matchedDraft = null;
@@ -9211,7 +10072,6 @@
           const drafts = getSeasonDraftEntries(targetSeason);
           const targetOwnerMap = targetSeason.roster_owner_map || {};
 
-          // Find origUid's roster_id in the target season
           const targetOrigRid = origUid
             ? Number(Object.entries(targetOwnerMap).find(([, u]) => u === origUid)?.[0] || 0)
             : 0;
@@ -9227,15 +10087,12 @@
               if (foundSlotEntry) origSlot = Number(foundSlotEntry[0]);
             }
 
-            // Priority 1: Exact original draft slot + drafted by receiverUid
             let cand = origSlot > 0
               ? roundPicks.find(pk => Number(pk.draft_slot) === origSlot && pk.owner_id === receiverUid)
               : null;
-            // Priority 2: Exact original draft slot (even if pick was re-traded before the draft)
             if (!cand && origSlot > 0) {
               cand = roundPicks.find(pk => Number(pk.draft_slot) === origSlot) || null;
             }
-            // Priority 3: Fallback match by receiverUid in that round
             if (!cand && receiverUid) {
               cand = roundPicks.find(pk => pk.owner_id === receiverUid) || null;
             }
@@ -9271,12 +10128,17 @@
         const pickInRound = matchedPick
           ? (slotNum || (((Number(matchedPick.pick_no || 1) - 1) % numTeams) + 1))
           : null;
+        const shortPickSpot = matchedPick ? `${roundNum}.${String(pickInRound).padStart(2, "0")}` : null;
         const pickCode = matchedPick
-          ? `${roundNum}.${String(pickInRound).padStart(2, "0")}${matchedPick.pick_no ? ` (#${matchedPick.pick_no})` : ""}`
+          ? `${shortPickSpot}${matchedPick.pick_no ? ` (#${matchedPick.pick_no})` : ""}`
           : null;
 
         const actualPickerUid = matchedPick ? matchedPick.owner_id : null;
         const wasRetraded = Boolean(matchedPick && receiverUid && actualPickerUid && actualPickerUid !== receiverUid);
+        const draftedName = matchedPick
+          ? (matchedPick.player_name || getPlayerNameOnly(matchedPick.player_id)).replace(/\s*\([A-Z]+\)$/, "")
+          : null;
+        const draftedPos = matchedPick ? (matchedPick.pos || getPlayerPos(matchedPick.player_id)) : null;
 
         resolved.push({
           season: pickSeasonStr,
@@ -9287,9 +10149,12 @@
           senderName: senderUid ? getManagerMeta(senderUid).name : `Roster ${senderRid}`,
           receiverUid,
           receiverName: receiverUid ? getManagerMeta(receiverUid).name : `Roster ${receiverRid}`,
+          givenPlayers,
+          givenSummary,
           used: Boolean(matchedPick),
-          playerName: matchedPick ? (matchedPick.player_name || getPlayerNameOnly(matchedPick.player_id)).replace(/\s*\([A-Z]+\)$/, "") : null,
-          pos: matchedPick ? (matchedPick.pos || getPlayerPos(matchedPick.player_id)) : null,
+          playerName: draftedName,
+          pos: draftedPos,
+          shortPickSpot,
           pickCode,
           actualPickerName: actualPickerUid ? getManagerMeta(actualPickerUid).name : null,
           wasRetraded,
@@ -9323,12 +10188,26 @@
       } else {
         body.innerHTML = dc.picks.map(p => {
           const origTag = p.origUid && p.origUid !== p.senderUid ? ` (via ${p.origName})` : "";
+          const pickChainLabel = p.used ? `${p.season} Pick ${p.shortPickSpot}` : `${p.season} Rd ${p.round}`;
+          const resultChainLabel = p.used ? `${p.playerName} (${p.pos})` : "Not Drafted Yet";
+
+          const chainHtml = `
+            <div class="dc-chain-bar">
+              <span class="dc-chain-step given" title="Traded away by ${p.receiverName}">${p.givenSummary}</span>
+              <span class="dc-chain-arrow">›</span>
+              <span class="dc-chain-step pick" title="Draft capital acquired">${pickChainLabel}</span>
+              <span class="dc-chain-arrow">›</span>
+              <span class="dc-chain-step result ${p.used ? "drafted" : "pending"}" title="Player selected with pick">${resultChainLabel}</span>
+            </div>
+          `;
+
           if (!p.used) {
             return `
               <div class="inj-detail-card">
+                ${chainHtml}
                 <div class="inj-detail-top">
                   <div>
-                    <strong style="font-size:13px;">${p.season} Round ${p.round}${origTag}</strong>
+                    <strong style="font-size:12.5px;">${p.season} Round ${p.round}${origTag}</strong>
                     <div style="font-size:11px; color:var(--text-secondary);">Acquired by <strong>${p.receiverName}</strong> from ${p.senderName}</div>
                   </div>
                   <span class="badge badge-neutral">Not Drafted Yet</span>
@@ -9336,8 +10215,14 @@
               </div>
             `;
           }
+
+          const givenStatsTxt = p.givenPlayers.length > 0
+            ? ` • Traded away (${s.season} post-trade): ${p.givenPlayers.map(gp => `${gp.name} ${gp.totalPts.toFixed(1)} pts (${gp.starterPpg.toFixed(1)} start PPG)`).join(", ")}`
+            : "";
+
           return `
             <div class="inj-detail-card" style="border-left:3.5px solid var(--gold);">
+              ${chainHtml}
               <div class="inj-detail-top">
                 <div>
                   <span class="badge badge-gold" style="margin-right:6px;">${p.season} Pick ${p.pickCode}</span>
@@ -9347,11 +10232,11 @@
                 <span class="badge badge-win">${p.totalPts.toFixed(1)} pts (${p.ppg.toFixed(1)} PPG)</span>
               </div>
               <div style="font-size:11.5px; color:var(--text-secondary); margin-top:4px;">
-                Acquired by <strong>${p.receiverName}</strong> from <strong>${p.senderName}</strong>${origTag}
+                <strong>${p.receiverName}</strong> traded <strong>${p.givenSummary}</strong> to <strong>${p.senderName}</strong> for ${p.season} Rd ${p.round}${origTag}
                 ${p.wasRetraded ? ` • <span style="color:var(--gold);">Re-traded before draft (selected by ${p.actualPickerName})</span>` : ""}
               </div>
               <div style="font-size:11px; color:var(--text-muted); margin-top:3px;">
-                ${p.season} Season Output: <strong>${p.totalPts.toFixed(1)} pts</strong> across ${p.activeWks} active week${p.activeWks === 1 ? "" : "s"}
+                ${p.season} Output: <strong>${p.totalPts.toFixed(1)} pts</strong> (${p.activeWks} active wks)${givenStatsTxt}
               </div>
             </div>
           `;
@@ -10071,6 +10956,23 @@
       renderDraftBoardModal();
     }
 
+    function formatDraftBoardShortName(rawName, pos = "") {
+      const clean = String(rawName || "").replace(/\s*\([A-Z]+\)$/, "").trim();
+      if (!clean) return "—";
+      const parts = clean.split(/\s+/);
+      if (parts.length === 1) return clean;
+      if (String(pos).toUpperCase() === "DEF") {
+        return parts[parts.length - 1];
+      }
+      const suffixes = new Set(["JR.", "JR", "SR.", "SR", "II", "III", "IV", "V"]);
+      const firstInitial = parts[0].charAt(0).toUpperCase();
+      const lastPartUpper = parts[parts.length - 1].toUpperCase();
+      if (parts.length >= 3 && suffixes.has(lastPartUpper)) {
+        return `${firstInitial}. ${parts[parts.length - 2]} ${parts[parts.length - 1]}`;
+      }
+      return `${firstInitial}. ${parts[parts.length - 1]}`;
+    }
+
     function computeDraftBoardData(seasonObj, draftEntry) {
       const rawPicks = draftEntry?.picks || seasonObj.draft_picks || [];
       const picks = [...rawPicks].sort((a, b) => Number(a.pick_no || 0) - Number(b.pick_no || 0));
@@ -10216,27 +11118,33 @@
         const dropInfo = droppedByRidPid[`${rid}_${pid}`] || null;
 
         let moveStatus = "DROPPED";
-        let moveLabel = dropInfo ? `Dropped W${dropInfo.week}` : "Dropped";
+        let moveLabel = "Dropped";
+        let moveTooltip = dropInfo ? `Dropped (W${dropInfo.week})` : "Dropped";
         if (isKept) {
           moveStatus = "KEPT";
           moveLabel = "Kept";
+          moveTooltip = "Kept";
         } else if (tradeInfo) {
           moveStatus = "TRADED";
-          moveLabel = `Traded (W${tradeInfo.week})`;
+          moveLabel = "Traded";
+          moveTooltip = `Traded (W${tradeInfo.week})`;
         }
 
         const cleanName = (pk.player_name || getPlayerNameOnly(pid)).replace(/\s*\([A-Z]+\)$/, "");
+        const shortName = formatDraftBoardShortName(cleanName, pos);
         return {
           ...pk,
           pos,
           cleanName,
+          shortName,
           pickerUid: uid,
           pickerName,
           totPts,
           wks,
           ppg,
           moveStatus,
-          moveLabel
+          moveLabel,
+          moveTooltip
         };
       });
 
@@ -10416,21 +11324,21 @@
             ? `<div class="draft-traded-owner" title="Traded pick — drafted by ${pk.pickerName}">⇄ ${pk.pickerName}</div>`
             : "";
           const moveCls = pk.moveStatus === "KEPT" ? "kept" : pk.moveStatus === "TRADED" ? "traded" : "dropped";
-          const moveTagHtml = draftBoardShowMoves
-            ? `<div><span class="draft-move-tag ${moveCls}">${pk.moveLabel}</span></div>`
+          const inlineMoveHtml = draftBoardShowMoves
+            ? `<span class="draft-move-inline ${moveCls}">${pk.moveLabel}</span>`
             : "";
 
           return `
             <td class="draft-cell ${!isMatchPos ? "dimmed" : (hasPosFilter ? "pos-highlight" : "")}" style="${bgStyle}"
-              title="#${pk.pick_no} ${pk.cleanName} (${pk.pos}) • Drafted by ${pk.pickerName} • ${ppgTxt} (${pk.totPts.toFixed(1)} total pts) • ${pk.moveLabel}">
+              title="#${pk.pick_no} ${pk.cleanName} (${pk.pos}) • Drafted by ${pk.pickerName} • ${ppgTxt} (${pk.totPts.toFixed(1)} total pts) • ${pk.moveTooltip}">
               <div class="draft-cell-top">
                 <span>${pickCode}</span>
+                ${inlineMoveHtml}
                 <span>${pk.pos}</span>
               </div>
-              <div class="draft-cell-name">${pk.cleanName}</div>
+              <div class="draft-cell-name">${pk.shortName}</div>
               <div class="draft-cell-ppg">${ppgTxt}</div>
               ${tradedPickHtml}
-              ${moveTagHtml}
             </td>
           `;
         }).join("");
@@ -12193,7 +13101,7 @@
       }
 
       function isOverlayOpen() {
-        const ids = ["tradeModalBackdrop", "tradeVizModalBackdrop", "draftCapitalModalBackdrop", "wireMovesModalBackdrop", "injuryModalBackdrop", "luckModalBackdrop", "commishModalBackdrop", "closeGamesModalBackdrop", "leagueIdModalBackdrop", "espnConnectModalBackdrop", "draftBoardModalBackdrop", "matchupDetailModalBackdrop", "teamProfileModalBackdrop", "aiDrawer"];
+        const ids = ["tradeModalBackdrop", "tradeVizModalBackdrop", "draftCapitalModalBackdrop", "wireMovesModalBackdrop", "injuryModalBackdrop", "luckModalBackdrop", "commishModalBackdrop", "closeGamesModalBackdrop", "leagueIdModalBackdrop", "espnConnectModalBackdrop", "draftBoardModalBackdrop", "playerDetailModalBackdrop", "matchupDetailModalBackdrop", "teamProfileModalBackdrop", "aiDrawer"];
         return ids.some(id => {
           const el = document.getElementById(id);
           return el && !el.classList.contains("hidden");
