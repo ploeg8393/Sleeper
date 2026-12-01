@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="League Ledger" />
-  <title>League Ledger V5.12 — Multi-Season Analytics</title>
+  <title>League Ledger V5.13 — Multi-Season Analytics</title>
   <style>
     :root {
       color-scheme: dark;
@@ -2693,7 +2693,7 @@
 
   <div class="app-top-banner" id="topAppBanner">
     <span>League Ledger</span>
-    <span class="version-pill" id="appVersionBadge">V5.12</span>
+    <span class="version-pill" id="appVersionBadge">V5.13</span>
   </div>
 
   <div id="loadingSplashScreen" class="loading-splash hidden" role="status" aria-live="polite">
@@ -2775,7 +2775,6 @@
               <thead>
                 <tr>
                   <th data-col="rank" onclick="sortTable('homeStandings', 'rank')">#</th>
-                  <th data-col="playoffSort" onclick="sortTable('homeStandings', 'playoffSort')">Status</th>
                   <th data-col="name" onclick="sortTable('homeStandings', 'name')">Manager</th>
                   <th class="num" data-col="wins" onclick="sortTable('homeStandings', 'wins')">W-L-T</th>
                   <th class="num" data-col="gb" onclick="sortTable('homeStandings', 'gb')">GB</th>
@@ -4196,7 +4195,7 @@
     /* ==========================================================================
        1. HARDCODED LEAGUE ID, CACHE KEYS & AUTOMATIC THEME SYNC
        ========================================================================== */
-    const APP_VERSION = "V5.12";
+    const APP_VERSION = "V5.13";
     const CUSTOM_RULES_LEAGUE_ID = "1389754082821947392";
     const SLEEPER_BASE = "https://api.sleeper.app/v1";
     const ESPN_BASE = "https://lm-api-reads.fantasy.espn.com/apis/v3/games/ffl";
@@ -8556,7 +8555,6 @@
         return `
           <tr class="clickable-row" onclick="openTeamProfileModal('${r.user_id}')" title="Open ${r.name} visualizations">
             <td><strong>${r.rank}</strong></td>
-            <td>${r.playoffLabel ? `<span class="badge ${r.playoffBadgeCls}">${r.playoffLabel}</span>` : `<span style="color:var(--text-muted); font-size:11px;">—</span>`}</td>
             <td>
               <div class="manager-cell">
                 ${renderAvatar(r)}
