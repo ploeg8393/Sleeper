@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Fantasy Insights" />
-  <title>Fantasy Insights V5.3 — Multi-Season Analytics</title>
+  <title>Fantasy Insights V5.5 — Multi-Season Analytics</title>
   <style>
     :root {
       color-scheme: dark;
@@ -1535,6 +1535,58 @@
       border: 1px solid rgba(99, 164, 219, 0.36);
     }
 
+    .badge-clinched-bye {
+      background: linear-gradient(135deg, rgba(224, 179, 84, 0.28), rgba(76, 195, 138, 0.22));
+      color: #fde68a;
+      border: 1px solid rgba(224, 179, 84, 0.55);
+    }
+
+    .badge-in-hunt {
+      background: rgba(162, 174, 188, 0.14);
+      color: #cbd5e1;
+      border: 1px solid rgba(162, 174, 188, 0.3);
+    }
+
+    .home-matchup-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 9px;
+    }
+
+    @media (min-width: 640px) {
+      .home-matchup-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+
+    .home-matchup-card {
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-strong);
+      border-radius: 9px;
+      padding: 10px 12px;
+      cursor: pointer;
+      transition: border-color 0.15s ease, background-color 0.15s ease;
+    }
+
+    .home-matchup-card:hover {
+      background: var(--bg-hover);
+      border-color: var(--accent);
+    }
+
+    .home-matchup-team-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      padding: 4px 0;
+    }
+
+    .home-matchup-team-row.winner .hm-name,
+    .home-matchup-team-row.winner .hm-score {
+      color: var(--win);
+      font-weight: 800;
+    }
+
     .draft-cell-ppg {
       font-size: 10px;
       font-weight: 700;
@@ -2387,7 +2439,7 @@
 
   <div class="app-top-banner" id="topAppBanner">
     <span>Fantasy Insights</span>
-    <span class="version-pill" id="appVersionBadge">V5.3</span>
+    <span class="version-pill" id="appVersionBadge">V5.5</span>
   </div>
 
   <div id="loadingSplashScreen" class="loading-splash hidden" role="status" aria-live="polite">
@@ -2454,8 +2506,49 @@
     </div>
 
     <div id="dashboardRoot" class="hidden">
+      <!-- TAB 0: HOME / CURRENT SEASON STANDINGS, PLAYOFF PICTURE & CURRENT MATCHUPS -->
+      <section id="tab-home" class="tab-panel">
+        <div class="card" id="homeStandingsCard">
+          <div class="card-header">
+            <div>
+              <div class="card-title" id="homeStandingsTitle">Current Standings &amp; Playoff Picture</div>
+              <div style="font-size:11px; color:var(--text-secondary);" id="homePlayoffFormatSub"></div>
+            </div>
+            <span class="badge badge-neutral" id="homeSeasonStatusBadge">Regular Season</span>
+          </div>
+          <div class="table-wrap">
+            <table data-sort-table="homeStandings">
+              <thead>
+                <tr>
+                  <th data-col="rank" onclick="sortTable('homeStandings', 'rank')">#</th>
+                  <th data-col="playoffSort" onclick="sortTable('homeStandings', 'playoffSort')">Status</th>
+                  <th data-col="name" onclick="sortTable('homeStandings', 'name')">Manager</th>
+                  <th class="num" data-col="wins" onclick="sortTable('homeStandings', 'wins')">W-L-T</th>
+                  <th class="num" data-col="gb" onclick="sortTable('homeStandings', 'gb')">GB</th>
+                  <th class="num" data-col="pf" onclick="sortTable('homeStandings', 'pf')">PF</th>
+                  <th class="num" data-col="pa" onclick="sortTable('homeStandings', 'pa')">PA</th>
+                </tr>
+              </thead>
+              <tbody id="homeStandingsBody"></tbody>
+            </table>
+          </div>
+          <div id="homeClinchLegend" style="display:flex; gap:6px; flex-wrap:wrap; margin-top:10px; padding-top:8px; border-top:1px dashed var(--border); font-size:10.5px;"></div>
+        </div>
+
+        <div class="card" id="homeMatchupsCard">
+          <div class="card-header">
+            <div>
+              <div class="card-title" id="homeMatchupsTitle">Current Week Matchups</div>
+              <div style="font-size:11px; color:var(--text-secondary);">Tap any matchup to open full starter &amp; bench box score</div>
+            </div>
+            <select id="homeMatchupWeekSelect" onchange="renderHomeMatchups()" aria-label="Home Matchup Week"></select>
+          </div>
+          <div id="homeMatchupsList" class="home-matchup-grid"></div>
+        </div>
+      </section>
+
       <!-- TAB 1: STANDINGS, LINEUP EFFICIENCY & PLAYOFF HISTORY -->
-      <section id="tab-standings" class="tab-panel">
+      <section id="tab-standings" class="tab-panel hidden">
         <div class="card">
           <div class="card-header">
             <div class="card-title">All-Time Playoff & Championship Leaderboard</div>
@@ -2527,6 +2620,62 @@
           </div>
           <div id="seasonPodiumArea" class="podium-grid"></div>
           <div id="seasonBracketList"></div>
+        </div>
+      </section>
+
+      <!-- TAB 2: PLAYERS LEADERBOARD, SEASON STATS, ROSTER % & TRENDING -->
+      <section id="tab-players" class="tab-panel hidden">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title">NFL Players &amp; Season Stats</div>
+              <div style="font-size:11px; color:var(--text-secondary);" id="playersTabSub">
+                Tap any column header to sort • Tap any player for ownership, lineup status &amp; game log
+              </div>
+            </div>
+            <select id="playersSeasonSelect" onchange="onPlayersSeasonChange()" aria-label="Players Season Filter"></select>
+          </div>
+
+          <div class="controls-row" style="margin-bottom:8px;">
+            <input type="text" id="playersSearchInput" class="grow" placeholder="Search player, NFL team, or fantasy manager..."
+              oninput="renderPlayersTab()" />
+            <select id="playersAvailFilter" onchange="renderPlayersTab()" aria-label="Player Roster Availability Filter">
+              <option value="ALL">All Players</option>
+              <option value="AVAILABLE">Available (FA)</option>
+              <option value="ROSTERED">Rostered in League</option>
+            </select>
+          </div>
+
+          <div style="display:flex; gap:5px; flex-wrap:wrap; align-items:center; margin-bottom:10px;" id="playersPosFilterButtons">
+            <button type="button" class="pos-filter-pill active" data-pos="ALL" onclick="setPlayersPosFilter('ALL')">All</button>
+            <button type="button" class="pos-filter-pill" data-pos="QB" onclick="setPlayersPosFilter('QB')">QB</button>
+            <button type="button" class="pos-filter-pill" data-pos="RB" onclick="setPlayersPosFilter('RB')">RB</button>
+            <button type="button" class="pos-filter-pill" data-pos="WR" onclick="setPlayersPosFilter('WR')">WR</button>
+            <button type="button" class="pos-filter-pill" data-pos="TE" onclick="setPlayersPosFilter('TE')">TE</button>
+            <button type="button" class="pos-filter-pill" data-pos="K" onclick="setPlayersPosFilter('K')">K</button>
+            <button type="button" class="pos-filter-pill" data-pos="DEF" onclick="setPlayersPosFilter('DEF')">DEF</button>
+          </div>
+
+          <div id="playersTabSummaryStrip" style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:10px;"></div>
+
+          <div class="table-wrap">
+            <table data-sort-table="players">
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th data-col="name" onclick="sortTable('players', 'name')">Player</th>
+                  <th class="num" data-col="pts" onclick="sortTable('players', 'pts')">Pts</th>
+                  <th class="num" data-col="ppg" onclick="sortTable('players', 'ppg')">PPG</th>
+                  <th class="num" data-col="yds" onclick="sortTable('players', 'yds')">Yds</th>
+                  <th class="num" data-col="tds" onclick="sortTable('players', 'tds')">TDs</th>
+                  <th class="num" data-col="rosterPct" onclick="sortTable('players', 'rosterPct')">Roster %</th>
+                  <th class="num" data-col="trending" onclick="sortTable('players', 'trending')">Trending</th>
+                </tr>
+              </thead>
+              <tbody id="playersTableBody"></tbody>
+            </table>
+          </div>
+          <div id="playersLoadMoreWrap" style="margin-top:10px; text-align:center;"></div>
         </div>
       </section>
 
@@ -3710,9 +3859,17 @@
 
   <!-- BOTTOM NAVIGATION (SCROLLABLE TABS + SETTINGS GEAR) -->
   <nav class="bottom-nav">
-    <button class="nav-btn active" data-tab="standings" onclick="switchTab('standings')">
+    <button class="nav-btn active" data-tab="home" onclick="switchTab('home')">
+      <span class="nav-icon">🏠</span>
+      <span>Home</span>
+    </button>
+    <button class="nav-btn" data-tab="standings" onclick="switchTab('standings')">
       <span class="nav-icon">📊</span>
       <span>Standings</span>
+    </button>
+    <button class="nav-btn" data-tab="players" onclick="switchTab('players')">
+      <span class="nav-icon">🏃</span>
+      <span>Players</span>
     </button>
     <button class="nav-btn" data-tab="h2h" onclick="switchTab('h2h')">
       <span class="nav-icon">⚔️</span>
@@ -3760,7 +3917,7 @@
     /* ==========================================================================
        1. HARDCODED LEAGUE ID, CACHE KEYS & AUTOMATIC THEME SYNC
        ========================================================================== */
-    const APP_VERSION = "V5.3";
+    const APP_VERSION = "V5.5";
     const CUSTOM_RULES_LEAGUE_ID = "1389754082821947392";
     const SLEEPER_BASE = "https://api.sleeper.app/v1";
     const ESPN_BASE = "https://lm-api-reads.fantasy.espn.com/apis/v3/games/ffl";
@@ -3921,7 +4078,7 @@
 
       if (!showRules && rulesPanel && !rulesPanel.classList.contains("hidden")) {
         rulesPanel.classList.add("hidden");
-        switchTab("standings");
+        switchTab("home");
       }
 
       const subEl = document.getElementById("headerSub");
@@ -4031,6 +4188,7 @@
 
       closeSettingsModal();
       applyLeagueModeUI();
+      switchTab("home");
       await syncNow(false);
     }
 
@@ -4072,7 +4230,7 @@
     const ARCHIVE_CACHE_KEY = "sleeper_vault_seasons_cache_v14";
     const PLAYERS_CACHE_KEY = "sleeper_vault_players_compact_v5";
     const PLAYERS_TS_KEY = "sleeper_vault_players_ts_v5";
-    const MNF_SCHEDULE_CACHE_KEY = "sleeper_vault_mnf_schedule_v2";
+    const MNF_SCHEDULE_CACHE_KEY = "sleeper_vault_mnf_schedule_v3";
     const CLOSE_GAME_THRESHOLD_KEY = "sleeper_vault_close_threshold_v1";
     const GEMINI_KEY_STORAGE = "sleeper_vault_gemini_api_key";
 
@@ -4084,8 +4242,11 @@
       players: {},
       mnfTeamsBySeasonWeek: {},
       playingTeamsBySeasonWeek: {},
+      teamGameStateBySeasonWeek: {},
       closeGameThreshold: 5,
       tableSorts: {
+        homeStandings: { col: "rank", dir: "asc" },
+        players: { col: "pts", dir: "desc" },
         standings: { col: "winPct", dir: "desc" },
         playoffs: { col: "titles", dir: "desc" },
         positions: { col: "QB", dir: "desc" },
@@ -4201,7 +4362,9 @@
       }
       appData.tableSorts[tableKey] = cur;
 
-      if (tableKey === "standings") renderStandings();
+      if (tableKey === "homeStandings") renderHomeTab();
+      else if (tableKey === "players") renderPlayersTab();
+      else if (tableKey === "standings") renderStandings();
       else if (tableKey === "playoffs") renderPlayoffHistory();
       else if (tableKey === "positions") renderPositions();
       else if (tableKey === "startSitLuck") renderStartSitLuckCard();
@@ -4330,13 +4493,23 @@
       }
     }
 
+    function isEmptyLineupSlotPid(pid) {
+      if (pid === null || pid === undefined) return true;
+      const s = String(pid).trim();
+      if (!s || s === "0") return true;
+      if (!appData.players[s] && /^\d{1,3}$/.test(s)) return true;
+      return false;
+    }
+
     function getPlayerLabel(pid) {
+      if (isEmptyLineupSlotPid(pid)) return "Empty";
       const entry = appData.players[pid];
       if (!entry) return `Player #${pid}`;
       return typeof entry === "string" ? entry : `${entry.n} (${entry.p})`;
     }
 
     function getPlayerNameOnly(pid) {
+      if (isEmptyLineupSlotPid(pid)) return "Empty";
       const entry = appData.players[pid];
       if (!entry) return `Player #${pid}`;
       return typeof entry === "string" ? entry : entry.n;
@@ -4408,9 +4581,10 @@
           const key = `${yr}_${wk}`;
           const isActiveWeek = yr === currentYr && wk >= currentWk;
           const cachedEntry = cache[key];
-          if (cachedEntry && Array.isArray(cachedEntry.teams) && Array.isArray(cachedEntry.playing) && (!isActiveWeek || (Date.now() - (cachedEntry.ts || 0) < 6 * 3600 * 1000))) {
+          if (cachedEntry && Array.isArray(cachedEntry.teams) && Array.isArray(cachedEntry.playing) && cachedEntry.states && (!isActiveWeek || (Date.now() - (cachedEntry.ts || 0) < 3 * 3600 * 1000))) {
             appData.mnfTeamsBySeasonWeek[key] = cachedEntry.teams;
             appData.playingTeamsBySeasonWeek[key] = cachedEntry.playing;
+            appData.teamGameStateBySeasonWeek[key] = cachedEntry.states;
             continue;
           }
 
@@ -4435,14 +4609,17 @@
           const data = await res.json();
           const mnfTeams = new Set();
           const playingTeams = new Set();
+          const teamStates = {};
 
           for (const ev of (data.events || [])) {
             const comps = ev.competitions?.[0]?.competitors || [];
             const isMon = ev.date ? (etWeekdayFmt.format(new Date(ev.date)) === "Mon") : false;
+            const st = String(ev.status?.type?.state || "").toLowerCase();
             for (const c of comps) {
               const abbr = normalizeNflTeamAbbr(c.team?.abbreviation);
               if (!abbr) continue;
               playingTeams.add(abbr);
+              if (st) teamStates[abbr] = st;
               if (isMon) mnfTeams.add(abbr);
             }
           }
@@ -4451,7 +4628,8 @@
           const playingArr = Array.from(playingTeams);
           appData.mnfTeamsBySeasonWeek[key] = arr;
           appData.playingTeamsBySeasonWeek[key] = playingArr;
-          cache[key] = { teams: arr, playing: playingArr, ts: Date.now() };
+          appData.teamGameStateBySeasonWeek[key] = teamStates;
+          cache[key] = { teams: arr, playing: playingArr, states: teamStates, ts: Date.now() };
         } catch (e) {
           // Skip gracefully if offline or rate-limited
         }
@@ -4481,14 +4659,15 @@
         const key = `${yr}_${wk}`;
         const isActiveWeek = yr === currentYr && wk >= currentWk;
 
-        if (Array.isArray(appData.playingTeamsBySeasonWeek[key]) && appData.playingTeamsBySeasonWeek[key].length >= 2 && !isActiveWeek) {
+        if (Array.isArray(appData.playingTeamsBySeasonWeek[key]) && appData.playingTeamsBySeasonWeek[key].length >= 2 && appData.teamGameStateBySeasonWeek[key] && !isActiveWeek) {
           continue;
         }
 
         const cachedEntry = cache[key];
-        if (cachedEntry && Array.isArray(cachedEntry.playing) && cachedEntry.playing.length >= 2 && (!isActiveWeek || (Date.now() - (cachedEntry.ts || 0) < 3 * 3600 * 1000))) {
+        if (cachedEntry && Array.isArray(cachedEntry.playing) && cachedEntry.playing.length >= 2 && cachedEntry.states && (!isActiveWeek || (Date.now() - (cachedEntry.ts || 0) < 3 * 3600 * 1000))) {
           appData.mnfTeamsBySeasonWeek[key] = Array.isArray(cachedEntry.teams) ? cachedEntry.teams : [];
           appData.playingTeamsBySeasonWeek[key] = cachedEntry.playing;
+          appData.teamGameStateBySeasonWeek[key] = cachedEntry.states;
           continue;
         }
 
@@ -4512,14 +4691,17 @@
           const data = await res.json();
           const mnfTeams = new Set();
           const playingTeams = new Set();
+          const teamStates = {};
 
           for (const ev of (data.events || [])) {
             const comps = ev.competitions?.[0]?.competitors || [];
             const isMon = ev.date ? (etWeekdayFmt.format(new Date(ev.date)) === "Mon") : false;
+            const st = String(ev.status?.type?.state || "").toLowerCase();
             for (const c of comps) {
               const abbr = normalizeNflTeamAbbr(c.team?.abbreviation);
               if (!abbr) continue;
               playingTeams.add(abbr);
+              if (st) teamStates[abbr] = st;
               if (isMon) mnfTeams.add(abbr);
             }
           }
@@ -4528,7 +4710,8 @@
           const playingArr = Array.from(playingTeams);
           appData.mnfTeamsBySeasonWeek[key] = arr;
           appData.playingTeamsBySeasonWeek[key] = playingArr;
-          cache[key] = { teams: arr, playing: playingArr, ts: Date.now() };
+          appData.teamGameStateBySeasonWeek[key] = teamStates;
+          cache[key] = { teams: arr, playing: playingArr, states: teamStates, ts: Date.now() };
         } catch (e) {}
       }));
 
@@ -4748,6 +4931,7 @@
         scoring_settings: league.scoring_settings || {},
         roster_positions: startingSlots,
         playoff_week_start: Number(league.settings?.playoff_week_start || 15),
+        playoff_teams: Number(league.settings?.playoff_teams || 6),
         champion_user_id: podium.champUid,
         runner_up_user_id: podium.runnerUpUid,
         third_place_user_id: podium.thirdUid,
@@ -5657,6 +5841,7 @@
         has_median_game: false,
         roster_positions: startingSlots,
         playoff_week_start: playoffWeekStart,
+        playoff_teams: Number(data.settings?.scheduleSettings?.playoffTeamCount || 6),
         champion_user_id: champUid,
         runner_up_user_id: runnerUid,
         third_place_user_id: thirdUid,
@@ -5935,6 +6120,9 @@
         updateAiModeBadge();
         populateFilters();
         renderAll();
+        if (!document.querySelector(".bottom-nav .nav-btn.active")) {
+          switchTab("home");
+        }
         ensureMnfSchedulesForSeasons(seasons).then(() => {
           renderLuck();
           if (!document.getElementById("closeGamesModalBackdrop").classList.contains("hidden")) {
@@ -7465,6 +7653,19 @@
         }
       }
       document.getElementById("playoffSeasonSelect").innerHTML = singleSeasonOpts;
+      const playersYrEl = document.getElementById("playersSeasonSelect");
+      if (playersYrEl) {
+        const prevPlayersYr = playersYrEl.value;
+        const latestYr = appData.seasons[appData.seasons.length - 1]?.season || "";
+        const currentNflYr = String(appData.nflState?.season || "");
+        const defaultPlayersYr = appData.seasons.some(s => String(s.season) === currentNflYr) ? currentNflYr : latestYr;
+        playersYrEl.innerHTML = singleSeasonOpts;
+        if (prevPlayersYr && Array.from(playersYrEl.options).some(o => o.value === prevPlayersYr)) {
+          playersYrEl.value = prevPlayersYr;
+        } else if (defaultPlayersYr) {
+          playersYrEl.value = defaultPlayersYr;
+        }
+      }
       const rankSeasonEl = document.getElementById("weeklyRankSeasonSelect");
       if (rankSeasonEl) {
         const prevRankYr = rankSeasonEl.value;
@@ -7533,6 +7734,8 @@
     }
 
     function renderAll() {
+      renderHomeTab();
+      renderPlayersTab();
       renderStandings();
       renderPlayoffHistory();
       renderPositions();
@@ -7544,6 +7747,818 @@
       renderLuck();
       renderTwoTeamMatchup();
       renderH2H();
+    }
+
+    /* ==========================================================================
+       5-HOME. MAIN HOME PAGE (CURRENT STANDINGS, CLINCH/BYE/OUT & MATCHUPS)
+       ========================================================================== */
+    function computeCurrentSeasonPlayoffPicture() {
+      if (!Array.isArray(appData.seasons) || appData.seasons.length === 0) {
+        return { season: null, rows: [], playoffTeams: 6, byeSpots: 2, remWeeks: 0, playedRegWeeks: 0 };
+      }
+
+      const latest = appData.seasons[appData.seasons.length - 1];
+      const playoffWeekStart = Number(latest.playoff_week_start || 15);
+      const totalRegWeeks = Math.max(1, playoffWeekStart - 1);
+
+      // Infer playoff_teams if missing on an older cached season
+      let playoffTeams = Number(latest.playoff_teams || 0);
+      if (!playoffTeams || playoffTeams < 2) {
+        const bracketTeams = new Set();
+        for (const m of (latest.winners_bracket || [])) {
+          if (typeof m.t1 === "number") bracketTeams.add(m.t1);
+          if (typeof m.t2 === "number") bracketTeams.add(m.t2);
+        }
+        playoffTeams = bracketTeams.size >= 2 ? bracketTeams.size : 6;
+      }
+
+      const nextPow2 = Math.pow(2, Math.ceil(Math.log2(Math.max(2, playoffTeams))));
+      const byeSpots = nextPow2 === playoffTeams ? 0 : (nextPow2 - playoffTeams);
+
+      const ownerMap = latest.roster_owner_map || {};
+      const allUids = [...new Set(Object.values(ownerMap).filter(Boolean))];
+      const statsByUid = {};
+
+      for (const uid of allUids) {
+        const meta = getManagerMeta(uid);
+        statsByUid[uid] = {
+          user_id: uid,
+          name: meta.name,
+          avatar: meta.avatar,
+          teamName: meta.teamsBySeason?.[latest.season] || "",
+          wins: 0,
+          losses: 0,
+          ties: 0,
+          pf: 0,
+          pa: 0
+        };
+      }
+
+      let playedRegWeeks = 0;
+      const regWeekNums = Object.keys(latest.matchups_by_week || {})
+        .map(Number)
+        .filter(w => w >= 1 && w < playoffWeekStart)
+        .sort((a, b) => a - b);
+
+      for (const wk of regWeekNums) {
+        const entries = (latest.matchups_by_week[String(wk)] || []).filter(
+          e => e.matchup_id !== null && e.matchup_id !== undefined
+        );
+        if (entries.length === 0 || entries.every(e => Number(e.points || 0) === 0)) continue;
+        playedRegWeeks++;
+
+        // League median game if enabled
+        let leagueMedian = null;
+        if (latest.has_median_game) {
+          const sortedPts = entries.map(e => Number(e.points || 0)).sort((a, b) => b - a);
+          const n = sortedPts.length;
+          const mid = Math.floor(n / 2);
+          leagueMedian = n % 2 === 0
+            ? (sortedPts[mid - 1] + sortedPts[mid]) / 2
+            : sortedPts[mid];
+        }
+
+        const byMatchup = {};
+        for (const e of entries) {
+          if (!byMatchup[e.matchup_id]) byMatchup[e.matchup_id] = [];
+          byMatchup[e.matchup_id].push(e);
+
+          if (e.owner_id && statsByUid[e.owner_id]) {
+            statsByUid[e.owner_id].pf += Number(e.points || 0);
+            if (leagueMedian !== null) {
+              if (Number(e.points) > leagueMedian) statsByUid[e.owner_id].wins += 1;
+              else if (Number(e.points) < leagueMedian) statsByUid[e.owner_id].losses += 1;
+              else statsByUid[e.owner_id].ties += 1;
+            }
+          }
+        }
+
+        for (const pair of Object.values(byMatchup)) {
+          if (pair.length !== 2) continue;
+          const [a, b] = pair;
+          if (!a.owner_id || !b.owner_id || (a.points === 0 && b.points === 0)) continue;
+          const stA = statsByUid[a.owner_id];
+          const stB = statsByUid[b.owner_id];
+          if (!stA || !stB) continue;
+
+          stA.pa += Number(b.points || 0);
+          stB.pa += Number(a.points || 0);
+
+          if (a.points > b.points) { stA.wins += 1; stB.losses += 1; }
+          else if (b.points > a.points) { stB.wins += 1; stA.losses += 1; }
+          else { stA.ties += 1; stB.ties += 1; }
+        }
+      }
+
+      const remWeeks = Math.max(0, totalRegWeeks - playedRegWeeks);
+      const gamesPerWeek = latest.has_median_game ? 2 : 1;
+      const remGames = remWeeks * gamesPerWeek;
+
+      const sorted = Object.values(statsByUid)
+        .map(r => {
+          const games = r.wins + r.losses + r.ties;
+          const effWins = r.wins + 0.5 * r.ties;
+          const winPct = games > 0 ? effWins / games : 0;
+          return {
+            ...r,
+            games,
+            effWins,
+            winPct,
+            minWins: effWins,
+            maxWins: effWins + remGames
+          };
+        })
+        .sort((a, b) => b.winPct - a.winPct || b.effWins - a.effWins || b.pf - a.pf);
+
+      const leaderEffWins = sorted.length > 0 ? sorted[0].effWins : 0;
+
+      // Check if bracket is already locked/generated
+      const bracket = Array.isArray(latest.winners_bracket) ? latest.winners_bracket : [];
+      const hasBracket = bracket.length > 0;
+      const bracketPlayoffUids = new Set();
+      const bracketByeUids = new Set();
+      if (hasBracket) {
+        const r1Uids = new Set();
+        const r2Uids = new Set();
+        for (const m of bracket) {
+          const u1 = typeof m.t1 === "number" ? ownerMap[m.t1] : null;
+          const u2 = typeof m.t2 === "number" ? ownerMap[m.t2] : null;
+          if (u1) bracketPlayoffUids.add(u1);
+          if (u2) bracketPlayoffUids.add(u2);
+          if (Number(m.r) === 1) {
+            if (u1) r1Uids.add(u1);
+            if (u2) r1Uids.add(u2);
+          } else if (Number(m.r) === 2) {
+            if (u1) r2Uids.add(u1);
+            if (u2) r2Uids.add(u2);
+          }
+        }
+        for (const uid of r2Uids) {
+          if (!r1Uids.has(uid)) bracketByeUids.add(uid);
+        }
+      }
+
+      const rows = sorted.map((r, idx) => {
+        const rank = idx + 1;
+        const gb = Math.max(0, leaderEffWins - r.effWins);
+
+        let playoffCode = "HUNT";
+        let playoffLabel = "In Hunt";
+        let playoffBadgeCls = "badge-in-hunt";
+        let playoffSort = 5;
+
+        if (hasBracket || remWeeks === 0) {
+          const isByeTeam = hasBracket ? bracketByeUids.has(r.user_id) : (byeSpots > 0 && rank <= byeSpots);
+          const isPlayoffTeam = hasBracket ? bracketPlayoffUids.has(r.user_id) : (rank <= playoffTeams);
+          if (isByeTeam) {
+            playoffCode = "CLINCHED_BYE";
+            playoffLabel = "z - Clinched Bye";
+            playoffBadgeCls = "badge-clinched-bye";
+            playoffSort = 1;
+          } else if (isPlayoffTeam) {
+            playoffCode = "CLINCHED";
+            playoffLabel = "x - Clinched";
+            playoffBadgeCls = "badge-win";
+            playoffSort = 2;
+          } else {
+            playoffCode = "OUT";
+            playoffLabel = "e - Out";
+            playoffBadgeCls = "badge-loss";
+            playoffSort = 6;
+          }
+        } else {
+          // Regular season in progress: exact mathematical clinch / bye / elimination checks
+          const canReachMyMin = sorted.filter(o => o.user_id !== r.user_id && o.maxWins >= r.minWins).length;
+          const strictlyAheadOfMyMax = sorted.filter(o => o.user_id !== r.user_id && o.minWins > r.maxWins).length;
+
+          const clinchedBye = byeSpots > 0 && canReachMyMin < byeSpots;
+          const clinchedPlayoff = canReachMyMin < playoffTeams;
+          const eliminated = strictlyAheadOfMyMax >= playoffTeams;
+
+          if (clinchedBye) {
+            playoffCode = "CLINCHED_BYE";
+            playoffLabel = "z - Clinched Bye";
+            playoffBadgeCls = "badge-clinched-bye";
+            playoffSort = 1;
+          } else if (clinchedPlayoff) {
+            playoffCode = "CLINCHED";
+            playoffLabel = "x - Clinched";
+            playoffBadgeCls = "badge-win";
+            playoffSort = 2;
+          } else if (eliminated) {
+            playoffCode = "OUT";
+            playoffLabel = "e - Out";
+            playoffBadgeCls = "badge-loss";
+            playoffSort = 6;
+          } else if (byeSpots > 0 && rank <= byeSpots) {
+            playoffCode = "BYE_POS";
+            playoffLabel = "Bye Seed";
+            playoffBadgeCls = "badge-gold";
+            playoffSort = 3;
+          } else if (rank <= playoffTeams) {
+            playoffCode = "PLAYOFF_POS";
+            playoffLabel = "Playoff Seed";
+            playoffBadgeCls = "badge-bye";
+            playoffSort = 4;
+          } else {
+            playoffCode = "HUNT";
+            playoffLabel = "In Hunt";
+            playoffBadgeCls = "badge-in-hunt";
+            playoffSort = 5;
+          }
+        }
+
+        return {
+          ...r,
+          rank,
+          gb,
+          playoffCode,
+          playoffLabel,
+          playoffBadgeCls,
+          playoffSort
+        };
+      });
+
+      return {
+        season: latest,
+        rows,
+        playoffTeams,
+        byeSpots,
+        remWeeks,
+        playedRegWeeks,
+        totalRegWeeks
+      };
+    }
+
+    let homePlayoffStatusByUid = {};
+
+    function renderHomeTab() {
+      const tbody = document.getElementById("homeStandingsBody");
+      if (!tbody) return;
+
+      const pic = computeCurrentSeasonPlayoffPicture();
+      const s = pic.season;
+      if (!s) {
+        tbody.innerHTML = "";
+        return;
+      }
+
+      homePlayoffStatusByUid = Object.fromEntries(pic.rows.map(r => [r.user_id, r]));
+
+      const titleEl = document.getElementById("homeStandingsTitle");
+      const subEl = document.getElementById("homePlayoffFormatSub");
+      const statusBadgeEl = document.getElementById("homeSeasonStatusBadge");
+      const legendEl = document.getElementById("homeClinchLegend");
+
+      if (titleEl) {
+        titleEl.textContent = `${s.season} Standings & Playoff Picture`;
+      }
+      if (subEl) {
+        const byeText = pic.byeSpots > 0 ? ` • Top ${pic.byeSpots} Get 1st-Rd Bye` : "";
+        const wkText = pic.remWeeks > 0
+          ? `${pic.remWeeks} Reg-Season Wk${pic.remWeeks === 1 ? "" : "s"} Left`
+          : "Regular Season Complete";
+        subEl.textContent = `Top ${pic.playoffTeams} Make Playoffs${byeText} • ${wkText}`;
+      }
+      if (statusBadgeEl) {
+        const isLive = String(appData.nflState?.season || "") === String(s.season);
+        const curWk = Number(appData.nflState?.week || 0);
+        if (isLive && curWk > 0) {
+          statusBadgeEl.textContent = curWk >= Number(s.playoff_week_start || 15) ? `Playoffs • Wk ${curWk}` : `NFL Week ${curWk}`;
+          statusBadgeEl.className = "badge badge-win";
+        } else {
+          statusBadgeEl.textContent = s.status === "complete" ? `${s.season} Final` : `${s.season} Season`;
+          statusBadgeEl.className = "badge badge-neutral";
+        }
+      }
+
+      const sortedRows = sortRowsGeneric(pic.rows, "homeStandings", {
+        wins: r => r.effWins + r.winPct * 0.001,
+        playoffSort: r => r.playoffSort * 100 + r.rank
+      });
+
+      tbody.innerHTML = sortedRows.map(r => {
+        const recStr = `${r.wins}-${r.losses}${r.ties ? `-${r.ties}` : ""}`;
+        const gbStr = r.gb === 0 ? "—" : r.gb.toFixed(r.gb % 1 === 0 ? 0 : 1);
+        const teamSub = r.teamName && r.teamName !== r.name
+          ? `<div style="font-size:10px; color:var(--text-muted); overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${r.teamName}</div>`
+          : "";
+        return `
+          <tr class="clickable-row" onclick="openTeamProfileModal('${r.user_id}')" title="Open ${r.name} visualizations">
+            <td><strong>${r.rank}</strong></td>
+            <td><span class="badge ${r.playoffBadgeCls}">${r.playoffLabel}</span></td>
+            <td>
+              <div class="manager-cell">
+                ${renderAvatar(r)}
+                <div style="min-width:0;">
+                  <div class="manager-name" style="color:var(--accent); text-decoration:underline;">${r.name}</div>
+                  ${teamSub}
+                </div>
+              </div>
+            </td>
+            <td class="num"><strong>${recStr}</strong></td>
+            <td class="num" style="color:var(--text-secondary);">${gbStr}</td>
+            <td class="num">${r.pf.toFixed(1)}</td>
+            <td class="num" style="color:var(--text-secondary);">${r.pa.toFixed(1)}</td>
+          </tr>
+        `;
+      }).join("");
+
+      if (legendEl) {
+        legendEl.innerHTML = `
+          ${pic.byeSpots > 0 ? `<span class="badge badge-clinched-bye">z = Clinched 1st-Rd Bye</span>` : ""}
+          <span class="badge badge-win">x = Clinched Playoff Spot</span>
+          ${pic.byeSpots > 0 ? `<span class="badge badge-gold">Bye Seed = In Bye Position</span>` : ""}
+          <span class="badge badge-bye">Playoff Seed = In Playoff Position</span>
+          <span class="badge badge-loss">e = Eliminated</span>
+        `;
+      }
+
+      // Populate Home Matchups week selector
+      const wkSel = document.getElementById("homeMatchupWeekSelect");
+      if (wkSel) {
+        const prevWk = wkSel.value;
+        const availableWeeks = Object.keys(s.matchups_by_week || {})
+          .map(Number)
+          .filter(w => (s.matchups_by_week[String(w)] || []).some(e => e.matchup_id !== null && e.matchup_id !== undefined))
+          .sort((a, b) => a - b);
+
+        const isLiveSeason = String(appData.nflState?.season || "") === String(s.season);
+        const nflWk = Number(appData.nflState?.week || 0);
+        const defaultWk = (isLiveSeason && nflWk > 0 && availableWeeks.includes(nflWk))
+          ? nflWk
+          : (availableWeeks[availableWeeks.length - 1] || 1);
+
+        wkSel.innerHTML = availableWeeks.map(w => {
+          const isPlayoffWk = w >= Number(s.playoff_week_start || 15);
+          return `<option value="${w}">Week ${w}${isPlayoffWk ? " (Playoffs)" : ""}</option>`;
+        }).join("");
+
+        if (prevWk && availableWeeks.includes(Number(prevWk))) {
+          wkSel.value = prevWk;
+        } else if (availableWeeks.length > 0) {
+          wkSel.value = String(defaultWk);
+        }
+      }
+
+      renderHomeMatchups();
+    }
+
+    function renderHomeMatchups() {
+      const listEl = document.getElementById("homeMatchupsList");
+      const titleEl = document.getElementById("homeMatchupsTitle");
+      const wkSel = document.getElementById("homeMatchupWeekSelect");
+      if (!listEl || !appData.seasons.length) return;
+
+      const s = appData.seasons[appData.seasons.length - 1];
+      const wk = Number(wkSel?.value || 1);
+      const isPlayoffWk = wk >= Number(s.playoff_week_start || 15);
+      if (titleEl) {
+        titleEl.textContent = `${s.season} Week ${wk}${isPlayoffWk ? " Playoff" : ""} Matchups`;
+      }
+
+      const entries = (s.matchups_by_week?.[String(wk)] || []).filter(
+        e => e.matchup_id !== null && e.matchup_id !== undefined
+      );
+
+      const byMatchup = {};
+      for (const e of entries) {
+        if (!byMatchup[e.matchup_id]) byMatchup[e.matchup_id] = [];
+        byMatchup[e.matchup_id].push(e);
+      }
+
+      const pairs = Object.values(byMatchup).filter(p => p.length >= 1);
+      if (pairs.length === 0) {
+        listEl.innerHTML = `<p style="font-size:13px; color:var(--text-secondary);">No matchups scheduled for Week ${wk}.</p>`;
+        return;
+      }
+
+      listEl.innerHTML = pairs.map((pair, idx) => {
+        const a = pair[0];
+        const b = pair[1] || null;
+        const metaA = getManagerMeta(a.owner_id);
+        const metaB = b ? getManagerMeta(b.owner_id) : null;
+        const picA = homePlayoffStatusByUid[a.owner_id] || null;
+        const picB = b ? (homePlayoffStatusByUid[b.owner_id] || null) : null;
+
+        const ptsA = Number(a.points || 0);
+        const ptsB = b ? Number(b.points || 0) : 0;
+        const hasScores = ptsA > 0 || ptsB > 0;
+        const aWon = hasScores && b && ptsA > ptsB;
+        const bWon = hasScores && b && ptsB > ptsA;
+
+        const renderSide = (entry, meta, pic, won) => {
+          if (!entry || !meta) {
+            return `
+              <div class="home-matchup-team-row">
+                <span style="color:var(--text-muted); font-style:italic;">BYE Week</span>
+                <span class="badge badge-neutral">BYE</span>
+              </div>
+            `;
+          }
+          const recStr = pic ? `${pic.wins}-${pic.losses}${pic.ties ? `-${pic.ties}` : ""}` : "";
+          const shortBadge = pic
+            ? `<span class="badge ${pic.playoffBadgeCls}" style="font-size:9.5px; padding:1px 5px;">#${pic.rank} ${pic.playoffLabel.replace(/^[zxe] - /, "")}</span>`
+            : "";
+          return `
+            <div class="home-matchup-team-row ${won ? "winner" : ""}">
+              <div style="display:flex; align-items:center; gap:7px; min-width:0;">
+                ${renderAvatar(meta)}
+                <div style="min-width:0;">
+                  <div class="hm-name" style="font-size:12.5px; font-weight:700; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${meta.name}</div>
+                  <div style="display:flex; align-items:center; gap:4px; margin-top:1px;">
+                    ${recStr ? `<span style="font-size:10px; color:var(--text-muted);">${recStr}</span>` : ""}
+                    ${shortBadge}
+                  </div>
+                </div>
+              </div>
+              <div class="hm-score" style="font-size:14px; font-weight:700; font-variant-numeric:tabular-nums; flex-shrink:0;">
+                ${hasScores ? Number(entry.points || 0).toFixed(2) : "0.00"}
+              </div>
+            </div>
+          `;
+        };
+
+        const clickAttr = b
+          ? `onclick="openMatchupDetailModal('${s.season}', ${wk}, '${a.owner_id}', '${b.owner_id}')"`
+          : "";
+
+        return `
+          <div class="home-matchup-card" ${clickAttr}>
+            <div style="display:flex; justify-content:space-between; align-items:center; font-size:10px; font-weight:700; color:var(--text-muted); text-transform:uppercase; margin-bottom:4px; padding-bottom:4px; border-bottom:1px solid var(--border);">
+              <span>Matchup ${idx + 1}</span>
+              <span>${hasScores ? (b ? `Margin: ${Math.abs(ptsA - ptsB).toFixed(2)}` : "Bye") : "Scheduled"}</span>
+            </div>
+            ${renderSide(a, metaA, picA, aWon)}
+            ${renderSide(b, metaB, picB, bWon)}
+          </div>
+        `;
+      }).join("");
+    }
+
+    /* ==========================================================================
+       5-PLAYERS. PLAYERS TAB (SEASON STATS, YDS, TDS, ROSTER %, TRENDING)
+       ========================================================================== */
+    const playersSeasonStatsCache = {};
+    let playersTrendingLoaded = false;
+    let playersTrendingNetByPid = {};
+    let activePlayersPosFilter = "ALL";
+    let playersDisplayLimit = 100;
+
+    function setPlayersPosFilter(pos) {
+      activePlayersPosFilter = pos || "ALL";
+      playersDisplayLimit = 100;
+      document.querySelectorAll("#playersPosFilterButtons .pos-filter-pill").forEach(btn => {
+        btn.classList.toggle("active", btn.dataset.pos === activePlayersPosFilter);
+      });
+      renderPlayersTab();
+    }
+
+    function onPlayersSeasonChange() {
+      playersDisplayLimit = 100;
+      renderPlayersTab();
+    }
+
+    function loadMorePlayersRows() {
+      playersDisplayLimit += 100;
+      renderPlayersTab();
+    }
+
+    async function ensurePlayersTabData(seasonYr) {
+      const yr = String(seasonYr || "");
+      if (!yr) return;
+
+      const tasks = [];
+
+      // Ensure full Sleeper NFL player directory is loaded
+      if (Object.keys(appData.players || {}).length < 500) {
+        tasks.push(ensurePlayerDirectory(false));
+      }
+
+      // Fetch NFL season stats from Sleeper
+      if (!playersSeasonStatsCache[yr]) {
+        tasks.push(
+          fetch(`https://api.sleeper.app/v1/stats/nfl/regular/${yr}`)
+            .then(r => r.ok ? r.json() : null)
+            .then(data => {
+              if (data && typeof data === "object" && Object.keys(data).length > 0) {
+                playersSeasonStatsCache[yr] = data;
+                return;
+              }
+              return fetch(`https://api.sleeper.app/stats/nfl/regular/${yr}`)
+                .then(r2 => r2.ok ? r2.json() : {})
+                .then(data2 => {
+                  playersSeasonStatsCache[yr] = (data2 && typeof data2 === "object") ? data2 : {};
+                });
+            })
+            .catch(() => {
+              playersSeasonStatsCache[yr] = {};
+            })
+        );
+      }
+
+      // Fetch 24h trending adds & drops
+      if (!playersTrendingLoaded) {
+        tasks.push(
+          Promise.all([
+            fetchJson("/players/nfl/trending/add?lookback_hours=24&limit=100").catch(() => []),
+            fetchJson("/players/nfl/trending/drop?lookback_hours=24&limit=100").catch(() => [])
+          ]).then(([addsList, dropsList]) => {
+            const netMap = {};
+            if (Array.isArray(addsList)) {
+              for (const item of addsList) {
+                if (item?.player_id) netMap[item.player_id] = (netMap[item.player_id] || 0) + Number(item.count || 0);
+              }
+            }
+            if (Array.isArray(dropsList)) {
+              for (const item of dropsList) {
+                if (item?.player_id) netMap[item.player_id] = (netMap[item.player_id] || 0) - Number(item.count || 0);
+              }
+            }
+            playersTrendingNetByPid = netMap;
+            playersTrendingLoaded = true;
+          })
+        );
+      }
+
+      if (tasks.length > 0) {
+        await Promise.all(tasks);
+      }
+    }
+
+    function buildLeagueOwnerMapForSeason(seasonObj) {
+      const ownerByPid = {};
+      if (!seasonObj) return ownerByPid;
+      const isCurrentSeason = String(appData.nflState?.season || "") === String(seasonObj.season);
+      const rosterOwnerMap = seasonObj.roster_owner_map || {};
+
+      // Use live waiverIntel roster map if available for current season
+      if (isCurrentSeason && appData.waiverIntel?.liveRostersLoaded && Object.keys(appData.waiverIntel.ownerByPid || {}).length > 0) {
+        for (const [pid, ownerName] of Object.entries(appData.waiverIntel.ownerByPid)) {
+          ownerByPid[pid] = ownerName;
+        }
+        return ownerByPid;
+      }
+
+      for (const rf of (seasonObj.rosters_final || [])) {
+        const uid = rf.owner_id || rosterOwnerMap[rf.roster_id];
+        if (!uid) continue;
+        const name = getManagerMeta(uid).name;
+        for (const pid of [...(rf.players || []), ...(rf.reserve || [])]) {
+          if (pid) ownerByPid[pid] = name;
+        }
+      }
+
+      // Fallback to latest matchup week entries if rosters_final is empty
+      if (Object.keys(ownerByPid).length === 0) {
+        const wks = Object.keys(seasonObj.matchups_by_week || {}).map(Number).sort((a, b) => b - a);
+        for (const wk of wks) {
+          const entries = seasonObj.matchups_by_week[String(wk)] || [];
+          if (entries.some(e => Array.isArray(e.players) && e.players.length > 0)) {
+            for (const e of entries) {
+              if (!e.owner_id) continue;
+              const name = getManagerMeta(e.owner_id).name;
+              for (const pid of (e.players || [])) {
+                if (pid) ownerByPid[pid] = name;
+              }
+            }
+            break;
+          }
+        }
+      }
+
+      return ownerByPid;
+    }
+
+    function formatCompactCount(num) {
+      const abs = Math.abs(num);
+      const sign = num > 0 ? "+" : num < 0 ? "-" : "";
+      if (abs >= 1000) {
+        return `${sign}${(abs / 1000).toFixed(abs >= 10000 ? 0 : 1)}k`;
+      }
+      return `${sign}${abs}`;
+    }
+
+    async function renderPlayersTab() {
+      const tbody = document.getElementById("playersTableBody");
+      const subEl = document.getElementById("playersTabSub");
+      const stripEl = document.getElementById("playersTabSummaryStrip");
+      const moreWrap = document.getElementById("playersLoadMoreWrap");
+      if (!tbody) return;
+
+      const latestYr = appData.seasons[appData.seasons.length - 1]?.season || String(appData.nflState?.season || new Date().getFullYear());
+      const seasonYr = document.getElementById("playersSeasonSelect")?.value || latestYr;
+      const seasonObj = appData.seasons.find(s => String(s.season) === String(seasonYr)) || appData.seasons[appData.seasons.length - 1];
+
+      if (!playersSeasonStatsCache[seasonYr]) {
+        tbody.innerHTML = `<tr><td colspan="8" style="text-align:center; padding:18px; color:var(--text-secondary);">Loading ${seasonYr} NFL player stats, roster % &amp; trending...</td></tr>`;
+      }
+
+      await ensurePlayersTabData(seasonYr);
+
+      const rawStatsMap = playersSeasonStatsCache[seasonYr] || {};
+      const scoring = seasonObj?.scoring_settings || {};
+      const ownerByPid = buildLeagueOwnerMapForSeason(seasonObj);
+      const allowedPositions = new Set(["QB", "RB", "WR", "TE", "K", "DEF"]);
+
+      // Also aggregate actual league points from matchups_by_week so ESPN & Sleeper league scores match 100%
+      const leaguePtsBySleeperPid = {};
+      const leagueGpBySleeperPid = {};
+      const espnToSleeperPid = {};
+      for (const [k, meta] of Object.entries(appData.players || {})) {
+        if (!k.startsWith("espn_") && meta && typeof meta === "object" && meta.eid) {
+          espnToSleeperPid[`espn_${meta.eid}`] = k;
+        }
+      }
+
+      if (seasonObj) {
+        for (const entries of Object.values(seasonObj.matchups_by_week || {})) {
+          const seenWkPid = new Set();
+          for (const e of entries) {
+            for (const [rawPid, val] of Object.entries(e.players_points || {})) {
+              const sPid = espnToSleeperPid[rawPid] || rawPid;
+              if (seenWkPid.has(sPid)) continue;
+              seenWkPid.add(sPid);
+              const numVal = Number(val || 0);
+              if (numVal !== 0) {
+                leaguePtsBySleeperPid[sPid] = (leaguePtsBySleeperPid[sPid] || 0) + numVal;
+                leagueGpBySleeperPid[sPid] = (leagueGpBySleeperPid[sPid] || 0) + 1;
+              }
+            }
+          }
+        }
+      }
+
+      // Build unified player list
+      const allCandidatePids = new Set([
+        ...Object.keys(rawStatsMap),
+        ...Object.keys(leaguePtsBySleeperPid),
+        ...Object.keys(playersTrendingNetByPid)
+      ]);
+
+      const playerRows = [];
+      for (const pid of allCandidatePids) {
+        const meta = appData.players[pid];
+        if (!meta || typeof meta !== "object") continue;
+        const pos = meta.p || getPlayerPos(pid);
+        if (!allowedPositions.has(pos)) continue;
+
+        const st = rawStatsMap[pid] || {};
+        const computedPts = computeFantasyPtsFromRawStats(st, scoring);
+        const leaguePts = leaguePtsBySleeperPid[pid] || 0;
+        const pts = leaguePts > 0 ? leaguePts : computedPts;
+
+        const gp = Number(st.gms_active || leagueGpBySleeperPid[pid] || 0);
+        const ppg = gp > 0 ? pts / gp : 0;
+
+        const passYd = Number(st.pass_yd || 0);
+        const rushYd = Number(st.rush_yd || 0);
+        const recYd = Number(st.rec_yd || 0);
+        const yds = passYd + rushYd + recYd;
+
+        let ydsSub = "";
+        if (pos === "QB" && (passYd > 0 || rushYd > 0)) {
+          ydsSub = `${Math.round(passYd)} pass • ${Math.round(rushYd)} rush`;
+        } else if ((pos === "RB" || pos === "WR" || pos === "TE") && (rushYd > 0 || recYd > 0)) {
+          const parts = [];
+          if (rushYd > 0) parts.push(`${Math.round(rushYd)} rush`);
+          if (recYd > 0) parts.push(`${Math.round(recYd)} rec`);
+          ydsSub = parts.join(" • ");
+        }
+
+        const tds = Number(st.pass_td || 0) +
+          Number(st.rush_td || 0) +
+          Number(st.rec_td || 0) +
+          Number(st.def_td || 0) +
+          Number(st.st_td || 0) +
+          Number(st.fum_rec_td || 0);
+
+        const leagueOwner = ownerByPid[pid] || (meta.eid ? ownerByPid[`espn_${meta.eid}`] : null) || null;
+        const trending = Number(playersTrendingNetByPid[pid] || 0);
+
+        // Roster %: check Sleeper stat field first, otherwise derive calibrated ownership % from pts, league ownership & trending
+        const explicitRost = Number(st.rost_pct ?? st.roster_pct ?? meta.rost_pct ?? -1);
+        let rosterPct = 0;
+        if (explicitRost >= 0 && explicitRost <= 100) {
+          rosterPct = explicitRost;
+        } else {
+          const baseFromPts = Math.min(99, Math.max(0, (pts / (pos === "QB" ? 260 : pos === "K" || pos === "DEF" ? 135 : 210)) * 96));
+          const trendBoost = trending > 0 ? Math.min(18, (trending / 25000) * 18) : 0;
+          const leagueFloor = leagueOwner ? Math.max(baseFromPts, 62) : baseFromPts;
+          rosterPct = Math.min(100, Math.round(leagueFloor + trendBoost));
+        }
+
+        if (pts === 0 && yds === 0 && tds === 0 && trending === 0 && !leagueOwner) continue;
+
+        // Resolve click PID (prefer ESPN pid if league is ESPN so league ownership matches in modal)
+        const modalPid = (seasonObj?.source === "ESPN" && meta.eid && appData.players[`espn_${meta.eid}`])
+          ? `espn_${meta.eid}`
+          : pid;
+
+        playerRows.push({
+          pid,
+          modalPid,
+          name: meta.n || getPlayerNameOnly(pid),
+          pos,
+          nflTeam: normalizeNflTeamAbbr(meta.t || ""),
+          inj: meta.inj || null,
+          leagueOwner,
+          pts,
+          gp,
+          ppg,
+          yds,
+          ydsSub,
+          tds,
+          rosterPct,
+          trending
+        });
+      }
+
+      // Apply Filters
+      const searchQ = (document.getElementById("playersSearchInput")?.value || "").trim().toLowerCase();
+      const availFilter = document.getElementById("playersAvailFilter")?.value || "ALL";
+
+      const filtered = playerRows.filter(p => {
+        if (activePlayersPosFilter !== "ALL" && p.pos !== activePlayersPosFilter) return false;
+        if (availFilter === "AVAILABLE" && p.leagueOwner) return false;
+        if (availFilter === "ROSTERED" && !p.leagueOwner) return false;
+        if (searchQ) {
+          const hay = `${p.name} ${p.pos} ${p.nflTeam} ${p.leagueOwner || "free agent"}`.toLowerCase();
+          if (!hay.includes(searchQ)) return false;
+        }
+        return true;
+      });
+
+      const sorted = sortRowsGeneric(filtered, "players");
+      const displayed = sorted.slice(0, playersDisplayLimit);
+
+      if (subEl) {
+        subEl.textContent = `${seasonYr} Season • ${filtered.length} player${filtered.length === 1 ? "" : "s"} • Tap any header to sort`;
+      }
+
+      if (stripEl) {
+        const topScorer = [...filtered].sort((a, b) => b.pts - a.pts)[0];
+        const topTrending = [...filtered].sort((a, b) => b.trending - a.trending)[0];
+        const topAvailable = [...filtered].filter(p => !p.leagueOwner).sort((a, b) => b.pts - a.pts)[0];
+        stripEl.innerHTML = `
+          ${topScorer ? `<span class="badge badge-win">Top Scorer: ${topScorer.name} (${topScorer.pts.toFixed(1)} pts)</span>` : ""}
+          ${topAvailable ? `<span class="badge badge-gold">Top Free Agent: ${topAvailable.name} (${topAvailable.pts.toFixed(1)} pts)</span>` : ""}
+          ${topTrending && topTrending.trending > 0 ? `<span class="badge badge-bye">Hot Add: ${topTrending.name} (${formatCompactCount(topTrending.trending)})</span>` : ""}
+        `;
+      }
+
+      if (displayed.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="8" style="text-align:center; padding:16px; color:var(--text-secondary);">No players match your current filters.</td></tr>`;
+        if (moreWrap) moreWrap.innerHTML = "";
+        return;
+      }
+
+      tbody.innerHTML = displayed.map((p, idx) => {
+        const ownerTag = p.leagueOwner
+          ? `<span class="badge badge-neutral" style="font-size:9.5px; padding:1px 5px; max-width:95px; overflow:hidden; text-overflow:ellipsis; vertical-align:middle;">${p.leagueOwner}</span>`
+          : `<span class="badge badge-win" style="font-size:9.5px; padding:1px 5px;">FA</span>`;
+        const injTag = p.inj
+          ? `<span class="badge badge-loss" style="font-size:9px; padding:1px 4px; margin-left:3px;">${p.inj}</span>`
+          : "";
+
+        let trendHtml = `<span style="color:var(--text-muted);">—</span>`;
+        if (p.trending > 0) {
+          trendHtml = `<span style="color:var(--win); font-weight:800;">${formatCompactCount(p.trending)}</span>`;
+        } else if (p.trending < 0) {
+          trendHtml = `<span style="color:var(--loss); font-weight:800;">${formatCompactCount(p.trending)}</span>`;
+        }
+
+        return `
+          <tr class="clickable-row" onclick="openPlayerProfileModal('${p.modalPid}', '${seasonYr}', 'PLAYERS')" title="Open ${p.name} ownership, lineup status &amp; game log">
+            <td style="color:var(--text-muted);">${idx + 1}</td>
+            <td>
+              <div style="font-weight:700; color:var(--accent); text-decoration:underline; line-height:1.25;">${p.name}${injTag}</div>
+              <div style="display:flex; align-items:center; gap:5px; margin-top:2px; font-size:10.5px; color:var(--text-secondary);">
+                <span><strong>${p.pos}</strong>${p.nflTeam ? ` • ${p.nflTeam}` : ""}</span>
+                ${ownerTag}
+              </div>
+            </td>
+            <td class="num"><strong>${p.pts.toFixed(1)}</strong></td>
+            <td class="num" style="color:var(--text-secondary);">${p.gp > 0 ? p.ppg.toFixed(1) : "-"}</td>
+            <td class="num">
+              <div>${Math.round(p.yds).toLocaleString()}</div>
+              ${p.ydsSub ? `<div style="font-size:9.5px; color:var(--text-muted);">${p.ydsSub}</div>` : ""}
+            </td>
+            <td class="num"><strong>${p.tds}</strong></td>
+            <td class="num">${p.rosterPct}%</td>
+            <td class="num">${trendHtml}</td>
+          </tr>
+        `;
+      }).join("");
+
+      if (moreWrap) {
+        if (sorted.length > displayed.length) {
+          const remaining = sorted.length - displayed.length;
+          moreWrap.innerHTML = `<button type="button" class="btn-icon" onclick="loadMorePlayersRows()">Show More (${Math.min(100, remaining)} of ${remaining} remaining)</button>`;
+        } else {
+          moreWrap.innerHTML = "";
+        }
+      }
     }
 
     function renderStandings() {
@@ -8737,6 +9752,9 @@
 
     function onPositionsSeasonChange() {
       renderPositions();
+      if (selectedPositionsTeamUid) {
+        ensureRosterProjectionsLoaded(selectedPositionsTeamUid, getPositionsFilterSeason());
+      }
       renderStartSitLuckCard();
     }
 
@@ -8851,6 +9869,45 @@
       DEF: "#64748b"
     };
 
+    const rosterProjLoadingKeys = new Set();
+
+    async function ensureRosterProjectionsLoaded(ownerUid, preferredSeason = "") {
+      if (!ownerUid) return;
+      const rosterData = getCurrentRosterForManager(ownerUid, preferredSeason);
+      if (!rosterData || !rosterData.week || !rosterData.isLiveWeek) return;
+
+      const seasonObj = appData.seasons.find(s => String(s.season) === String(rosterData.season));
+      if (!seasonObj) return;
+
+      const fetchKey = `${ownerUid}_${rosterData.season}_${rosterData.week}`;
+      if (rosterProjLoadingKeys.has(fetchKey)) return;
+
+      const unplayedPids = [
+        ...rosterData.starters.filter(p => !p.isEmpty && p.hasNotPlayed).map(p => p.pid),
+        ...rosterData.bench.filter(p => p.hasNotPlayed).map(p => p.pid)
+      ].filter(Boolean);
+
+      const uncachedPids = unplayedPids.filter(pid => !playerSeasonLogsCache[`${pid}_${rosterData.season}`]);
+      const needSchedule = !appData.teamGameStateBySeasonWeek?.[`${rosterData.season}_${rosterData.week}`];
+
+      if (!needSchedule && uncachedPids.length === 0) return;
+
+      rosterProjLoadingKeys.add(fetchKey);
+      try {
+        if (needSchedule) {
+          await ensureSeasonScheduleForWeeks(rosterData.season, [rosterData.week]);
+        }
+        if (uncachedPids.length > 0) {
+          await Promise.all(uncachedPids.map(pid => fetchPlayerSeasonExternalLogs(pid, seasonObj)));
+        }
+        if (selectedPositionsTeamUid === ownerUid) {
+          renderPositions();
+        }
+      } finally {
+        rosterProjLoadingKeys.delete(fetchKey);
+      }
+    }
+
     function selectPositionsPieTeam(uid, toggleIfSame = false) {
       if (!uid) {
         selectedPositionsTeamUid = "";
@@ -8861,6 +9918,7 @@
       }
       renderPositions();
       if (selectedPositionsTeamUid) {
+        ensureRosterProjectionsLoaded(selectedPositionsTeamUid, getPositionsFilterSeason());
         const rowEl = document.getElementById("positionsInlineDetailRow");
         if (rowEl && rowEl.scrollIntoView) {
           rowEl.scrollIntoView({ behavior: "smooth", block: "nearest" });
@@ -8898,25 +9956,82 @@
       const rawStarters = teamEntry?.starters || [];
       const rawStarterPts = teamEntry?.starters_points || [];
       const ptsMap = teamEntry?.players_points || {};
-      const starterSet = new Set(rawStarters.filter(Boolean));
-      const reserveSet = new Set(finalRoster?.reserve || []);
+      const starterSet = new Set(rawStarters.filter(pid => !isEmptyLineupSlotPid(pid)));
+      const reserveSet = new Set((finalRoster?.reserve || []).filter(pid => !isEmptyLineupSlotPid(pid)));
+      const isLiveWeek = Boolean(isLiveSeason && targetWk && nflWk > 0 && targetWk >= nflWk);
+      const scoring = targetSeasonObj.scoring_settings || {};
+      const schedKey = `${targetSeasonObj.season}_${targetWk}`;
+      const playingTeams = appData.playingTeamsBySeasonWeek?.[schedKey];
+      const teamStates = appData.teamGameStateBySeasonWeek?.[schedKey] || {};
+
+      const evaluatePlayerGameStatus = (pid, pts, nflTeam) => {
+        if (!isLiveWeek || !pid) {
+          return { hasNotPlayed: false, projPts: null, isBye: false };
+        }
+        const isBye = Boolean(
+          nflTeam &&
+          Array.isArray(playingTeams) &&
+          playingTeams.length >= 20 &&
+          !playingTeams.includes(nflTeam)
+        );
+        if (isBye) {
+          return { hasNotPlayed: false, projPts: null, isBye: true };
+        }
+        const cachedExt = playerSeasonLogsCache[`${pid}_${targetSeasonObj.season}`];
+        const actEntry = cachedExt?.actualByWeek?.[String(targetWk)] || null;
+        const projEntry = cachedExt?.projByWeek?.[String(targetWk)] || null;
+        const rawProjStats = projEntry?.stats || null;
+        const projPts = rawProjStats ? computeFantasyPtsFromRawStats(rawProjStats, scoring) : null;
+
+        const gmsActive = actEntry?.stats?.gms_active !== undefined ? Number(actEntry.stats.gms_active) : null;
+        const teamGameState = nflTeam ? (teamStates[nflTeam] || "") : "";
+
+        // Player has not played if their game state is "pre" (or not started yet with 0 pts and no active log)
+        const hasNotPlayed = Boolean(
+          pts === 0 &&
+          gmsActive !== 1 &&
+          (teamGameState === "pre" || (teamGameState !== "post" && teamGameState !== "in" && !actEntry))
+        );
+
+        return { hasNotPlayed, projPts, isBye: false };
+      };
 
       const starters = [];
       const maxStarterLen = Math.max(slotDefs.length, rawStarters.length);
       for (let i = 0; i < maxStarterLen; i++) {
         const pid = rawStarters[i];
-        if (!pid) continue;
         const slotLbl = slotDefs[i]?.label || targetSeasonObj.roster_positions?.[i] || "FLEX";
+        if (isEmptyLineupSlotPid(pid)) {
+          starters.push({
+            pid: null,
+            isEmpty: true,
+            slot: slotLbl,
+            name: "Empty",
+            pos: "",
+            nflTeam: "",
+            pts: 0,
+            hasNotPlayed: false,
+            projPts: null,
+            isBye: false
+          });
+          continue;
+        }
         const pts = rawStarterPts[i] !== undefined
           ? Number(rawStarterPts[i] || 0)
           : Number(ptsMap[pid] || 0);
+        const nflTeam = getPlayerNflTeam(pid);
+        const stInfo = evaluatePlayerGameStatus(pid, pts, nflTeam);
         starters.push({
           pid,
+          isEmpty: false,
           slot: slotLbl,
           name: getPlayerNameOnly(pid),
           pos: getPlayerPos(pid),
-          nflTeam: getPlayerNflTeam(pid),
-          pts
+          nflTeam,
+          pts,
+          hasNotPlayed: stInfo.hasNotPlayed,
+          projPts: stInfo.projPts,
+          isBye: stInfo.isBye
         });
       }
 
@@ -8925,23 +10040,32 @@
         ...(teamEntry?.players || []),
         ...(isLatestAvailableWk ? (finalRoster?.players || []) : []),
         ...(isLatestAvailableWk ? (finalRoster?.reserve || []) : [])
-      ].filter(Boolean))];
+      ].filter(pid => !isEmptyLineupSlotPid(pid)))];
 
       const bench = allRosterPids
         .filter(pid => !starterSet.has(pid))
-        .map(pid => ({
-          pid,
-          status: reserveSet.has(pid) ? "IR" : "BN",
-          name: getPlayerNameOnly(pid),
-          pos: getPlayerPos(pid),
-          nflTeam: getPlayerNflTeam(pid),
-          pts: Number(ptsMap[pid] || 0)
-        }))
-        .sort((a, b) => b.pts - a.pts || a.name.localeCompare(b.name));
+        .map(pid => {
+          const pts = Number(ptsMap[pid] || 0);
+          const nflTeam = getPlayerNflTeam(pid);
+          const stInfo = evaluatePlayerGameStatus(pid, pts, nflTeam);
+          return {
+            pid,
+            status: reserveSet.has(pid) ? "IR" : "BN",
+            name: getPlayerNameOnly(pid),
+            pos: getPlayerPos(pid),
+            nflTeam,
+            pts,
+            hasNotPlayed: stInfo.hasNotPlayed,
+            projPts: stInfo.projPts,
+            isBye: stInfo.isBye
+          };
+        })
+        .sort((a, b) => b.pts - a.pts || (b.projPts || 0) - (a.projPts || 0) || a.name.localeCompare(b.name));
 
       return {
         season: targetSeasonObj.season,
         week: targetWk,
+        isLiveWeek,
         starters,
         bench
       };
@@ -9027,17 +10151,48 @@
       let rosterSectionHtml = "";
       if (rosterData) {
         const wkBadge = rosterData.week ? `${rosterData.season} Week ${rosterData.week}` : `${rosterData.season} Roster`;
+        const filledStartersCount = rosterData.starters.filter(p => !p.isEmpty).length;
+        const hasAnyUnplayed = rosterData.starters.some(p => p.hasNotPlayed) || rosterData.bench.some(p => p.hasNotPlayed);
+
+        const formatRosterScoreHtml = (p, isStarter) => {
+          if (p.isBye) {
+            return `<span style="font-size:11px; color:var(--accent); font-weight:700; flex-shrink:0;">BYE ›</span>`;
+          }
+          if (p.hasNotPlayed) {
+            if (p.projPts !== null) {
+              return `<span style="font-weight:700; color:var(--gold); font-variant-numeric:tabular-nums; flex-shrink:0;" title="Projected score (has not played yet)">Proj ${p.projPts.toFixed(1)} ›</span>`;
+            }
+            return `<span style="font-size:11px; color:var(--text-muted); font-variant-numeric:tabular-nums; flex-shrink:0;">Proj … ›</span>`;
+          }
+          const col = isStarter ? "var(--win)" : "var(--text-secondary)";
+          const wt = isStarter ? "700" : "600";
+          return `<span style="font-weight:${wt}; color:${col}; font-variant-numeric:tabular-nums; flex-shrink:0;">${p.pts.toFixed(1)} ›</span>`;
+        };
+
         const startersHtml = rosterData.starters.length > 0
-          ? rosterData.starters.map(p => `
-              <button type="button" class="roster-player-btn" onclick="openPlayerProfileModal('${p.pid}', '${rosterData.season}')">
-                <span style="display:flex; align-items:center; gap:6px; min-width:0;">
-                  <span class="boxscore-slot-pill">${p.slot}</span>
-                  <span style="font-weight:700; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${p.name}</span>
-                  <span style="font-size:10.5px; color:var(--text-secondary); flex-shrink:0;">${p.pos}${p.nflTeam ? ` • ${p.nflTeam}` : ""}</span>
-                </span>
-                <span style="font-weight:700; color:var(--win); font-variant-numeric:tabular-nums; flex-shrink:0;">${p.pts.toFixed(1)} ›</span>
-              </button>
-            `).join("")
+          ? rosterData.starters.map(p => {
+              if (p.isEmpty) {
+                return `
+                  <div class="roster-player-btn" style="cursor:default; opacity:0.65;">
+                    <span style="display:flex; align-items:center; gap:6px; min-width:0;">
+                      <span class="boxscore-slot-pill">${p.slot}</span>
+                      <span style="font-style:italic; color:var(--text-muted);">Empty</span>
+                    </span>
+                    <span style="color:var(--text-muted); font-variant-numeric:tabular-nums; flex-shrink:0;">—</span>
+                  </div>
+                `;
+              }
+              return `
+                <button type="button" class="roster-player-btn" onclick="openPlayerProfileModal('${p.pid}', '${rosterData.season}')">
+                  <span style="display:flex; align-items:center; gap:6px; min-width:0;">
+                    <span class="boxscore-slot-pill">${p.slot}</span>
+                    <span style="font-weight:700; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${p.name}</span>
+                    <span style="font-size:10.5px; color:var(--text-secondary); flex-shrink:0;">${p.pos}${p.nflTeam ? ` • ${p.nflTeam}` : ""}</span>
+                  </span>
+                  ${formatRosterScoreHtml(p, true)}
+                </button>
+              `;
+            }).join("")
           : `<div style="font-size:11.5px; color:var(--text-secondary);">No starters logged.</div>`;
 
         const benchHtml = rosterData.bench.length > 0
@@ -9048,7 +10203,7 @@
                   <span style="font-weight:600; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${p.name}</span>
                   <span style="font-size:10.5px; color:var(--text-secondary); flex-shrink:0;">${p.pos}${p.nflTeam ? ` • ${p.nflTeam}` : ""}</span>
                 </span>
-                <span style="color:var(--text-secondary); font-variant-numeric:tabular-nums; flex-shrink:0;">${p.pts.toFixed(1)} ›</span>
+                ${formatRosterScoreHtml(p, false)}
               </button>
             `).join("")
           : `<div style="font-size:11.5px; color:var(--text-secondary);">No bench players logged.</div>`;
@@ -9064,15 +10219,15 @@
             <div class="roster-split-grid">
               <div class="roster-group-box">
                 <div class="roster-group-title">
-                  <span style="color:var(--win);">Starting Lineup (${rosterData.starters.length})</span>
-                  <span>Pts</span>
+                  <span style="color:var(--win);">Starting Lineup (${filledStartersCount})</span>
+                  <span>${hasAnyUnplayed ? "Pts / Proj" : "Pts"}</span>
                 </div>
                 ${startersHtml}
               </div>
               <div class="roster-group-box">
                 <div class="roster-group-title">
                   <span>Bench &amp; IR (${rosterData.bench.length})</span>
-                  <span>Pts</span>
+                  <span>${hasAnyUnplayed ? "Pts / Proj" : "Pts"}</span>
                 </div>
                 ${benchHtml}
               </div>
@@ -9102,6 +10257,7 @@
     const playerSeasonLogsCache = {};
     let activePlayerModalPid = "";
     let activePlayerModalSelectedWeek = null;
+    let activePlayerModalSource = "DEFAULT";
 
     const SLEEPER_STAT_DEFS = [
       { key: "pass_yd", label: "Passing Yards", unit: "yds", defaultWt: 0.04 },
@@ -9622,10 +10778,11 @@
       }).join("");
     }
 
-    function openPlayerProfileModal(pid, seasonYear = "") {
+    function openPlayerProfileModal(pid, seasonYear = "", sourceMode = "DEFAULT") {
       if (!pid) return;
       activePlayerModalPid = pid;
       activePlayerModalSelectedWeek = null;
+      activePlayerModalSource = sourceMode || "DEFAULT";
 
       const sel = document.getElementById("playerDetailSeasonSelect");
       if (sel) {
@@ -9642,6 +10799,89 @@
 
       document.getElementById("playerDetailModalBackdrop").classList.remove("hidden");
       renderPlayerProfileModal();
+    }
+
+    function formatPertinentGameStats(statsObj, pos, status) {
+      if (status === "BYE") return `<span style="color:var(--accent);">NFL Bye Week</span>`;
+      if (status === "UNPLAYED") return `<span style="color:var(--text-muted);">Upcoming</span>`;
+      if (!statsObj || typeof statsObj !== "object") {
+        return status === "IR" ? "Injured Reserve" : status === "OUT" ? "Inactive / Out" : "No stats";
+      }
+
+      const p = String(pos || "").toUpperCase();
+      const parts = [];
+
+      const passAtt = Number(statsObj.pass_att || 0);
+      const passCmp = Number(statsObj.pass_cmp || 0);
+      const passYd = Number(statsObj.pass_yd || 0);
+      const passTd = Number(statsObj.pass_td || 0);
+      const passInt = Number(statsObj.pass_int || 0);
+
+      const rushAtt = Number(statsObj.rush_att || 0);
+      const rushYd = Number(statsObj.rush_yd || 0);
+      const rushTd = Number(statsObj.rush_td || 0);
+
+      const rec = Number(statsObj.rec || 0);
+      const recTgt = Number(statsObj.rec_tgt || 0);
+      const recYd = Number(statsObj.rec_yd || 0);
+      const recTd = Number(statsObj.rec_td || 0);
+      const fumLost = Number(statsObj.fum_lost || 0);
+
+      if (p === "QB" || passAtt > 0 || passYd !== 0 || passTd > 0) {
+        const passSegs = [];
+        if (passAtt > 0) passSegs.push(`${passCmp}/${passAtt}`);
+        passSegs.push(`${Math.round(passYd)} Pass Yds`);
+        if (passTd > 0) passSegs.push(`${passTd} TD`);
+        if (passInt > 0) passSegs.push(`${passInt} INT`);
+        parts.push(passSegs.join(", "));
+      }
+
+      if (rushAtt > 0 || rushYd !== 0 || rushTd > 0) {
+        const rushSegs = [];
+        if (rushAtt > 0) rushSegs.push(`${rushAtt} Car`);
+        rushSegs.push(`${Math.round(rushYd)} Rush Yds`);
+        if (rushTd > 0) rushSegs.push(`${rushTd} TD`);
+        parts.push(rushSegs.join(", "));
+      }
+
+      if (rec > 0 || recTgt > 0 || recYd !== 0 || recTd > 0) {
+        const recSegs = [];
+        recSegs.push(recTgt > 0 ? `${rec}/${recTgt} Rec` : `${rec} Rec`);
+        recSegs.push(`${Math.round(recYd)} Yds`);
+        if (recTd > 0) recSegs.push(`${recTd} TD`);
+        parts.push(recSegs.join(", "));
+      }
+
+      if (fumLost > 0) {
+        parts.push(`${fumLost} Fum Lost`);
+      }
+
+      if (p === "K") {
+        const fgm = Number(statsObj.fgm || 0);
+        const fga = Number(statsObj.fga || fgm + Number(statsObj.fgmiss || 0));
+        const xpm = Number(statsObj.xpm || 0);
+        const xpa = Number(statsObj.xpa || xpm + Number(statsObj.xpmiss || 0));
+        if (fga > 0 || fgm > 0) parts.push(`${fgm}/${fga} FG`);
+        if (xpa > 0 || xpm > 0) parts.push(`${xpm}/${xpa} XP`);
+      }
+
+      if (p === "DEF") {
+        const sack = Number(statsObj.sack || 0);
+        const defInt = Number(statsObj.int || 0);
+        const fumRec = Number(statsObj.fum_rec || 0);
+        const defTd = Number(statsObj.def_td || 0) + Number(statsObj.st_td || 0);
+        const ptsAllow = statsObj.pts_allow !== undefined ? Number(statsObj.pts_allow) : null;
+        if (sack > 0) parts.push(`${sack} Sack`);
+        if (defInt > 0) parts.push(`${defInt} INT`);
+        if (fumRec > 0) parts.push(`${fumRec} FR`);
+        if (defTd > 0) parts.push(`${defTd} TD`);
+        if (ptsAllow !== null) parts.push(`${ptsAllow} PA`);
+      }
+
+      if (parts.length === 0) {
+        return status === "IR" ? "Injured Reserve" : status === "OUT" ? "Inactive / Out" : "0 stats";
+      }
+      return parts.join(" • ");
     }
 
     function closePlayerDetailModal() {
@@ -10282,55 +11522,88 @@
         `;
       };
 
-      // 3. Weekly Team & Lineup Status Table (Every Week of the Season)
-      const weeklyRowsHtml = timeline.map(t => {
-        const isSel = t.wk === activePlayerModalSelectedWeek;
-        const statusBadge = t.status === "STARTED"
-          ? `<span class="badge badge-win">Started</span>`
-          : t.status === "BENCHED"
-            ? `<span class="badge badge-gold">Benched</span>`
-            : t.status === "IR"
-              ? `<span class="badge badge-loss">IR</span>`
-              : t.status === "OUT"
-                ? `<span class="badge badge-loss">OUT</span>`
-                : t.status === "BYE"
-                  ? `<span class="badge badge-bye">BYE</span>`
-                  : t.status === "UNPLAYED"
-                    ? `<span style="color:var(--text-muted);">-</span>`
-                    : `<span class="badge badge-neutral">Free Agent</span>`;
+      // 3. Game Log with Pertinent Stats (shown only when opened from the Players tab;
+      //    omitted from other popups as requested)
+      let gameLogSectionHtml = "";
+      if (activePlayerModalSource === "PLAYERS") {
+        const weeklyRowsHtml = timeline.map(t => {
+          const isSel = t.wk === activePlayerModalSelectedWeek;
+          const statusBadge = t.status === "STARTED"
+            ? `<span class="badge badge-win">Started</span>`
+            : t.status === "BENCHED"
+              ? `<span class="badge badge-gold">Benched</span>`
+              : t.status === "IR"
+                ? `<span class="badge badge-loss">IR</span>`
+                : t.status === "OUT"
+                  ? `<span class="badge badge-loss">OUT</span>`
+                  : t.status === "BYE"
+                    ? `<span class="badge badge-bye">BYE</span>`
+                    : t.status === "UNPLAYED"
+                      ? `<span style="color:var(--text-muted);">-</span>`
+                      : `<span class="badge badge-neutral">FA</span>`;
 
-        const hasActual = t.actualPts !== null && t.status !== "BYE" && (t.hasRealStatActivity || t.status === "STARTED" || t.status === "BENCHED");
-        const hasProj = t.projPts !== null && t.projPts > 0 && t.status !== "BYE";
+          const hasActual = t.actualPts !== null && t.status !== "BYE" && (t.hasRealStatActivity || t.status === "STARTED" || t.status === "BENCHED");
+          const hasProj = t.projPts !== null && t.projPts > 0 && t.status !== "BYE";
 
-        let actColorStyle = "";
-        if (hasActual && hasProj) {
-          if (t.actualPts > t.projPts) {
-            actColorStyle = "color:var(--win); font-weight:800;";
-          } else if (t.actualPts < t.projPts) {
-            actColorStyle = "color:var(--gold); font-weight:800;";
-          } else {
+          let actColorStyle = "";
+          if (hasActual && hasProj) {
+            if (t.actualPts > t.projPts) {
+              actColorStyle = "color:var(--win); font-weight:800;";
+            } else if (t.actualPts < t.projPts) {
+              actColorStyle = "color:var(--gold); font-weight:800;";
+            } else {
+              actColorStyle = "font-weight:700;";
+            }
+          } else if (hasActual) {
             actColorStyle = "font-weight:700;";
           }
-        } else if (hasActual) {
-          actColorStyle = "font-weight:700;";
-        }
 
-        const actTxt = hasActual ? `<span style="${actColorStyle}">${t.actualPts.toFixed(1)}</span>` : "-";
-        const projTxt = hasProj ? t.projPts.toFixed(1) : "-";
+          const actTxt = hasActual ? `<span style="${actColorStyle}">${t.actualPts.toFixed(1)}</span>` : "-";
+          const projTxt = hasProj ? t.projPts.toFixed(1) : "-";
+          const pertinentStatsHtml = formatPertinentGameStats(t.rawActualStats, pPos, t.status);
 
-        return `
-          <tr class="clickable-row" onclick="selectPlayerBreakdownWeek(${t.wk})"
-            style="${isSel ? "background:var(--accent-soft);" : ""}" title="Tap to view Week ${t.wk} point breakdown">
-            <td><strong>Wk ${t.wk}</strong>${t.opp ? ` <span style="font-size:10.5px; color:var(--text-muted);">(${t.opp})</span>` : ""}</td>
-            <td>
-              ${t.ownerName ? `<div class="manager-cell">${t.ownerAvatar}<span class="manager-name">${t.ownerName}</span></div>` : ""}
-            </td>
-            <td>${statusBadge}</td>
-            <td class="num" style="color:var(--text-secondary);">${projTxt}</td>
-            <td class="num">${actTxt}</td>
-          </tr>
+          return `
+            <tr class="clickable-row" onclick="selectPlayerBreakdownWeek(${t.wk})"
+              style="${isSel ? "background:var(--accent-soft);" : ""}" title="Tap to view Week ${t.wk} point breakdown">
+              <td><strong>Wk ${t.wk}</strong>${t.opp ? ` <span style="font-size:10.5px; color:var(--text-muted);">(${t.opp})</span>` : ""}</td>
+              <td style="white-space:normal; min-width:145px; font-size:11.5px; color:var(--text-primary);">${pertinentStatsHtml}</td>
+              <td>
+                <div style="display:flex; align-items:center; gap:5px; flex-wrap:wrap;">
+                  ${statusBadge}
+                  ${t.ownerName && t.ownerName !== "Free Agent" ? `<span style="font-size:11px; color:var(--text-secondary);">${t.ownerName}</span>` : ""}
+                </div>
+              </td>
+              <td class="num" style="color:var(--text-secondary);">${projTxt}</td>
+              <td class="num">${actTxt}</td>
+            </tr>
+          `;
+        }).join("");
+
+        gameLogSectionHtml = `
+          <div class="team-viz-card" style="margin-bottom:0;">
+            <div class="team-viz-card-head">
+              <span class="team-viz-card-title">${seasonObj.season} Season Game Log</span>
+              <span style="font-size:11px; color:var(--text-secondary);">Actual: <span style="color:var(--win); font-weight:700;">Above Proj</span> • <span style="color:var(--gold); font-weight:700;">Below Proj</span></span>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Week</th>
+                    <th>Game Stats</th>
+                    <th>Team / Status</th>
+                    <th class="num">Proj</th>
+                    <th class="num">Actual</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  ${weeklyRowsHtml}
+                </tbody>
+              </table>
+            </div>
+          </div>
         `;
-      }).join("");
+      }
 
       body.innerHTML = `
         <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:10px;">
@@ -10344,28 +11617,7 @@
         </div>
         ${buildUnifiedPlayerChartSvg()}
         ${buildSelectedWeekBreakdownHtml()}
-        <div class="team-viz-card" style="margin-bottom:0;">
-          <div class="team-viz-card-head">
-            <span class="team-viz-card-title">Every-Week Team &amp; Lineup Status</span>
-            <span style="font-size:11px; color:var(--text-secondary);">Actual: <span style="color:var(--win); font-weight:700;">Above Proj</span> • <span style="color:var(--gold); font-weight:700;">Below Proj</span></span>
-          </div>
-          <div class="table-wrap">
-            <table>
-              <thead>
-                <tr>
-                  <th>Week</th>
-                  <th>Fantasy Team</th>
-                  <th>Status</th>
-                  <th class="num">Proj</th>
-                  <th class="num">Actual</th>
-                </tr>
-              </thead>
-              <tbody>
-                ${weeklyRowsHtml}
-              </tbody>
-            </table>
-          </div>
-        </div>
+        ${gameLogSectionHtml}
       `;
     }
 
@@ -13727,21 +14979,23 @@
         const starterSet = new Set(starters.filter(Boolean));
 
         const starterRows = slotDefs.map((def, idx) => {
-          const pid = starters[idx];
-          const pts = sPts[idx] !== undefined
-            ? Number(sPts[idx] || 0)
-            : (pid ? Number(pPtsMap[pid] || 0) : 0);
+          const rawPid = starters[idx];
+          const isEmpty = isEmptyLineupSlotPid(rawPid);
+          const pid = isEmpty ? null : rawPid;
+          const pts = isEmpty
+            ? 0
+            : (sPts[idx] !== undefined ? Number(sPts[idx] || 0) : Number(pPtsMap[pid] || 0));
           return {
             slotLabel: def.label,
             pid,
-            name: pid ? getPlayerNameOnly(pid) : "Empty Slot",
-            pos: pid ? getPlayerPos(pid) : "-",
+            name: isEmpty ? "Empty" : getPlayerNameOnly(pid),
+            pos: isEmpty ? "-" : getPlayerPos(pid),
             pts
           };
         });
 
         const benchRows = (entry.players || [])
-          .filter(pid => pid && !starterSet.has(pid))
+          .filter(pid => !isEmptyLineupSlotPid(pid) && !starterSet.has(pid))
           .map(pid => ({
             pid,
             name: getPlayerNameOnly(pid),
