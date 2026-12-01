@@ -6,8 +6,8 @@
   <meta name="theme-color" id="themeColorMeta" content="#1f242b" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <meta name="apple-mobile-web-app-title" content="Fantasy Insights" />
-  <title>Fantasy Insights V5.9 — Multi-Season Analytics</title>
+  <meta name="apple-mobile-web-app-title" content="League Ledger" />
+  <title>League Ledger V5.10 — Multi-Season Analytics</title>
   <style>
     :root {
       color-scheme: dark;
@@ -406,8 +406,8 @@
       margin: 0 -10px;
       padding: 0;
       position: relative;
-      border-top: 1px solid var(--border-strong);
-      border-bottom: 1px solid var(--border-strong);
+      border-top: none;
+      border-bottom: none;
     }
 
     table {
@@ -427,8 +427,8 @@
       text-transform: uppercase;
       text-align: left;
       padding: 8px;
-      border-bottom: 1px solid var(--border-strong);
-      border-right: 1px solid var(--border-strong);
+      border-bottom: 1px solid rgba(162, 174, 188, 0.08);
+      border-right: 1px solid rgba(162, 174, 188, 0.04);
       white-space: nowrap;
       cursor: pointer;
       user-select: none;
@@ -436,7 +436,7 @@
     }
 
     th:first-child {
-      border-left: 1px solid var(--border-strong);
+      border-left: none;
     }
 
     th:hover {
@@ -462,14 +462,14 @@
 
     td {
       padding: 9px 8px;
-      border-bottom: 1px solid var(--border);
-      border-right: 1px solid var(--border);
+      border-bottom: 1px solid rgba(162, 174, 188, 0.05);
+      border-right: 1px solid rgba(162, 174, 188, 0.03);
       white-space: nowrap;
       background: var(--bg-surface);
     }
 
     td:first-child {
-      border-left: 1px solid var(--border);
+      border-left: none;
     }
 
     tr:last-child td {
@@ -1636,8 +1636,8 @@
       letter-spacing: 0.04em;
       padding: 3px 4px;
       text-align: center;
-      border-top: 1px solid var(--border-strong);
-      border-bottom: 1px solid var(--border-strong);
+      border-top: 1px solid rgba(162, 174, 188, 0.08);
+      border-bottom: 1px solid rgba(162, 174, 188, 0.08);
     }
 
     table.player-gamelog-table th.gl-grp-wk {
@@ -1701,8 +1701,8 @@
       font-size: 10.5px;
       text-align: center;
       white-space: nowrap;
-      border-bottom: 1px solid var(--border);
-      border-right: 1px solid var(--border);
+      border-bottom: 1px solid rgba(162, 174, 188, 0.05);
+      border-right: 1px solid rgba(162, 174, 188, 0.03);
     }
 
     table.player-gamelog-table td.gl-wk-cell {
@@ -1746,8 +1746,8 @@
       text-transform: uppercase;
       letter-spacing: 0.04em;
       padding: 4px 6px;
-      border-bottom: 1px solid var(--border-strong);
-      border-right: 1px solid var(--border-strong);
+      border-bottom: 1px solid rgba(162, 174, 188, 0.07);
+      border-right: 1px solid rgba(162, 174, 188, 0.04);
       cursor: default;
     }
 
@@ -1758,8 +1758,8 @@
     table.grouped-analytics-table tr.grp-sub-row th {
       font-size: 10px;
       padding: 5px 6px;
-      border-bottom: 1px solid var(--border-strong);
-      border-right: 1px solid var(--border-strong);
+      border-bottom: 1px solid rgba(162, 174, 188, 0.07);
+      border-right: 1px solid rgba(162, 174, 188, 0.04);
       text-align: center;
       position: static !important;
       z-index: 1;
@@ -1787,7 +1787,7 @@
 
     table.grouped-analytics-table th.grp-divider,
     table.grouped-analytics-table td.grp-divider {
-      border-left: 1.5px solid var(--border-strong);
+      border-left: 1px solid rgba(162, 174, 188, 0.07);
     }
 
     /* Ultra-Compact Main Players Leaderboard Table */
@@ -1808,7 +1808,7 @@
       left: 0;
       padding-left: 3px;
       padding-right: 4px;
-      border-right: 1.5px solid var(--border-strong);
+      border-right: 1px solid rgba(162, 174, 188, 0.08);
     }
 
     table.frozen-mgr-table thead tr:first-child th:first-child {
@@ -2692,8 +2692,8 @@
 <body>
 
   <div class="app-top-banner" id="topAppBanner">
-    <span>Fantasy Insights</span>
-    <span class="version-pill" id="appVersionBadge">V5.9</span>
+    <span>League Ledger</span>
+    <span class="version-pill" id="appVersionBadge">V5.10</span>
   </div>
 
   <div id="loadingSplashScreen" class="loading-splash hidden" role="status" aria-live="polite">
@@ -2705,7 +2705,7 @@
   <header class="topbar">
     <div class="brand">
       <div class="brand-title-row">
-        <div class="brand-title" id="headerTitle">Fantasy Insights</div>
+        <div class="brand-title" id="headerTitle">League Ledger</div>
       </div>
       <div>
         <button type="button" class="league-id-trigger" onclick="openSettingsModal()" title="League &amp; Display Settings">
@@ -4200,7 +4200,7 @@
     /* ==========================================================================
        1. HARDCODED LEAGUE ID, CACHE KEYS & AUTOMATIC THEME SYNC
        ========================================================================== */
-    const APP_VERSION = "V5.9";
+    const APP_VERSION = "V5.10";
     const CUSTOM_RULES_LEAGUE_ID = "1389754082821947392";
     const SLEEPER_BASE = "https://api.sleeper.app/v1";
     const ESPN_BASE = "https://lm-api-reads.fantasy.espn.com/apis/v3/games/ffl";
@@ -4366,7 +4366,7 @@
 
       const subEl = document.getElementById("headerSub");
       if (subEl && !hasLeague) {
-        document.getElementById("headerTitle").textContent = "Fantasy Insights";
+        document.getElementById("headerTitle").textContent = "League Ledger";
         subEl.textContent = "No League Selected";
       }
 
@@ -4700,8 +4700,8 @@
       const svgIcon = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192"><rect width="192" height="192" rx="36" fill="#223547"/><text x="96" y="122" font-size="88" text-anchor="middle" fill="#e6ebf0" font-family="sans-serif" font-weight="bold">FI</text></svg>`;
       const iconUrl = "data:image/svg+xml;base64," + btoa(svgIcon);
       const manifest = {
-        name: "Fantasy Insights",
-        short_name: "Fantasy Insights",
+        name: "League Ledger",
+        short_name: "League Ledger",
         start_url: ".",
         display: "standalone",
         background_color: "#161a1f",
@@ -6286,14 +6286,128 @@
       return dir;
     }
 
+    // Held in memory per session so large historical JSON files never bloat localStorage
+    const repoHistoricalSeasonsByLeague = {};
+
     function showLoadingSplash(leagueName = "", subText = "Fetching rosters, matchups & season history...") {
       const splash = document.getElementById("loadingSplashScreen");
       const titleEl = document.getElementById("loadingSplashText");
       const subEl = document.getElementById("loadingSplashSub");
       const cleanName = String(leagueName || "").trim();
-      if (titleEl) titleEl.textContent = cleanName ? `Loading ${cleanName}` : "Loading League...";
+      if (titleEl) titleEl.textContent = cleanName ? `Loading ${cleanName}` : "Loading League Ledger...";
       if (subEl) subEl.textContent = subText;
       if (splash) splash.classList.remove("hidden");
+    }
+
+    function normalizeImportedSeasonObjects(payload, fallbackLeagueId) {
+      const list = [];
+      const pushIfSeason = (obj) => {
+        if (!obj || typeof obj !== "object") return;
+        if (obj.season && (obj.matchups_by_week || obj.users || obj.rosters_final)) {
+          list.push(obj);
+        }
+      };
+
+      if (Array.isArray(payload)) {
+        payload.forEach(pushIfSeason);
+      } else if (payload && typeof payload === "object") {
+        if (Array.isArray(payload.seasons)) {
+          payload.seasons.forEach(pushIfSeason);
+        } else {
+          for (const [k, v] of Object.entries(payload)) {
+            if (!fallbackLeagueId || k.includes(String(fallbackLeagueId)) || (v && typeof v === "object" && v.season)) {
+              pushIfSeason(v);
+            }
+          }
+          if (list.length === 0) {
+            for (const v of Object.values(payload)) pushIfSeason(v);
+          }
+        }
+      }
+      return list;
+    }
+
+    async function loadRepoHistoricalJsonForLeague(leagueId, force = false) {
+      const cleanId = String(leagueId || "").trim();
+      if (!cleanId) return [];
+      if (!force && Array.isArray(repoHistoricalSeasonsByLeague[cleanId])) {
+        return repoHistoricalSeasonsByLeague[cleanId];
+      }
+
+      const bust = `${APP_VERSION}_${Math.floor(Date.now() / 60000)}`;
+      const candidateUrls = [
+        `./HistData_${encodeURIComponent(cleanId)}.json?v=${bust}`,
+        `HistData_${encodeURIComponent(cleanId)}.json?v=${bust}`
+      ];
+
+      for (const url of candidateUrls) {
+        try {
+          const res = await fetch(url, { cache: "no-store" });
+          if (!res.ok) continue;
+          const ct = String(res.headers.get("content-type") || "").toLowerCase();
+          if (ct.includes("text/html")) continue;
+          const text = await res.text();
+          if (!text || text.trim().startsWith("<")) continue;
+          const parsed = JSON.parse(text);
+          const seasons = normalizeImportedSeasonObjects(parsed, cleanId);
+          repoHistoricalSeasonsByLeague[cleanId] = seasons;
+          return seasons;
+        } catch (e) {
+          // Missing repo JSON (404) or non-JSON response falls back silently
+        }
+      }
+
+      repoHistoricalSeasonsByLeague[cleanId] = [];
+      return [];
+    }
+
+    function mergeSeasonsWithRepoHistory(liveSeasons, repoSeasons, currentNflSeasonStr) {
+      const bySeasonYr = new Map();
+
+      // Seed historical/bundled seasons first
+      for (const rs of (repoSeasons || [])) {
+        if (!rs || !rs.season) continue;
+        bySeasonYr.set(String(rs.season), { ...rs });
+      }
+
+      // Overlay live API seasons (live current season updates active weeks/matchups; older live seasons update if newer)
+      for (const ls of (liveSeasons || [])) {
+        if (!ls || !ls.season) continue;
+        const yr = String(ls.season);
+        const existing = bySeasonYr.get(yr);
+        if (!existing) {
+          bySeasonYr.set(yr, ls);
+        } else {
+          const mergedWeeks = { ...(existing.matchups_by_week || {}) };
+          for (const [wkKey, wkEntries] of Object.entries(ls.matchups_by_week || {})) {
+            if (Array.isArray(wkEntries) && wkEntries.some(e => Number(e.points || 0) > 0)) {
+              mergedWeeks[wkKey] = wkEntries;
+            } else if (!mergedWeeks[wkKey]) {
+              mergedWeeks[wkKey] = wkEntries;
+            }
+          }
+          const isCurYr = yr === String(currentNflSeasonStr || "");
+          bySeasonYr.set(yr, {
+            ...existing,
+            ...ls,
+            name: ls.name || existing.name,
+            status: ls.status || existing.status,
+            users: (ls.users && ls.users.length > 0) ? ls.users : existing.users,
+            roster_owner_map: (ls.roster_owner_map && Object.keys(ls.roster_owner_map).length > 0)
+              ? ls.roster_owner_map
+              : existing.roster_owner_map,
+            rosters_final: (ls.rosters_final && ls.rosters_final.length > 0) ? ls.rosters_final : existing.rosters_final,
+            draft_picks: (ls.draft_picks && ls.draft_picks.length > 0) ? ls.draft_picks : existing.draft_picks,
+            matchups_by_week: mergedWeeks,
+            champion_user_id: isCurYr ? (ls.champion_user_id || existing.champion_user_id) : (existing.champion_user_id || ls.champion_user_id),
+            runner_up_user_id: isCurYr ? (ls.runner_up_user_id || existing.runner_up_user_id) : (existing.runner_up_user_id || ls.runner_up_user_id),
+            third_place_user_id: isCurYr ? (ls.third_place_user_id || existing.third_place_user_id) : (existing.third_place_user_id || ls.third_place_user_id),
+            winners_bracket: (ls.winners_bracket && ls.winners_bracket.length > 0) ? ls.winners_bracket : existing.winners_bracket
+          });
+        }
+      }
+
+      return Array.from(bySeasonYr.values()).sort((a, b) => Number(a.season) - Number(b.season));
     }
 
     function hideLoadingSplash() {
@@ -6388,6 +6502,8 @@
         let lockedHistoryCount = 0;
         let firstError = null;
 
+        const repoHistorySeasons = await loadRepoHistoricalJsonForLeague(activeId, forceFull);
+
         for (const candidate of order) {
           try {
             if (candidate === "SLEEPER") {
@@ -6408,20 +6524,35 @@
           }
         }
 
+        if ((!detectedSource || seasons.length === 0) && repoHistorySeasons.length > 0) {
+          seasons = repoHistorySeasons;
+          detectedSource = repoHistorySeasons[0]?.source || (preferredLeagueSourceHint || "ESPN");
+        }
+
         if (!detectedSource || seasons.length === 0) {
           throw firstError || new Error(`Could not find League ${activeId} on Sleeper or public ESPN.`);
+        }
+
+        seasons = mergeSeasonsWithRepoHistory(seasons, repoHistorySeasons, nflState?.season);
+        if (repoHistorySeasons.length > 0) {
+          lockedHistoryCount = 0;
         }
 
         activeLeagueSourceState = detectedSource;
         applyLeagueModeUI();
 
         try {
-          localStorage.setItem(ARCHIVE_CACHE_KEY, JSON.stringify(cached));
+          // Keep large repo JSON seasons in memory; cache lightweight live API entries in localStorage
+          const repoSeasonYrs = new Set(repoHistorySeasons.map(rs => String(rs.season)));
+          const storableCache = {};
+          for (const [ck, cv] of Object.entries(cached)) {
+            if (cv && repoSeasonYrs.has(String(cv.season))) continue;
+            storableCache[ck] = cv;
+          }
+          localStorage.setItem(ARCHIVE_CACHE_KEY, JSON.stringify(storableCache));
         } catch (e) {
           console.warn("LocalStorage quota reached; running in-memory.", e);
         }
-
-        seasons.sort((a, b) => Number(a.season) - Number(b.season));
         appData.nflState = nflState;
         appData.seasons = seasons;
         appData.managers = buildManagerDirectory(seasons);
@@ -6433,7 +6564,7 @@
             ? latestOwners
             : (latest?.users || []).map(u => u.user_id).filter(Boolean)
         );
-        document.getElementById("headerTitle").textContent = latest.name || "Fantasy Insights";
+        document.getElementById("headerTitle").textContent = latest.name || "League Ledger";
         document.getElementById("headerSub").textContent =
           `${seasons[0].season}–${latest.season} • NFL Wk ${nflState.week}`;
 
