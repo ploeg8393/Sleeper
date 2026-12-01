@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Fantasy Insights" />
-  <title>Fantasy Insights V5.8 — Multi-Season Analytics</title>
+  <title>Fantasy Insights V5.9 — Multi-Season Analytics</title>
   <style>
     :root {
       color-scheme: dark;
@@ -310,7 +310,7 @@
     .container {
       max-width: 940px;
       margin: 0 auto;
-      padding: 12px;
+      padding: 10px 4px;
       overflow-x: clip;
     }
 
@@ -352,7 +352,7 @@
       background: var(--bg-surface);
       border: 1px solid var(--border);
       border-radius: var(--radius);
-      padding: 14px;
+      padding: 12px 10px;
       margin-bottom: 12px;
     }
 
@@ -403,15 +403,20 @@
 
     .table-wrap {
       overflow-x: auto;
-      margin: 0 -14px;
-      padding: 0 14px;
+      margin: 0 -10px;
+      padding: 0;
+      position: relative;
+      border-top: 1px solid var(--border-strong);
+      border-bottom: 1px solid var(--border-strong);
     }
 
     table {
       width: 100%;
-      border-collapse: collapse;
+      border-collapse: separate;
+      border-spacing: 0;
       font-size: 13px;
       font-variant-numeric: tabular-nums;
+      background: var(--bg-surface);
     }
 
     th {
@@ -422,12 +427,16 @@
       text-transform: uppercase;
       text-align: left;
       padding: 8px;
-      border-top: 1px solid var(--border);
-      border-bottom: 1px solid var(--border);
+      border-bottom: 1px solid var(--border-strong);
+      border-right: 1px solid var(--border-strong);
       white-space: nowrap;
       cursor: pointer;
       user-select: none;
       transition: color 0.15s, background-color 0.15s;
+    }
+
+    th:first-child {
+      border-left: 1px solid var(--border-strong);
     }
 
     th:hover {
@@ -454,7 +463,13 @@
     td {
       padding: 9px 8px;
       border-bottom: 1px solid var(--border);
+      border-right: 1px solid var(--border);
       white-space: nowrap;
+      background: var(--bg-surface);
+    }
+
+    td:first-child {
+      border-left: 1px solid var(--border);
     }
 
     tr:last-child td {
@@ -1677,12 +1692,17 @@
       border-left: 1px solid var(--border-strong);
     }
 
+    table.player-gamelog-table tr.gl-sub-row th {
+      border-right: 1px solid var(--border-strong);
+    }
+
     table.player-gamelog-table td {
       padding: 4px 3.5px;
       font-size: 10.5px;
       text-align: center;
       white-space: nowrap;
-      border-bottom: 1px solid rgba(54, 62, 74, 0.55);
+      border-bottom: 1px solid var(--border);
+      border-right: 1px solid var(--border);
     }
 
     table.player-gamelog-table td.gl-wk-cell {
@@ -1726,8 +1746,8 @@
       text-transform: uppercase;
       letter-spacing: 0.04em;
       padding: 4px 6px;
-      border-top: 1px solid var(--border-strong);
       border-bottom: 1px solid var(--border-strong);
+      border-right: 1px solid var(--border-strong);
       cursor: default;
     }
 
@@ -1738,32 +1758,36 @@
     table.grouped-analytics-table tr.grp-sub-row th {
       font-size: 10px;
       padding: 5px 6px;
-      border-top: none;
+      border-bottom: 1px solid var(--border-strong);
+      border-right: 1px solid var(--border-strong);
+      text-align: center;
+      position: static !important;
+      z-index: 1;
     }
 
     table.grouped-analytics-table th.grp-hdr-blue {
-      background: rgba(99, 164, 219, 0.16);
+      background: #233344;
       color: #93c5fd;
     }
 
     table.grouped-analytics-table th.grp-hdr-green {
-      background: rgba(76, 195, 138, 0.16);
+      background: #203731;
       color: #6ee7b7;
     }
 
     table.grouped-analytics-table th.grp-hdr-gold {
-      background: rgba(224, 179, 84, 0.16);
+      background: #363226;
       color: #fcd34d;
     }
 
     table.grouped-analytics-table th.grp-hdr-red {
-      background: rgba(229, 115, 115, 0.16);
+      background: #38272b;
       color: #fca5a5;
     }
 
     table.grouped-analytics-table th.grp-divider,
     table.grouped-analytics-table td.grp-divider {
-      border-left: 1px solid var(--border-strong);
+      border-left: 1.5px solid var(--border-strong);
     }
 
     /* Ultra-Compact Main Players Leaderboard Table */
@@ -1777,43 +1801,44 @@
       padding: 5px 4px;
     }
 
-    /* Frozen Far-Left Manager Column on Horizontal Scroll */
-    table.frozen-mgr-table thead th:first-child,
+    /* Frozen Far-Left Manager Column on Horizontal Scroll (Top-Row First Cell Only) */
+    table.frozen-mgr-table thead tr:first-child th:first-child,
     table.frozen-mgr-table tbody tr:not(.positions-inline-detail-row) td:first-child {
       position: sticky;
       left: 0;
       padding-left: 3px;
       padding-right: 4px;
-      box-shadow: inset -1px 0 0 var(--border-strong);
+      border-right: 1.5px solid var(--border-strong);
     }
 
-    table.frozen-mgr-table thead th:first-child {
-      z-index: 4;
-      background: var(--bg-subtle);
+    table.frozen-mgr-table thead tr:first-child th:first-child {
+      z-index: 6;
+      background: #272d36;
+    }
+
+    table.frozen-mgr-table thead tr:first-child th:not(:first-child),
+    table.frozen-mgr-table thead tr:not(:first-child) th {
+      position: static !important;
+      z-index: 1;
     }
 
     table.frozen-mgr-table tbody tr:not(.positions-inline-detail-row) td:first-child {
-      z-index: 2;
-      background: var(--bg-surface);
+      z-index: 3;
+      background: #1f242b;
     }
 
     table.frozen-mgr-table tbody tr.clickable-row:hover td:first-child {
-      background: var(--bg-hover);
+      background: #303742;
     }
 
     table.frozen-mgr-table tbody tr.summary-row td:first-child {
-      background: var(--bg-subtle);
-      z-index: 3;
+      background: #272d36;
+      z-index: 4;
     }
 
     table.frozen-mgr-table .manager-cell {
-      gap: 5px;
+      gap: 4px;
       max-width: none;
-    }
-
-    /* Center sub-headers and values under secondary headers */
-    table.grouped-analytics-table tr.grp-sub-row th {
-      text-align: center;
     }
 
     .draft-cell-ppg {
@@ -2668,7 +2693,7 @@
 
   <div class="app-top-banner" id="topAppBanner">
     <span>Fantasy Insights</span>
-    <span class="version-pill" id="appVersionBadge">V5.8</span>
+    <span class="version-pill" id="appVersionBadge">V5.9</span>
   </div>
 
   <div id="loadingSplashScreen" class="loading-splash hidden" role="status" aria-live="polite">
@@ -4175,7 +4200,7 @@
     /* ==========================================================================
        1. HARDCODED LEAGUE ID, CACHE KEYS & AUTOMATIC THEME SYNC
        ========================================================================== */
-    const APP_VERSION = "V5.8";
+    const APP_VERSION = "V5.9";
     const CUSTOM_RULES_LEAGUE_ID = "1389754082821947392";
     const SLEEPER_BASE = "https://api.sleeper.app/v1";
     const ESPN_BASE = "https://lm-api-reads.fantasy.espn.com/apis/v3/games/ffl";
