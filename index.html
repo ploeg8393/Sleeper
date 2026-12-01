@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Fantasy Insights" />
-  <title>Fantasy Insights V5.6 — Multi-Season Analytics</title>
+  <title>Fantasy Insights V5.7 — Multi-Season Analytics</title>
   <style>
     :root {
       color-scheme: dark;
@@ -1719,6 +1719,64 @@
       background: var(--bg-subtle);
     }
 
+    /* Secondary Group Headers for Analytics Tables */
+    table.grouped-analytics-table tr.grp-top-row th {
+      font-size: 9.5px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      padding: 4px 6px;
+      border-top: 1px solid var(--border-strong);
+      border-bottom: 1px solid var(--border-strong);
+      cursor: default;
+    }
+
+    table.grouped-analytics-table tr.grp-top-row th[data-col] {
+      cursor: pointer;
+    }
+
+    table.grouped-analytics-table tr.grp-sub-row th {
+      font-size: 10px;
+      padding: 5px 6px;
+      border-top: none;
+    }
+
+    table.grouped-analytics-table th.grp-hdr-blue {
+      background: rgba(99, 164, 219, 0.16);
+      color: #93c5fd;
+    }
+
+    table.grouped-analytics-table th.grp-hdr-green {
+      background: rgba(76, 195, 138, 0.16);
+      color: #6ee7b7;
+    }
+
+    table.grouped-analytics-table th.grp-hdr-gold {
+      background: rgba(224, 179, 84, 0.16);
+      color: #fcd34d;
+    }
+
+    table.grouped-analytics-table th.grp-hdr-red {
+      background: rgba(229, 115, 115, 0.16);
+      color: #fca5a5;
+    }
+
+    table.grouped-analytics-table th.grp-divider,
+    table.grouped-analytics-table td.grp-divider {
+      border-left: 1px solid var(--border-strong);
+    }
+
+    /* Ultra-Compact Main Players Leaderboard Table */
+    table.players-compact-table th {
+      font-size: 10px;
+      padding: 5px 4px;
+    }
+
+    table.players-compact-table td {
+      font-size: 11.5px;
+      padding: 5px 4px;
+    }
+
     .draft-cell-ppg {
       font-size: 10px;
       font-weight: 700;
@@ -2571,7 +2629,7 @@
 
   <div class="app-top-banner" id="topAppBanner">
     <span>Fantasy Insights</span>
-    <span class="version-pill" id="appVersionBadge">V5.6</span>
+    <span class="version-pill" id="appVersionBadge">V5.7</span>
   </div>
 
   <div id="loadingSplashScreen" class="loading-splash hidden" role="status" aria-live="polite">
@@ -2788,20 +2846,17 @@
             <button type="button" class="pos-filter-pill" data-pos="DEF" onclick="setPlayersPosFilter('DEF')">DEF</button>
           </div>
 
-          <div id="playersTabSummaryStrip" style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:10px;"></div>
-
           <div class="table-wrap">
-            <table data-sort-table="players">
+            <table class="players-compact-table" data-sort-table="players">
               <thead>
                 <tr>
-                  <th>#</th>
+                  <th style="width:24px;">#</th>
                   <th data-col="name" onclick="sortTable('players', 'name')">Player</th>
                   <th class="num" data-col="pts" onclick="sortTable('players', 'pts')">Pts</th>
                   <th class="num" data-col="ppg" onclick="sortTable('players', 'ppg')">PPG</th>
                   <th class="num" data-col="yds" onclick="sortTable('players', 'yds')">Yds</th>
-                  <th class="num" data-col="tds" onclick="sortTable('players', 'tds')">TDs</th>
-                  <th class="num" data-col="rosterPct" onclick="sortTable('players', 'rosterPct')">Roster %</th>
-                  <th class="num" data-col="trending" onclick="sortTable('players', 'trending')">Trending</th>
+                  <th class="num" data-col="rosterPct" onclick="sortTable('players', 'rosterPct')">Rost%</th>
+                  <th class="num" data-col="trending" onclick="sortTable('players', 'trending')">Trend</th>
                 </tr>
               </thead>
               <tbody id="playersTableBody"></tbody>
@@ -2854,9 +2909,9 @@
               <thead>
                 <tr>
                   <th data-col="name" onclick="sortTable('startSitLuck', 'name')">Manager</th>
-                  <th class="num" data-col="unluckyStarts" onclick="sortTable('startSitLuck', 'unluckyStarts')">Unlucky Starts</th>
-                  <th class="num" data-col="luckyStarts" onclick="sortTable('startSitLuck', 'luckyStarts')">Lucky Starts</th>
-                  <th class="num" data-col="terribleBenches" onclick="sortTable('startSitLuck', 'terribleBenches')">Terrible Benches</th>
+                  <th style="text-align:center; white-space:normal; line-height:1.15;" data-col="unluckyStarts" onclick="sortTable('startSitLuck', 'unluckyStarts')">Unlucky<br>Starts</th>
+                  <th style="text-align:center; white-space:normal; line-height:1.15;" data-col="luckyStarts" onclick="sortTable('startSitLuck', 'luckyStarts')">Lucky<br>Starts</th>
+                  <th style="text-align:center; white-space:normal; line-height:1.15;" data-col="terribleBenches" onclick="sortTable('startSitLuck', 'terribleBenches')">Terrible<br>Benches</th>
                 </tr>
               </thead>
               <tbody id="startSitLuckBody"></tbody>
@@ -2866,23 +2921,26 @@
 
         <div class="card">
           <div class="card-header">
-            <div class="card-title">Lineup Efficiency & Bench Blunders</div>
+            <div class="card-title">Lineup Efficiency &amp; Bench Blunders</div>
           </div>
           <p style="font-size:12px; color:var(--text-secondary); margin-bottom:10px;">
-            Compares <strong>Actual PPG</strong> against <strong>Optimal Max PPG</strong> (best legal starting lineup possible each week) to measure points per game left on the bench.
+            Compares <strong>Actual</strong> against <strong>Optimal Max</strong> points per week to measure points left on the bench.
           </p>
           <div id="effHighlightStrip" style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:10px;"></div>
           <div class="table-wrap">
-            <table data-sort-table="efficiency">
+            <table class="grouped-analytics-table" data-sort-table="efficiency">
               <thead>
-                <tr>
-                  <th data-col="name" onclick="sortTable('efficiency', 'name')">Manager</th>
-                  <th class="num" data-col="efficiencyPct" onclick="sortTable('efficiency', 'efficiencyPct')">Eff%</th>
-                  <th class="num" data-col="actualPpg" onclick="sortTable('efficiency', 'actualPpg')">Actual PPG</th>
-                  <th class="num" data-col="maxPpg" onclick="sortTable('efficiency', 'maxPpg')">Max PPG</th>
-                  <th class="num" data-col="avgBenchLeft" onclick="sortTable('efficiency', 'avgBenchLeft')">Bench PPG</th>
-                  <th class="num" data-col="perfectWeeks" onclick="sortTable('efficiency', 'perfectWeeks')">Perfect Wks</th>
-                  <th data-col="worstBenchDiff" onclick="sortTable('efficiency', 'worstBenchDiff')">Worst Bench Wk</th>
+                <tr class="grp-top-row">
+                  <th rowspan="2" data-col="name" onclick="sortTable('efficiency', 'name')">Manager</th>
+                  <th rowspan="2" class="num" data-col="efficiencyPct" onclick="sortTable('efficiency', 'efficiencyPct')">Eff%</th>
+                  <th colspan="3" class="grp-hdr-blue grp-divider" style="text-align:center;">Points Per Week</th>
+                  <th rowspan="2" class="grp-divider" style="text-align:center; white-space:normal; line-height:1.15;" data-col="perfectWeeks" onclick="sortTable('efficiency', 'perfectWeeks')">Perfect<br>Weeks</th>
+                  <th rowspan="2" style="text-align:center; white-space:normal; line-height:1.15;" data-col="worstBenchDiff" onclick="sortTable('efficiency', 'worstBenchDiff')">Worst<br>Week</th>
+                </tr>
+                <tr class="grp-sub-row">
+                  <th class="num grp-divider" data-col="actualPpg" onclick="sortTable('efficiency', 'actualPpg')">Actual</th>
+                  <th class="num" data-col="maxPpg" onclick="sortTable('efficiency', 'maxPpg')">Max</th>
+                  <th class="num" data-col="avgBenchLeft" onclick="sortTable('efficiency', 'avgBenchLeft')">Bench</th>
                 </tr>
               </thead>
               <tbody id="efficiencyBody"></tbody>
@@ -2944,18 +3002,20 @@
             <div class="card-title">Adds, Drops &amp; Waiver Activity</div>
           </div>
           <p style="font-size:12px; color:var(--text-secondary); margin-bottom:10px;">
-            Tap any manager's <strong>Waivers</strong>, <strong>FA Adds</strong>, <strong>Total Wire</strong>, or <strong>Drops</strong> count to inspect their full move log (including competing waiver claims).
+            Tap any manager's <strong>Waiver</strong>, <strong>FA</strong>, <strong>Tot</strong>, or <strong>Drops</strong> count to inspect their full move log (including competing waiver claims).
           </p>
           <div class="table-wrap">
-            <table data-sort-table="adds">
+            <table class="grouped-analytics-table" data-sort-table="adds">
               <thead>
-                <tr>
-                  <th data-col="name" onclick="sortTable('adds', 'name')">Manager</th>
-                  <th class="num" data-col="waiversCount" onclick="sortTable('adds', 'waiversCount')">Waivers</th>
-                  <th class="num" data-col="faCount" onclick="sortTable('adds', 'faCount')">FA Adds</th>
-                  <th class="num" data-col="totalWire" onclick="sortTable('adds', 'totalWire')">Total Wire</th>
-                  <th class="num" data-col="dropsCount" onclick="sortTable('adds', 'dropsCount')">Drops</th>
-                  <th class="num" data-col="commishCount" onclick="sortTable('adds', 'commishCount')">Commish</th>
+                <tr class="grp-top-row">
+                  <th rowspan="2" data-col="name" onclick="sortTable('adds', 'name')">Manager</th>
+                  <th colspan="3" class="grp-hdr-green grp-divider" style="text-align:center;">Adds</th>
+                  <th rowspan="2" class="num grp-divider" data-col="dropsCount" onclick="sortTable('adds', 'dropsCount')">Drops</th>
+                </tr>
+                <tr class="grp-sub-row">
+                  <th class="num grp-divider" data-col="waiversCount" onclick="sortTable('adds', 'waiversCount')">Waiver</th>
+                  <th class="num" data-col="faCount" onclick="sortTable('adds', 'faCount')">FA</th>
+                  <th class="num" data-col="totalWire" onclick="sortTable('adds', 'totalWire')">Tot</th>
                 </tr>
               </thead>
               <tbody id="addsActivityBody"></tbody>
@@ -2975,7 +3035,7 @@
             <div class="card-title">Commissioner Transactions &amp; Roster Adjustments</div>
           </div>
           <p style="font-size:12px; color:var(--text-secondary); margin-bottom:10px;">
-            Tap any manager's <strong>Commish Moves</strong> value to open a popup with the full transaction details.
+            Tap any manager's <strong>Moves</strong> value to open a popup with the full transaction details.
           </p>
           <div id="commishHighlightStrip" style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:10px;"></div>
           <div class="table-wrap">
@@ -2983,9 +3043,9 @@
               <thead>
                 <tr>
                   <th data-col="name" onclick="sortTable('commish', 'name')">Manager</th>
-                  <th class="num" data-col="commishCount" onclick="sortTable('commish', 'commishCount')">Commish Moves</th>
-                  <th class="num" data-col="playersAdded" onclick="sortTable('commish', 'playersAdded')">Players Added</th>
-                  <th class="num" data-col="playersDropped" onclick="sortTable('commish', 'playersDropped')">Players Dropped</th>
+                  <th class="num" data-col="commishCount" onclick="sortTable('commish', 'commishCount')">Moves</th>
+                  <th class="num" data-col="playersAdded" onclick="sortTable('commish', 'playersAdded')">Adds</th>
+                  <th class="num" data-col="playersDropped" onclick="sortTable('commish', 'playersDropped')">Drops</th>
                   <th class="num" data-col="picksAdjusted" onclick="sortTable('commish', 'picksAdjusted')">Picks Adj</th>
                 </tr>
               </thead>
@@ -3022,16 +3082,20 @@
           </p>
           <div id="draftHighlightStrip" style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:10px;"></div>
           <div class="table-wrap">
-            <table data-sort-table="draft">
+            <table class="grouped-analytics-table" data-sort-table="draft">
               <thead>
-                <tr>
-                  <th data-col="name" onclick="sortTable('draft', 'name')">Manager</th>
-                  <th class="num" data-col="retainedCount" onclick="sortTable('draft', 'retainedCount')">Retained</th>
-                  <th class="num" data-col="retainedPct" onclick="sortTable('draft', 'retainedPct')">Retain%</th>
-                  <th class="num" data-col="draftOnlyPf" onclick="sortTable('draft', 'draftOnlyPf')">Draft-Only PF/Yr</th>
-                  <th class="num" data-col="actualPf" onclick="sortTable('draft', 'actualPf')">Actual PF/Yr</th>
-                  <th class="num" data-col="moveNet" onclick="sortTable('draft', 'moveNet')">Move Net/Yr</th>
-                  <th class="num" data-col="draftTotalPts" onclick="sortTable('draft', 'draftTotalPts')">All Picks/Yr</th>
+                <tr class="grp-top-row">
+                  <th rowspan="2" data-col="name" onclick="sortTable('draft', 'name')">Manager</th>
+                  <th colspan="3" class="grp-hdr-gold grp-divider" style="text-align:center;">Retention</th>
+                  <th colspan="2" class="grp-hdr-blue grp-divider" style="text-align:center;">Yearly Points</th>
+                  <th rowspan="2" class="grp-divider" style="text-align:center; white-space:normal; line-height:1.15;" data-col="moveNet" onclick="sortTable('draft', 'moveNet')">Move<br>Net/yr</th>
+                </tr>
+                <tr class="grp-sub-row">
+                  <th class="num grp-divider" data-col="retainedCount" onclick="sortTable('draft', 'retainedCount')">Kept</th>
+                  <th class="num" data-col="draftedCount" onclick="sortTable('draft', 'draftedCount')">Tot</th>
+                  <th class="num" data-col="retainedPct" onclick="sortTable('draft', 'retainedPct')">%</th>
+                  <th class="num grp-divider" data-col="actualPf" onclick="sortTable('draft', 'actualPf')">Actual</th>
+                  <th class="num" data-col="draftOnlyPf" onclick="sortTable('draft', 'draftOnlyPf')">Draft Only</th>
                 </tr>
               </thead>
               <tbody id="draftBody"></tbody>
@@ -3093,17 +3157,20 @@
             Tracks players who were <strong>on a manager's team when they went on IR or Out</strong> (both drafted players still on their roster and waiver/trade acquisitions). Tap <strong>IR / Out</strong> for the full sortable breakdown.
           </p>
           <div class="table-wrap">
-            <table data-sort-table="injuries">
+            <table class="grouped-analytics-table" data-sort-table="injuries">
               <thead>
-                <tr>
-                  <th data-col="name" onclick="sortTable('injuries', 'name')">Manager</th>
-                  <th class="num" data-col="seasonEndingCount" onclick="sortTable('injuries', 'seasonEndingCount')">IR / Out</th>
-                  <th class="num" data-col="draftedLostCount" onclick="sortTable('injuries', 'draftedLostCount')">Drafted</th>
-                  <th class="num" data-col="nonDraftedLostCount" onclick="sortTable('injuries', 'nonDraftedLostCount')">Waiver/Trade</th>
-                  <th class="num" data-col="earlyRoundLost" onclick="sortTable('injuries', 'earlyRoundLost')">Rds 1–5</th>
-                  <th class="num" data-col="weeksMissed" onclick="sortTable('injuries', 'weeksMissed')">Wks Lost</th>
-                  <th class="num" data-col="activeIrOutCount" onclick="sortTable('injuries', 'activeIrOutCount')">Active IR/Out</th>
-                  <th class="num" data-col="winPct" onclick="sortTable('injuries', 'winPct')">Actual Win%</th>
+                <tr class="grp-top-row">
+                  <th rowspan="2" data-col="name" onclick="sortTable('injuries', 'name')">Manager</th>
+                  <th colspan="2" class="grp-hdr-red grp-divider" style="text-align:center;">Totals</th>
+                  <th colspan="3" class="grp-hdr-blue grp-divider" style="text-align:center;">Acquired</th>
+                  <th rowspan="2" class="grp-divider" style="text-align:center; white-space:normal; line-height:1.15;" data-col="activeIrOutCount" onclick="sortTable('injuries', 'activeIrOutCount')">Active<br>IR</th>
+                </tr>
+                <tr class="grp-sub-row">
+                  <th class="num grp-divider" data-col="seasonEndingCount" onclick="sortTable('injuries', 'seasonEndingCount')">IR/OUT</th>
+                  <th class="num" data-col="weeksMissed" onclick="sortTable('injuries', 'weeksMissed')">Weeks Lost</th>
+                  <th class="num grp-divider" data-col="draftedLostCount" onclick="sortTable('injuries', 'draftedLostCount')">Draft (Rd 1-4)</th>
+                  <th class="num" data-col="waiverFaLostCount" onclick="sortTable('injuries', 'waiverFaLostCount')">Waiver/FA</th>
+                  <th class="num" data-col="tradeLostCount" onclick="sortTable('injuries', 'tradeLostCount')">Trade</th>
                 </tr>
               </thead>
               <tbody id="injuryBody"></tbody>
@@ -3150,10 +3217,10 @@
               <thead>
                 <tr>
                   <th data-col="name" onclick="sortTable('cutoffLuck', 'name')">Manager</th>
-                  <th class="num" id="cutoffCol1Header" data-col="fifthCount" onclick="sortTable('cutoffLuck', 'fifthCount')">5th (2nd W)</th>
-                  <th class="num" id="cutoffCol2Header" data-col="sixthCount" onclick="sortTable('cutoffLuck', 'sixthCount')">6th (Extra L)</th>
-                  <th class="num" id="cutoffCol3Header" data-col="sixthAndLossCount" onclick="sortTable('cutoffLuck', 'sixthAndLossCount')">6th + Loss</th>
-                  <th class="num" id="cutoffCol4Header" data-col="secondAndLossCount" onclick="sortTable('cutoffLuck', 'secondAndLossCount')">2nd &amp; Lost</th>
+                  <th class="num" id="cutoffCol1Header" data-col="fifthCount" onclick="sortTable('cutoffLuck', 'fifthCount')">5th</th>
+                  <th class="num" id="cutoffCol2Header" data-col="sixthCount" onclick="sortTable('cutoffLuck', 'sixthCount')">6th</th>
+                  <th class="num" id="cutoffCol3Header" data-col="sixthAndLossCount" onclick="sortTable('cutoffLuck', 'sixthAndLossCount')">6+L</th>
+                  <th class="num" id="cutoffCol4Header" data-col="secondAndLossCount" onclick="sortTable('cutoffLuck', 'secondAndLossCount')">2nd+L</th>
                 </tr>
               </thead>
               <tbody id="cutoffLuckBody"></tbody>
@@ -3176,17 +3243,22 @@
             </div>
           </div>
           <p style="font-size:12px; color:var(--text-secondary); margin-bottom:10px;" id="closeGamesCardDesc">
-            Tracks games decided by less than <strong>5.0 pts</strong> and <strong>Comeback Wins</strong> (trailing entering Monday Night Football and winning after MNF games). Tap any count to view the games.
+            Tracks games decided by less than <strong>5.0 pts</strong> and <strong>Comeback</strong> results (trailing entering Monday Night Football). Tap any count to view the games.
           </p>
           <div class="table-wrap">
-            <table data-sort-table="closeGames">
+            <table class="grouped-analytics-table" data-sort-table="closeGames">
               <thead>
-                <tr>
-                  <th data-col="name" onclick="sortTable('closeGames', 'name')">Manager</th>
-                  <th class="num" data-col="closeWins" onclick="sortTable('closeGames', 'closeWins')">Close W</th>
-                  <th class="num" data-col="closeLosses" onclick="sortTable('closeGames', 'closeLosses')">Close L</th>
-                  <th class="num" data-col="closeWinPct" onclick="sortTable('closeGames', 'closeWinPct')">Close W%</th>
-                  <th class="num" data-col="comebackWins" onclick="sortTable('closeGames', 'comebackWins')">Comeback W</th>
+                <tr class="grp-top-row">
+                  <th rowspan="2" data-col="name" onclick="sortTable('closeGames', 'name')">Manager</th>
+                  <th colspan="3" class="grp-hdr-blue grp-divider" style="text-align:center;">Close Games</th>
+                  <th colspan="2" class="grp-hdr-gold grp-divider" style="text-align:center;">Comeback</th>
+                </tr>
+                <tr class="grp-sub-row">
+                  <th class="grp-divider" style="text-align:center;" data-col="closeWins" onclick="sortTable('closeGames', 'closeWins')">W</th>
+                  <th style="text-align:center;" data-col="closeLosses" onclick="sortTable('closeGames', 'closeLosses')">L</th>
+                  <th style="text-align:center;" data-col="closeWinPct" onclick="sortTable('closeGames', 'closeWinPct')">%</th>
+                  <th class="grp-divider" style="text-align:center;" data-col="comebackWins" onclick="sortTable('closeGames', 'comebackWins')">W</th>
+                  <th style="text-align:center;" data-col="comebackLosses" onclick="sortTable('closeGames', 'comebackLosses')">L</th>
                 </tr>
               </thead>
               <tbody id="closeGamesBody"></tbody>
@@ -3646,7 +3718,7 @@
         <div class="controls-row">
           <select id="modalInjurySourceSelect" onchange="renderInjuryModalContent()">
             <option value="ALL">All Rostered IR / Out</option>
-            <option value="RDS_1_5">Drafted Rounds 1–5</option>
+            <option value="RDS_1_5">Drafted Rounds 1–4</option>
             <option value="DRAFTED">All Drafted Only</option>
             <option value="NON_DRAFTED">Waiver / Trade Only</option>
           </select>
@@ -3708,6 +3780,7 @@
             <option value="CLOSE_WIN">Close Wins (&lt; 5 pts)</option>
             <option value="CLOSE_LOSS">Close Losses (&lt; 5 pts)</option>
             <option value="COMEBACK_WIN">Comeback Wins (MNF)</option>
+            <option value="COMEBACK_LOSS">Comeback Losses (MNF)</option>
           </select>
           <select id="modalCloseSeasonSelect" onchange="renderCloseGamesModalContent()"></select>
         </div>
@@ -3945,13 +4018,13 @@
     </div>
   </div>
 
-  <!-- MODAL WINDOW 10: PLAYER WEEKLY TIMELINE, ACTUAL VS PROJECTED & POINT BREAKDOWN -->
+  <!-- MODAL WINDOW 10: PLAYER WEEKLY TIMELINE, ACTUAL VS PROJECTED & GAME LOG -->
   <div id="playerDetailModalBackdrop" class="modal-backdrop hidden" onclick="closePlayerDetailModalOnBackdrop(event)">
     <div class="modal-window" onclick="event.stopPropagation()" style="max-width:760px;">
       <div class="modal-head">
         <div>
           <div class="card-title" id="playerDetailModalTitle">Player Weekly Breakdown</div>
-          <div style="font-size:11px; color:var(--text-secondary);" id="playerDetailModalSub">Actual vs. Projected Points, Weekly Team Status &amp; Stat Breakdown</div>
+          <div style="font-size:11px; color:var(--text-secondary);" id="playerDetailModalSub">Ownership, Lineup Status &amp; Actual vs. Projected</div>
         </div>
         <div style="display:flex; gap:6px; align-items:center;">
           <select id="playerDetailSeasonSelect" onchange="renderPlayerProfileModal()" style="padding:5px 8px; font-size:11.5px;"></select>
@@ -3959,6 +4032,20 @@
         </div>
       </div>
       <div class="modal-body" id="playerDetailModalBody"></div>
+    </div>
+  </div>
+
+  <!-- MODAL WINDOW 10B: SMALL POPUP FOR INDIVIDUAL WEEK POINT BREAKDOWN -->
+  <div id="playerWeekBreakdownModalBackdrop" class="modal-backdrop hidden" style="z-index:92;" onclick="closePlayerWeekBreakdownModalOnBackdrop(event)">
+    <div class="modal-window" onclick="event.stopPropagation()" style="max-width:440px;">
+      <div class="modal-head">
+        <div>
+          <div class="card-title" id="playerWeekBreakdownModalTitle">Week Point Breakdown</div>
+          <div style="font-size:11px; color:var(--text-secondary);" id="playerWeekBreakdownModalSub"></div>
+        </div>
+        <button class="btn-icon" onclick="closePlayerWeekBreakdownModal()">✕ Close</button>
+      </div>
+      <div class="modal-body" id="playerWeekBreakdownModalBody"></div>
     </div>
   </div>
 
@@ -4049,7 +4136,7 @@
     /* ==========================================================================
        1. HARDCODED LEAGUE ID, CACHE KEYS & AUTOMATIC THEME SYNC
        ========================================================================== */
-    const APP_VERSION = "V5.6";
+    const APP_VERSION = "V5.7";
     const CUSTOM_RULES_LEAGUE_ID = "1389754082821947392";
     const SLEEPER_BASE = "https://api.sleeper.app/v1";
     const ESPN_BASE = "https://lm-api-reads.fantasy.espn.com/apis/v3/games/ffl";
@@ -4959,8 +5046,8 @@
       );
 
       const isCurrentSeason = String(league.season) === String(nflState.season);
-      const maxWeek = isCurrentSeason && nflState.season_type === "regular"
-        ? Math.min(18, Number(nflState.week || 18))
+      const maxWeek = isCurrentSeason
+        ? Math.min(18, Math.max(Number(nflState.week || 18), Number(league.settings?.leg || 1), 1))
         : 18;
 
       const weekNumbers = Array.from({ length: maxWeek }, (_, i) => i + 1);
@@ -5051,6 +5138,20 @@
 
       const podium = extractPodiumFromBracket(bracket, rosterOwnerMap);
       const hasMedianGame = Number(league.settings?.league_average_match) === 1;
+      const publishedClinchByUid = {};
+      for (const r of rosters) {
+        const uid = rosterOwnerMap[r.roster_id];
+        if (!uid) continue;
+        const meta = r.metadata || {};
+        const clinchRaw = String(meta.clinched || meta.playoff_clinch || meta.clinch || "").toUpperCase();
+        if (clinchRaw === "Z" || clinchRaw === "BYE" || clinchRaw === "CLINCHED_BYE") {
+          publishedClinchByUid[uid] = "CLINCHED_BYE";
+        } else if (clinchRaw === "X" || clinchRaw === "Y" || clinchRaw === "CLINCHED" || clinchRaw === "TRUE" || clinchRaw === "1") {
+          publishedClinchByUid[uid] = "CLINCHED";
+        } else if (clinchRaw === "E" || clinchRaw === "OUT" || clinchRaw === "ELIMINATED") {
+          publishedClinchByUid[uid] = "OUT";
+        }
+      }
 
       return {
         source: "SLEEPER",
@@ -5063,7 +5164,9 @@
         scoring_settings: league.scoring_settings || {},
         roster_positions: startingSlots,
         playoff_week_start: Number(league.settings?.playoff_week_start || 15),
-        playoff_teams: Number(league.settings?.playoff_teams || 6),
+        playoff_teams: Number(league.settings?.playoff_teams || 0),
+        divisions_count: Number(league.settings?.divisions || 0),
+        published_clinch_by_uid: publishedClinchByUid,
         champion_user_id: podium.champUid,
         runner_up_user_id: podium.runnerUpUid,
         third_place_user_id: podium.thirdUid,
@@ -5963,6 +6066,20 @@
         ? data.status.previousSeasons.map(Number).filter(y => y < yrNum).sort((a, b) => b - a)
         : [];
 
+      const publishedClinchByUid = {};
+      for (const t of (data.teams || [])) {
+        const uid = rosterOwnerMap[t.id];
+        if (!uid) continue;
+        const cBirth = String(t.clinchedPlayoffBirth || t.clinchStatus || "").toUpperCase();
+        if (cBirth === "CLINCHED_BYE" || cBirth === "BYE" || cBirth === "Z") {
+          publishedClinchByUid[uid] = "CLINCHED_BYE";
+        } else if (t.clinchedPlayoffBirth === true || cBirth === "CLINCHED" || cBirth === "X" || cBirth === "Y") {
+          publishedClinchByUid[uid] = "CLINCHED";
+        } else if (cBirth === "ELIMINATED" || cBirth === "OUT" || cBirth === "E") {
+          publishedClinchByUid[uid] = "OUT";
+        }
+      }
+
       return {
         source: "ESPN",
         season: String(seasonYear),
@@ -5973,7 +6090,9 @@
         has_median_game: false,
         roster_positions: startingSlots,
         playoff_week_start: playoffWeekStart,
-        playoff_teams: Number(data.settings?.scheduleSettings?.playoffTeamCount || 6),
+        playoff_teams: Number(data.settings?.scheduleSettings?.playoffTeamCount || 0),
+        divisions_count: Array.isArray(data.settings?.scheduleSettings?.divisions) ? data.settings.scheduleSettings.divisions.length : 0,
+        published_clinch_by_uid: publishedClinchByUid,
         champion_user_id: champUid,
         runner_up_user_id: runnerUid,
         third_place_user_id: thirdUid,
@@ -6177,6 +6296,11 @@
       showStatus(initialName ? `Syncing ${initialName}...` : "Detecting host & looking up league...");
 
       try {
+        if (forceFull) {
+          for (const k of Object.keys(playersSeasonStatsCache)) delete playersSeasonStatsCache[k];
+          for (const k of Object.keys(playerSeasonLogsCache)) delete playerSeasonLogsCache[k];
+          playersTrendingLoaded = false;
+        }
         const nflState = await fetchJson("/state/nfl");
         const cached = forceFull ? {} : cachedPreview;
 
@@ -7141,6 +7265,8 @@
             seasonEndingCount: 0,
             draftedLostCount: 0,
             nonDraftedLostCount: 0,
+            waiverFaLostCount: 0,
+            tradeLostCount: 0,
             earlyRoundLost: 0,
             weeksMissed: 0,
             activeIrOutCount: 0,
@@ -7154,10 +7280,26 @@
 
       for (const s of targetSeasons) {
         const isCurrentSeason = s.season === currentSeasonYear;
+        const ownerMap = s.roster_owner_map || {};
         const weekNums = Object.keys(s.matchups_by_week)
           .map(Number)
           .filter(w => (s.matchups_by_week[String(w)] || []).some(e => e.points > 0))
           .sort((a, b) => a - b);
+
+        // Build acquisition method lookup per (ownerId, pid): "TRADE" vs "WAIVER_FA"
+        const acqMethodByOwnerPid = {};
+        for (const wtx of (s.wire_transactions || [])) {
+          for (const [pid, rid] of Object.entries(wtx.adds || {})) {
+            const uid = ownerMap[rid];
+            if (uid) acqMethodByOwnerPid[`${uid}_${pid}`] = "WAIVER_FA";
+          }
+        }
+        for (const tx of (s.trades || [])) {
+          for (const [pid, rid] of Object.entries(tx.adds || {})) {
+            const uid = ownerMap[rid];
+            if (uid) acqMethodByOwnerPid[`${uid}_${pid}`] = "TRADE";
+          }
+        }
 
         const leagueWeeklyPts = {};
         const ownersByWeek = {};
@@ -7266,7 +7408,6 @@
 
           const isLiveIrOrOut = Boolean(liveInj && ["IR", "Out", "PUP"].includes(liveInj));
 
-          // Identify which manager had the player on their team when the player went on IR or Out
           const ownerAtWeekLost = ownersByWeek[weekLostNum]?.[pid] || null;
           const ownerAtLastActive = lastActiveWeek > 0 ? (ownersByWeek[lastActiveWeek]?.[pid] || null) : null;
           const irOwner = reserveOwnerByPid[pid] || null;
@@ -7288,13 +7429,11 @@
           const ownerHasOnIR = Boolean(reserveSetByOwner[injuryOwnerUid]?.has(pid));
           const ownerHasFinal = Boolean(finalPlayersByOwner[injuryOwnerUid]?.has(pid));
 
-          // Verify the player was actually on this team before/at injury (not picked up after already injured)
           const wasOnTeamBeforeOrAtInjury = isDraftedByOwner ||
             (firstOwnerWk !== undefined && firstOwnerWk <= Math.max(firstWk, lastActiveWeek)) ||
             ownerHasOnIR ||
             (isLiveIrOrOut && ownerHasFinal);
 
-          // Verify the player was still on this team when they went on IR or Out (not dropped while healthy)
           const stillOnTeamWhenInjured =
             ownerAtWeekLost === injuryOwnerUid ||
             ownerHasOnIR ||
@@ -7316,12 +7455,17 @@
 
           const roundNum = isDraftedByOwner ? Number(draftPick.round || 99) : 999;
           const pickNoNum = isDraftedByOwner ? Number(draftPick.pick_no || 999) : 999;
+          const acqSource = isDraftedByOwner
+            ? "DRAFT"
+            : (acqMethodByOwnerPid[ownerPidKey] || "WAIVER_FA");
 
           if (isDraftedByOwner) {
             rec.draftedLostCount += 1;
-            if (roundNum <= 5) rec.earlyRoundLost += 1;
+            if (roundNum <= 4) rec.earlyRoundLost += 1;
           } else {
             rec.nonDraftedLostCount += 1;
+            if (acqSource === "TRADE") rec.tradeLostCount += 1;
+            else rec.waiverFaLostCount += 1;
           }
 
           const postInjuryWeeks = missedWeekList.filter(w => w > lastActiveWeek);
@@ -7340,6 +7484,7 @@
             playerName: pName,
             pos: pPos,
             isDrafted: isDraftedByOwner,
+            acqSource,
             round: roundNum,
             pickNo: pickNoNum,
             lastActiveWeek,
@@ -7892,8 +8037,10 @@
       const latest = appData.seasons[appData.seasons.length - 1];
       const playoffWeekStart = Number(latest.playoff_week_start || 15);
       const totalRegWeeks = Math.max(1, playoffWeekStart - 1);
+      const divisionsCount = Number(latest.divisions_count || 0);
+      const publishedClinch = latest.published_clinch_by_uid || {};
 
-      // Infer playoff_teams if missing on an older cached season
+      // Determine playoff team count strictly from published settings or bracket (do not guess if unavailable)
       let playoffTeams = Number(latest.playoff_teams || 0);
       if (!playoffTeams || playoffTeams < 2) {
         const bracketTeams = new Set();
@@ -7901,11 +8048,12 @@
           if (typeof m.t1 === "number") bracketTeams.add(m.t1);
           if (typeof m.t2 === "number") bracketTeams.add(m.t2);
         }
-        playoffTeams = bracketTeams.size >= 2 ? bracketTeams.size : 6;
+        playoffTeams = bracketTeams.size >= 2 ? bracketTeams.size : 0;
       }
 
-      const nextPow2 = Math.pow(2, Math.ceil(Math.log2(Math.max(2, playoffTeams))));
-      const byeSpots = nextPow2 === playoffTeams ? 0 : (nextPow2 - playoffTeams);
+      const effectivePlayoffTeams = playoffTeams >= 2 ? playoffTeams : 6;
+      const nextPow2 = Math.pow(2, Math.ceil(Math.log2(Math.max(2, effectivePlayoffTeams))));
+      const byeSpots = nextPow2 === effectivePlayoffTeams ? 0 : (nextPow2 - effectivePlayoffTeams);
 
       const ownerMap = latest.roster_owner_map || {};
       const allUids = [...new Set(Object.values(ownerMap).filter(Boolean))];
@@ -7982,7 +8130,13 @@
         }
       }
 
-      const remWeeks = Math.max(0, totalRegWeeks - playedRegWeeks);
+      const isLiveSeason = String(appData.nflState?.season || "") === String(latest.season);
+      const currentNflWk = Number(appData.nflState?.week || 1);
+      const knownPlayedRegWeeks = isLiveSeason
+        ? Math.max(playedRegWeeks, Math.min(totalRegWeeks, Math.max(0, currentNflWk - 1)))
+        : playedRegWeeks;
+
+      const remWeeks = Math.max(0, totalRegWeeks - knownPlayedRegWeeks);
       const gamesPerWeek = latest.has_median_game ? 2 : 1;
       const remGames = remWeeks * gamesPerWeek;
 
@@ -8004,7 +8158,7 @@
 
       const leaderEffWins = sorted.length > 0 ? sorted[0].effWins : 0;
 
-      // Check if bracket is already locked/generated
+      // Check if playoff bracket is already generated
       const bracket = Array.isArray(latest.winners_bracket) ? latest.winners_bracket : [];
       const hasBracket = bracket.length > 0;
       const bracketPlayoffUids = new Set();
@@ -8039,9 +8193,26 @@
         let playoffBadgeCls = "badge-in-hunt";
         let playoffSort = 5;
 
-        if (hasBracket || remWeeks === 0) {
+        const pubStatus = publishedClinch[r.user_id] || null;
+
+        if (pubStatus === "CLINCHED_BYE") {
+          playoffCode = "CLINCHED_BYE";
+          playoffLabel = "z - Clinched Bye";
+          playoffBadgeCls = "badge-clinched-bye";
+          playoffSort = 1;
+        } else if (pubStatus === "CLINCHED") {
+          playoffCode = "CLINCHED";
+          playoffLabel = "x - Clinched";
+          playoffBadgeCls = "badge-win";
+          playoffSort = 2;
+        } else if (pubStatus === "OUT") {
+          playoffCode = "OUT";
+          playoffLabel = "e - Out";
+          playoffBadgeCls = "badge-loss";
+          playoffSort = 6;
+        } else if (hasBracket || remWeeks === 0) {
           const isByeTeam = hasBracket ? bracketByeUids.has(r.user_id) : (byeSpots > 0 && rank <= byeSpots);
-          const isPlayoffTeam = hasBracket ? bracketPlayoffUids.has(r.user_id) : (rank <= playoffTeams);
+          const isPlayoffTeam = hasBracket ? bracketPlayoffUids.has(r.user_id) : (rank <= effectivePlayoffTeams);
           if (isByeTeam) {
             playoffCode = "CLINCHED_BYE";
             playoffLabel = "z - Clinched Bye";
@@ -8059,13 +8230,14 @@
             playoffSort = 6;
           }
         } else {
-          // Regular season in progress: exact mathematical clinch / bye / elimination checks
+          // Regular season in progress: ONLY mark Clinched or Out if playoffTeams is known AND mathematically certain
+          const canEvaluateMath = playoffTeams >= 2 && divisionsCount <= 1;
           const canReachMyMin = sorted.filter(o => o.user_id !== r.user_id && o.maxWins >= r.minWins).length;
           const strictlyAheadOfMyMax = sorted.filter(o => o.user_id !== r.user_id && o.minWins > r.maxWins).length;
 
-          const clinchedBye = byeSpots > 0 && canReachMyMin < byeSpots;
-          const clinchedPlayoff = canReachMyMin < playoffTeams;
-          const eliminated = strictlyAheadOfMyMax >= playoffTeams;
+          const clinchedBye = canEvaluateMath && byeSpots > 0 && canReachMyMin < byeSpots;
+          const clinchedPlayoff = canEvaluateMath && canReachMyMin < playoffTeams;
+          const eliminated = canEvaluateMath && strictlyAheadOfMyMax >= playoffTeams;
 
           if (clinchedBye) {
             playoffCode = "CLINCHED_BYE";
@@ -8087,7 +8259,7 @@
             playoffLabel = "Bye Seed";
             playoffBadgeCls = "badge-gold";
             playoffSort = 3;
-          } else if (rank <= playoffTeams) {
+          } else if (rank <= effectivePlayoffTeams) {
             playoffCode = "PLAYOFF_POS";
             playoffLabel = "Playoff Seed";
             playoffBadgeCls = "badge-bye";
@@ -8114,10 +8286,10 @@
       return {
         season: latest,
         rows,
-        playoffTeams,
+        playoffTeams: effectivePlayoffTeams,
         byeSpots,
         remWeeks,
-        playedRegWeeks,
+        playedRegWeeks: knownPlayedRegWeeks,
         totalRegWeeks
       };
     }
@@ -8471,10 +8643,22 @@
       return `${sign}${abs}`;
     }
 
+    function formatInjuryAbbrev(rawInj) {
+      const s = String(rawInj || "").trim().toUpperCase();
+      if (!s) return "";
+      if (s === "QUESTIONABLE" || s === "Q") return "Q";
+      if (s === "DOUBTFUL" || s === "D") return "D";
+      if (s === "OUT" || s === "O") return "O";
+      if (s === "IR" || s === "INJURED RESERVE" || s === "INJURED_RESERVE") return "IR";
+      if (s === "PUP") return "PUP";
+      if (s === "NFI") return "NFI";
+      if (s === "SUS" || s === "SUSPENDED") return "SUS";
+      return s.slice(0, 3);
+    }
+
     async function renderPlayersTab() {
       const tbody = document.getElementById("playersTableBody");
       const subEl = document.getElementById("playersTabSub");
-      const stripEl = document.getElementById("playersTabSummaryStrip");
       const moreWrap = document.getElementById("playersLoadMoreWrap");
       if (!tbody) return;
 
@@ -8483,7 +8667,7 @@
       const seasonObj = appData.seasons.find(s => String(s.season) === String(seasonYr)) || appData.seasons[appData.seasons.length - 1];
 
       if (!playersSeasonStatsCache[seasonYr]) {
-        tbody.innerHTML = `<tr><td colspan="8" style="text-align:center; padding:18px; color:var(--text-secondary);">Loading ${seasonYr} NFL player stats, roster % &amp; trending...</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="7" style="text-align:center; padding:14px; color:var(--text-secondary);">Loading ${seasonYr} NFL player stats...</td></tr>`;
       }
 
       await ensurePlayersTabData(seasonYr);
@@ -8493,7 +8677,6 @@
       const ownerByPid = buildLeagueOwnerMapForSeason(seasonObj);
       const allowedPositions = new Set(["QB", "RB", "WR", "TE", "K", "DEF"]);
 
-      // Also aggregate actual league points from matchups_by_week so ESPN & Sleeper league scores match 100%
       const leaguePtsBySleeperPid = {};
       const leagueGpBySleeperPid = {};
       const espnToSleeperPid = {};
@@ -8521,7 +8704,6 @@
         }
       }
 
-      // Build unified player list
       const allCandidatePids = new Set([
         ...Object.keys(rawStatsMap),
         ...Object.keys(leaguePtsBySleeperPid),
@@ -8546,29 +8728,11 @@
         const passYd = Number(st.pass_yd || 0);
         const rushYd = Number(st.rush_yd || 0);
         const recYd = Number(st.rec_yd || 0);
-        const yds = passYd + rushYd + recYd;
-
-        let ydsSub = "";
-        if (pos === "QB" && (passYd > 0 || rushYd > 0)) {
-          ydsSub = `${Math.round(passYd)} pass • ${Math.round(rushYd)} rush`;
-        } else if ((pos === "RB" || pos === "WR" || pos === "TE") && (rushYd > 0 || recYd > 0)) {
-          const parts = [];
-          if (rushYd > 0) parts.push(`${Math.round(rushYd)} rush`);
-          if (recYd > 0) parts.push(`${Math.round(recYd)} rec`);
-          ydsSub = parts.join(" • ");
-        }
-
-        const tds = Number(st.pass_td || 0) +
-          Number(st.rush_td || 0) +
-          Number(st.rec_td || 0) +
-          Number(st.def_td || 0) +
-          Number(st.st_td || 0) +
-          Number(st.fum_rec_td || 0);
+        const yds = Math.round(passYd + rushYd + recYd);
 
         const leagueOwner = ownerByPid[pid] || (meta.eid ? ownerByPid[`espn_${meta.eid}`] : null) || null;
         const trending = Number(playersTrendingNetByPid[pid] || 0);
 
-        // Roster %: check Sleeper stat field first, otherwise derive calibrated ownership % from pts, league ownership & trending
         const explicitRost = Number(st.rost_pct ?? st.roster_pct ?? meta.rost_pct ?? -1);
         let rosterPct = 0;
         if (explicitRost >= 0 && explicitRost <= 100) {
@@ -8580,9 +8744,8 @@
           rosterPct = Math.min(100, Math.round(leagueFloor + trendBoost));
         }
 
-        if (pts === 0 && yds === 0 && tds === 0 && trending === 0 && !leagueOwner) continue;
+        if (pts === 0 && yds === 0 && trending === 0 && !leagueOwner) continue;
 
-        // Resolve click PID (prefer ESPN pid if league is ESPN so league ownership matches in modal)
         const modalPid = (seasonObj?.source === "ESPN" && meta.eid && appData.players[`espn_${meta.eid}`])
           ? `espn_${meta.eid}`
           : pid;
@@ -8593,20 +8756,17 @@
           name: meta.n || getPlayerNameOnly(pid),
           pos,
           nflTeam: normalizeNflTeamAbbr(meta.t || ""),
-          inj: meta.inj || null,
+          injAbbr: formatInjuryAbbrev(meta.inj),
           leagueOwner,
           pts,
           gp,
           ppg,
           yds,
-          ydsSub,
-          tds,
           rosterPct,
           trending
         });
       }
 
-      // Apply Filters
       const searchQ = (document.getElementById("playersSearchInput")?.value || "").trim().toLowerCase();
       const availFilter = document.getElementById("playersAvailFilter")?.value || "ALL";
 
@@ -8625,32 +8785,21 @@
       const displayed = sorted.slice(0, playersDisplayLimit);
 
       if (subEl) {
-        subEl.textContent = `${seasonYr} Season • ${filtered.length} player${filtered.length === 1 ? "" : "s"} • Tap any header to sort`;
-      }
-
-      if (stripEl) {
-        const topScorer = [...filtered].sort((a, b) => b.pts - a.pts)[0];
-        const topTrending = [...filtered].sort((a, b) => b.trending - a.trending)[0];
-        const topAvailable = [...filtered].filter(p => !p.leagueOwner).sort((a, b) => b.pts - a.pts)[0];
-        stripEl.innerHTML = `
-          ${topScorer ? `<span class="badge badge-win">Top Scorer: ${topScorer.name} (${topScorer.pts.toFixed(1)} pts)</span>` : ""}
-          ${topAvailable ? `<span class="badge badge-gold">Top Free Agent: ${topAvailable.name} (${topAvailable.pts.toFixed(1)} pts)</span>` : ""}
-          ${topTrending && topTrending.trending > 0 ? `<span class="badge badge-bye">Hot Add: ${topTrending.name} (${formatCompactCount(topTrending.trending)})</span>` : ""}
-        `;
+        subEl.textContent = `${seasonYr} Season • ${filtered.length} player${filtered.length === 1 ? "" : "s"}`;
       }
 
       if (displayed.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="8" style="text-align:center; padding:16px; color:var(--text-secondary);">No players match your current filters.</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="7" style="text-align:center; padding:14px; color:var(--text-secondary);">No players match your current filters.</td></tr>`;
         if (moreWrap) moreWrap.innerHTML = "";
         return;
       }
 
       tbody.innerHTML = displayed.map((p, idx) => {
         const ownerTag = p.leagueOwner
-          ? `<span class="badge badge-neutral" style="font-size:9.5px; padding:1px 5px; max-width:95px; overflow:hidden; text-overflow:ellipsis; vertical-align:middle;">${p.leagueOwner}</span>`
-          : `<span class="badge badge-win" style="font-size:9.5px; padding:1px 5px;">FA</span>`;
-        const injTag = p.inj
-          ? `<span class="badge badge-loss" style="font-size:9px; padding:1px 4px; margin-left:3px;">${p.inj}</span>`
+          ? `<span class="badge badge-neutral" style="font-size:9px; padding:0 4px; max-width:78px; overflow:hidden; text-overflow:ellipsis; vertical-align:middle;">${p.leagueOwner}</span>`
+          : `<span class="badge badge-win" style="font-size:9px; padding:0 4px;">FA</span>`;
+        const injTag = p.injAbbr
+          ? `<span class="badge badge-loss" style="font-size:8.5px; padding:0 3.5px; margin-left:3px;">${p.injAbbr}</span>`
           : "";
 
         let trendHtml = `<span style="color:var(--text-muted);">—</span>`;
@@ -8662,21 +8811,17 @@
 
         return `
           <tr class="clickable-row" onclick="openPlayerProfileModal('${p.modalPid}', '${seasonYr}', 'PLAYERS')" title="Open ${p.name} ownership, lineup status &amp; game log">
-            <td style="color:var(--text-muted);">${idx + 1}</td>
+            <td style="color:var(--text-muted); font-size:10.5px;">${idx + 1}</td>
             <td>
-              <div style="font-weight:700; color:var(--accent); text-decoration:underline; line-height:1.25;">${p.name}${injTag}</div>
-              <div style="display:flex; align-items:center; gap:5px; margin-top:2px; font-size:10.5px; color:var(--text-secondary);">
-                <span><strong>${p.pos}</strong>${p.nflTeam ? ` • ${p.nflTeam}` : ""}</span>
+              <div style="font-weight:700; color:var(--accent); text-decoration:underline; line-height:1.15; font-size:11.5px;">${p.name}${injTag}</div>
+              <div style="display:flex; align-items:center; gap:4px; margin-top:1px; font-size:9.5px; color:var(--text-secondary);">
+                <span><strong>${p.pos}</strong>${p.nflTeam ? `·${p.nflTeam}` : ""}</span>
                 ${ownerTag}
               </div>
             </td>
             <td class="num"><strong>${p.pts.toFixed(1)}</strong></td>
             <td class="num" style="color:var(--text-secondary);">${p.gp > 0 ? p.ppg.toFixed(1) : "-"}</td>
-            <td class="num">
-              <div>${Math.round(p.yds).toLocaleString()}</div>
-              ${p.ydsSub ? `<div style="font-size:9.5px; color:var(--text-muted);">${p.ydsSub}</div>` : ""}
-            </td>
-            <td class="num"><strong>${p.tds}</strong></td>
+            <td class="num">${p.yds.toLocaleString()}</td>
             <td class="num">${p.rosterPct}%</td>
             <td class="num">${trendHtml}</td>
           </tr>
@@ -9531,8 +9676,8 @@
             <td class="num">${r.actualPpg.toFixed(1)}</td>
             <td class="num">${r.maxPpg.toFixed(1)}</td>
             <td class="num"><strong style="color:var(--loss);">${r.avgBenchLeft.toFixed(1)}</strong></td>
-            <td class="num">${r.perfectWeeks}</td>
-            <td style="font-size:12px; color:var(--text-secondary);">${worstCellHtml}</td>
+            <td class="grp-divider" style="text-align:center;">${r.perfectWeeks}</td>
+            <td style="text-align:center; font-size:12px; color:var(--text-secondary);">${worstCellHtml}</td>
           </tr>
         `;
       }).join("");
@@ -10390,6 +10535,7 @@
     let activePlayerModalPid = "";
     let activePlayerModalSelectedWeek = null;
     let activePlayerModalSource = "DEFAULT";
+    let activePlayerModalContext = null;
 
     const SLEEPER_STAT_DEFS = [
       { key: "pass_yd", label: "Passing Yards", unit: "yds", defaultWt: 0.04 },
@@ -10790,15 +10936,15 @@
               <span class="manager-name">${r.name}</span>
             </div>
           </td>
-          <td class="num">
+          <td style="text-align:center;">
             <button type="button" class="luck-pill-btn ${r.unluckyStarts > 0 ? "loss" : "zero"}"
               onclick="openStartSitModal('${r.user_id}', 'UNLUCKY_START')" title="View ${r.name} unlucky starts">${r.unluckyStarts}</button>
           </td>
-          <td class="num">
+          <td style="text-align:center;">
             <button type="button" class="luck-pill-btn ${r.luckyStarts > 0 ? "win" : "zero"}"
               onclick="openStartSitModal('${r.user_id}', 'LUCKY_START')" title="View ${r.name} lucky starts">${r.luckyStarts}</button>
           </td>
-          <td class="num">
+          <td style="text-align:center;">
             <button type="button" class="luck-pill-btn ${r.terribleBenches > 0 ? "gold" : "zero"}"
               onclick="openStartSitModal('${r.user_id}', 'TERRIBLE_BENCH')" title="View ${r.name} terrible benches">${r.terribleBenches}</button>
           </td>
@@ -11318,6 +11464,7 @@
     }
 
     function closePlayerDetailModal() {
+      closePlayerWeekBreakdownModal();
       document.getElementById("playerDetailModalBackdrop").classList.add("hidden");
     }
 
@@ -11325,13 +11472,97 @@
       if (e.target.id === "playerDetailModalBackdrop") closePlayerDetailModal();
     }
 
+    function closePlayerWeekBreakdownModal() {
+      document.getElementById("playerWeekBreakdownModalBackdrop").classList.add("hidden");
+    }
+
+    function closePlayerWeekBreakdownModalOnBackdrop(e) {
+      if (e.target.id === "playerWeekBreakdownModalBackdrop") closePlayerWeekBreakdownModal();
+    }
+
+    function openPlayerWeekBreakdownPopup(wkNum) {
+      const ctx = activePlayerModalContext;
+      if (!ctx || !Array.isArray(ctx.timeline)) return;
+      const selRow = ctx.timeline.find(t => t.wk === Number(wkNum)) || ctx.timeline[0];
+      if (!selRow) return;
+
+      const scoring = ctx.scoring || {};
+      const statsObj = selRow.rawActualStats || {};
+      const projObj = selRow.rawProjStats || {};
+      const hasLeagueScoring = scoring && Object.keys(scoring).length > 0;
+
+      const statItems = [];
+      for (const def of SLEEPER_STAT_DEFS) {
+        const rawVal = Number(statsObj[def.key] || 0);
+        const projVal = Number(projObj[def.key] || 0);
+        if (rawVal === 0 && projVal === 0) continue;
+        const wt = hasLeagueScoring && typeof scoring[def.key] === "number" ? scoring[def.key] : def.defaultWt;
+        const ptsEarned = rawVal * wt;
+        if (rawVal === 0 && ptsEarned === 0) continue;
+        statItems.push({
+          label: def.label,
+          rawVal,
+          unit: def.unit,
+          ptsEarned
+        });
+      }
+
+      const actStr = selRow.actualPts !== null && selRow.status !== "BYE" ? `${selRow.actualPts.toFixed(2)} pts` : "N/A";
+      const projStr = selRow.projPts !== null && selRow.projPts > 0 && selRow.status !== "BYE" ? `${selRow.projPts.toFixed(2)} pts` : "N/A";
+      const oppStr = selRow.opp ? ` • vs ${selRow.opp}` : "";
+      const statusLabel = selRow.status === "STARTED"
+        ? `Started (${selRow.ownerName})`
+        : selRow.status === "BENCHED"
+          ? `Benched (${selRow.ownerName})`
+          : selRow.status === "IR"
+            ? `IR (${selRow.ownerName})`
+            : selRow.status === "OUT"
+              ? `OUT (${selRow.ownerName})`
+              : selRow.status === "BYE"
+                ? (selRow.ownerName ? `Bye Week (${selRow.ownerName})` : "NFL Bye Week")
+                : selRow.status === "UNPLAYED"
+                  ? "Upcoming / Not Played Yet"
+                  : "Free Agent";
+
+      const actBadgeCls = (selRow.actualPts !== null && selRow.projPts !== null && selRow.projPts > 0 && selRow.status !== "BYE")
+        ? (selRow.actualPts > selRow.projPts ? "badge-win" : selRow.actualPts < selRow.projPts ? "badge-gold" : "badge-neutral")
+        : "badge-neutral";
+
+      const breakdownRowsHtml = statItems.length > 0
+        ? statItems.map(it => {
+            const ptsColor = it.ptsEarned > 0 ? "var(--win)" : it.ptsEarned < 0 ? "var(--loss)" : "var(--text-secondary)";
+            const sign = it.ptsEarned > 0 ? "+" : "";
+            const valFormatted = Number.isInteger(it.rawVal) ? it.rawVal : it.rawVal.toFixed(1);
+            return `
+              <div style="display:flex; justify-content:space-between; align-items:center; padding:6px 9px; background:var(--bg-subtle); border:1px solid var(--border); border-radius:6px; font-size:12px;">
+                <div>
+                  <strong>${it.label}</strong>
+                  <span style="color:var(--text-secondary); margin-left:6px;">${valFormatted} ${it.unit}</span>
+                </div>
+                <span style="font-weight:800; color:${ptsColor}; font-variant-numeric:tabular-nums;">${sign}${it.ptsEarned.toFixed(2)} pts</span>
+              </div>
+            `;
+          }).join("")
+        : `<p style="font-size:12px; color:var(--text-secondary);">No individual stat lines logged for Week ${selRow.wk} (${selRow.status === "BYE" ? "NFL Bye Week — team did not play" : selRow.status === "IR" ? "Injured Reserve" : selRow.status === "OUT" ? "Out / Inactive" : "inactive or pre-game"}).</p>`;
+
+      document.getElementById("playerWeekBreakdownModalTitle").textContent = `Week ${selRow.wk} Breakdown${oppStr}`;
+      document.getElementById("playerWeekBreakdownModalSub").textContent = `${ctx.pName} (${ctx.seasonYr}) • ${statusLabel}`;
+      document.getElementById("playerWeekBreakdownModalBody").innerHTML = `
+        <div style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:10px;">
+          <span class="badge ${actBadgeCls}">Actual: ${actStr}</span>
+          <span class="badge badge-neutral">Proj: ${projStr}</span>
+        </div>
+        <div style="display:flex; flex-direction:column; gap:6px;">
+          ${breakdownRowsHtml}
+        </div>
+      `;
+      document.getElementById("playerWeekBreakdownModalBackdrop").classList.remove("hidden");
+    }
+
     function selectPlayerBreakdownWeek(wkNum) {
       activePlayerModalSelectedWeek = Number(wkNum);
       renderPlayerProfileModal(true);
-      const box = document.getElementById("playerWeekPointBreakdownBox");
-      if (box && box.scrollIntoView) {
-        box.scrollIntoView({ behavior: "smooth", block: "nearest" });
-      }
+      openPlayerWeekBreakdownPopup(wkNum);
     }
 
     async function renderPlayerProfileModal(skipFetch = false) {
@@ -11872,91 +12103,16 @@
         `;
       };
 
-      // 2. Selected Week Stat Breakdown Card (Yds, TDs, Fumbles, Receptions, etc.)
-      const buildSelectedWeekBreakdownHtml = () => {
-        const selRow = timeline.find(t => t.wk === activePlayerModalSelectedWeek) || timeline[0];
-        if (!selRow) return "";
-
-        const statsObj = selRow.rawActualStats || {};
-        const projObj = selRow.rawProjStats || {};
-        const hasLeagueScoring = scoring && Object.keys(scoring).length > 0;
-
-        const statItems = [];
-        for (const def of SLEEPER_STAT_DEFS) {
-          const rawVal = Number(statsObj[def.key] || 0);
-          const projVal = Number(projObj[def.key] || 0);
-          if (rawVal === 0 && projVal === 0) continue;
-          const wt = hasLeagueScoring && typeof scoring[def.key] === "number" ? scoring[def.key] : def.defaultWt;
-          const ptsEarned = rawVal * wt;
-          if (rawVal === 0 && ptsEarned === 0) continue;
-          statItems.push({
-            label: def.label,
-            rawVal,
-            unit: def.unit,
-            ptsEarned,
-            projVal
-          });
-        }
-
-        const actStr = selRow.actualPts !== null && selRow.status !== "BYE" ? `${selRow.actualPts.toFixed(2)} pts` : "N/A";
-        const projStr = selRow.projPts !== null && selRow.projPts > 0 && selRow.status !== "BYE" ? `${selRow.projPts.toFixed(2)} pts` : "N/A";
-        const oppStr = selRow.opp ? ` • vs ${selRow.opp}` : "";
-        const statusLabel = selRow.status === "STARTED"
-          ? `Started (${selRow.ownerName})`
-          : selRow.status === "BENCHED"
-            ? `Benched (${selRow.ownerName})`
-            : selRow.status === "IR"
-              ? `IR (${selRow.ownerName})`
-              : selRow.status === "OUT"
-                ? `OUT (${selRow.ownerName})`
-                : selRow.status === "BYE"
-                  ? (selRow.ownerName ? `Bye Week (${selRow.ownerName})` : "NFL Bye Week")
-                  : selRow.status === "UNPLAYED"
-                    ? "Upcoming / Not Played Yet"
-                    : "Free Agent";
-
-        const actBadgeCls = (selRow.actualPts !== null && selRow.projPts !== null && selRow.projPts > 0 && selRow.status !== "BYE")
-          ? (selRow.actualPts > selRow.projPts ? "badge-win" : selRow.actualPts < selRow.projPts ? "badge-gold" : "badge-neutral")
-          : "badge-neutral";
-
-        const breakdownRowsHtml = statItems.length > 0
-          ? statItems.map(it => {
-              const ptsColor = it.ptsEarned > 0 ? "var(--win)" : it.ptsEarned < 0 ? "var(--loss)" : "var(--text-secondary)";
-              const sign = it.ptsEarned > 0 ? "+" : "";
-              const valFormatted = Number.isInteger(it.rawVal) ? it.rawVal : it.rawVal.toFixed(1);
-              return `
-                <div style="display:flex; justify-content:space-between; align-items:center; padding:5px 8px; background:var(--bg-surface); border:1px solid var(--border); border-radius:6px; font-size:12px;">
-                  <div>
-                    <strong>${it.label}</strong>
-                    <span style="color:var(--text-secondary); margin-left:6px;">${valFormatted} ${it.unit}</span>
-                  </div>
-                  <span style="font-weight:800; color:${ptsColor}; font-variant-numeric:tabular-nums;">${sign}${it.ptsEarned.toFixed(2)} pts</span>
-                </div>
-              `;
-            }).join("")
-          : `<p style="font-size:12px; color:var(--text-secondary);">No individual stat lines logged for Week ${selRow.wk} (${selRow.status === "BYE" ? "NFL Bye Week — team did not play" : selRow.status === "IR" ? "Injured Reserve" : selRow.status === "OUT" ? "Out / Inactive" : "inactive or pre-game"}).</p>`;
-
-        return `
-          <div class="team-viz-card" id="playerWeekPointBreakdownBox" style="border-color:var(--accent);">
-            <div class="team-viz-card-head">
-              <div>
-                <span class="team-viz-card-title">Week ${selRow.wk} Point Breakdown${oppStr}</span>
-                <div style="font-size:11px; color:var(--text-secondary); margin-top:2px;">${statusLabel}</div>
-              </div>
-              <div style="display:flex; gap:6px; flex-wrap:wrap;">
-                <span class="badge ${actBadgeCls}">Actual: ${actStr}</span>
-                <span class="badge badge-neutral">Proj: ${projStr}</span>
-              </div>
-            </div>
-            <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap:6px;">
-              ${breakdownRowsHtml}
-            </div>
-          </div>
-        `;
+      // Save context for small Week Breakdown popup on click
+      activePlayerModalContext = {
+        pName,
+        pPos,
+        seasonYr: seasonObj.season,
+        timeline,
+        scoring
       };
 
-      // 3. Ultra-Compact 2-Level Header Game Log (shown only when opened from the Players tab;
-      //    omitted from other popups)
+      // 2. Ultra-Compact 2-Level Header Game Log (shown only when opened from the Players tab)
       const gameLogSectionHtml = activePlayerModalSource === "PLAYERS"
         ? buildUltraCompactPlayerGameLogHtml(timeline, pPos, seasonObj.season, avgActual, avgProj)
         : "";
@@ -11972,7 +12128,6 @@
           <span class="badge badge-neutral">Avg Proj: ${avgProj.toFixed(1)} PPG</span>
         </div>
         ${buildUnifiedPlayerChartSvg()}
-        ${buildSelectedWeekBreakdownHtml()}
         ${gameLogSectionHtml}
       `;
     }
@@ -12025,13 +12180,9 @@
             <button type="button" class="luck-pill-btn ${r.totalWire > 0 ? "gold" : "zero"}"
               onclick="event.stopPropagation(); openWireMovesModal('${r.user_id}', 'ALL')" title="View all wire moves for ${r.name}">${r.totalWire}</button>
           </td>
-          <td class="num">
+          <td class="num grp-divider">
             <button type="button" class="luck-pill-btn ${r.dropsCount > 0 ? "loss" : "zero"}"
               onclick="event.stopPropagation(); openWireMovesModal('${r.user_id}', 'DROP')" title="View drops for ${r.name}">${r.dropsCount}</button>
-          </td>
-          <td class="num">
-            <button type="button" class="luck-pill-btn ${r.commishCount > 0 ? "gold" : "zero"}"
-              onclick="event.stopPropagation(); openCommishModal('${r.user_id}')">${r.commishCount}</button>
           </td>
         </tr>
       `).join("");
@@ -13351,12 +13502,12 @@
                 <span class="manager-name">${r.name}</span>
               </div>
             </td>
-            <td class="num"><strong>${r.retainedCount}/${r.draftedCount}</strong></td>
+            <td class="num grp-divider"><strong>${r.retainedCount}</strong></td>
+            <td class="num">${r.draftedCount}</td>
             <td class="num">${r.retainedPct.toFixed(0)}%</td>
-            <td class="num"><strong>${r.draftOnlyPf.toFixed(1)}</strong></td>
-            <td class="num">${r.actualPf.toFixed(1)}</td>
-            <td class="num"><span class="badge ${netBadge}">${netSign}${r.moveNet.toFixed(1)}</span></td>
-            <td class="num">${r.draftTotalPts.toFixed(1)}</td>
+            <td class="num grp-divider"><strong>${r.actualPf.toFixed(1)}</strong></td>
+            <td class="num">${r.draftOnlyPf.toFixed(1)}</td>
+            <td class="grp-divider" style="text-align:center;"><span class="badge ${netBadge}">${netSign}${r.moveNet.toFixed(1)}</span></td>
           </tr>
         `;
       }).join("");
@@ -14007,23 +14158,19 @@
               <span class="manager-name">${r.name}</span>
             </div>
           </td>
-          <td class="num">
+          <td class="num grp-divider">
             <button type="button" class="count-pill-btn ${r.seasonEndingCount === 0 ? "zero" : ""}"
               onclick="event.stopPropagation(); openInjuryModal('${r.user_id}')">
               ${r.seasonEndingCount}
             </button>
           </td>
-          <td class="num">${r.draftedLostCount}</td>
-          <td class="num">${r.nonDraftedLostCount}</td>
-          <td class="num">
-            <button type="button" class="count-pill-btn ${r.earlyRoundLost === 0 ? "zero" : ""}"
-              onclick="event.stopPropagation(); openInjuryModal('${r.user_id}', 'RDS_1_5')" title="View Rounds 1–5 IR / Out losses">
-              ${r.earlyRoundLost}
-            </button>
-          </td>
           <td class="num">${r.weeksMissed}</td>
-          <td class="num">${r.activeIrOutCount}</td>
-          <td class="num">${r.winPct.toFixed(1)}%</td>
+          <td class="num grp-divider">
+            <strong>${r.draftedLostCount}</strong>${r.earlyRoundLost > 0 ? ` <button type="button" class="count-pill-btn" style="padding:1px 5px; font-size:10.5px;" onclick="event.stopPropagation(); openInjuryModal('${r.user_id}', 'RDS_1_5')" title="View Rounds 1–4 IR / Out losses">(${r.earlyRoundLost})</button>` : ` <span style="color:var(--text-muted); font-size:11px;">(0)</span>`}
+          </td>
+          <td class="num">${r.waiverFaLostCount}</td>
+          <td class="num">${r.tradeLostCount}</td>
+          <td class="grp-divider" style="text-align:center;">${r.activeIrOutCount}</td>
         </tr>
       `).join("");
     }
@@ -14062,7 +14209,7 @@
       const managerRow = rows.find(r => r.user_id === ownerUid);
       const allCasualties = managerRow ? managerRow.casualties : [];
       const filteredCasualties = allCasualties.filter(c => {
-        if (sourceFilter === "RDS_1_5") return c.isDrafted && Number(c.round) <= 5;
+        if (sourceFilter === "RDS_1_5") return c.isDrafted && Number(c.round) <= 4;
         if (sourceFilter === "DRAFTED") return c.isDrafted;
         if (sourceFilter === "NON_DRAFTED") return !c.isDrafted;
         return true;
@@ -14626,10 +14773,10 @@
         if (descEl) {
           descEl.innerHTML = `Tracks <strong>5th</strong> (lowest rank eligible for a 2nd W), <strong>6th</strong> (highest rank stuck with an extra L), <strong>2nd in Pts &amp; Lost</strong>, and <strong>6th + H2H Loss</strong>.`;
         }
-        if (col1El) col1El.textContent = "5th (2nd W)";
-        if (col2El) col2El.textContent = "6th (Extra L)";
-        if (col3El) col3El.textContent = "6th + Loss";
-        if (col4El) col4El.textContent = "2nd & Lost";
+        if (col1El) col1El.textContent = "5th";
+        if (col2El) col2El.textContent = "6th";
+        if (col3El) col3El.textContent = "6+L";
+        if (col4El) col4El.textContent = "2nd+L";
       } else {
         if (titleEl) titleEl.textContent = "Weekly Median & Tough-Break Luck (Standard H2H)";
         if (descEl) {
@@ -14727,7 +14874,8 @@
             avatar: meta.avatar,
             closeWins: 0,
             closeLosses: 0,
-            comebackWins: 0
+            comebackWins: 0,
+            comebackLosses: 0
           };
         }
         return managerMap[uid];
@@ -14818,6 +14966,7 @@
                 isMnfComeback = true;
                 deficitOvercome = preMnfLoser - preMnfWinner;
                 wRec.comebackWins += 1;
+                lRec.comebackLosses += 1;
                 events.push({
                   type: "COMEBACK_WIN",
                   season: s.season,
@@ -14835,6 +14984,24 @@
                   deficitOvercome,
                   mnfPlayers: mnfWinnerPlayers,
                   mnfOppPlayers: mnfLoserPlayers
+                });
+                events.push({
+                  type: "COMEBACK_LOSS",
+                  season: s.season,
+                  week: wk,
+                  isPlayoff,
+                  ownerId: loser.owner_id,
+                  ownerName: lRec.name,
+                  oppId: winner.owner_id,
+                  oppName: wRec.name,
+                  pts: loser.points,
+                  oppPts: winner.points,
+                  margin,
+                  preMnfPts: preMnfLoser,
+                  preMnfOppPts: preMnfWinner,
+                  deficitOvercome,
+                  mnfPlayers: mnfLoserPlayers,
+                  mnfOppPlayers: mnfWinnerPlayers
                 });
               }
             }
@@ -14923,18 +15090,22 @@
                 <span class="manager-name">${r.name}</span>
               </div>
             </td>
-            <td class="num">
+            <td class="grp-divider" style="text-align:center;">
               <button type="button" class="luck-pill-btn ${r.closeWins > 0 ? "win" : "zero"}"
                 onclick="openCloseGamesModal('${r.user_id}', 'CLOSE_WIN')">${r.closeWins}</button>
             </td>
-            <td class="num">
+            <td style="text-align:center;">
               <button type="button" class="luck-pill-btn ${r.closeLosses > 0 ? "loss" : "zero"}"
                 onclick="openCloseGamesModal('${r.user_id}', 'CLOSE_LOSS')">${r.closeLosses}</button>
             </td>
-            <td class="num">${pctLabel}</td>
-            <td class="num">
+            <td style="text-align:center;">${pctLabel}</td>
+            <td class="grp-divider" style="text-align:center;">
               <button type="button" class="luck-pill-btn ${r.comebackWins > 0 ? "gold" : "zero"}"
                 onclick="openCloseGamesModal('${r.user_id}', 'COMEBACK_WIN')">${r.comebackWins}</button>
+            </td>
+            <td style="text-align:center;">
+              <button type="button" class="luck-pill-btn ${r.comebackLosses > 0 ? "loss" : "zero"}"
+                onclick="openCloseGamesModal('${r.user_id}', 'COMEBACK_LOSS')">${r.comebackLosses}</button>
             </td>
           </tr>
         `;
@@ -14968,7 +15139,8 @@
       const typeLabels = {
         CLOSE_WIN: `Close Wins (< ${threshold.toFixed(1)} pts)`,
         CLOSE_LOSS: `Close Losses (< ${threshold.toFixed(1)} pts)`,
-        COMEBACK_WIN: "Comeback Wins (MNF)"
+        COMEBACK_WIN: "Comeback Wins (MNF)",
+        COMEBACK_LOSS: "Comeback Losses (MNF)"
       };
 
       const typeSel = document.getElementById("modalCloseTypeSelect");
@@ -14981,19 +15153,22 @@
       document.getElementById("closeGamesModalTitle").textContent = `${meta.name} — ${typeLabels[eventType] || "Close Games"}`;
       document.getElementById("closeGamesModalSub").textContent = eventType === "COMEBACK_WIN"
         ? "Games where the team trailed entering Monday Night Football and came back to win"
-        : `Matchups decided by less than ${threshold.toFixed(1)} point${threshold === 1 ? "" : "s"}`;
+        : eventType === "COMEBACK_LOSS"
+          ? "Games where the team led entering Monday Night Football and lost after MNF"
+          : `Matchups decided by less than ${threshold.toFixed(1)} point${threshold === 1 ? "" : "s"}`;
 
       const { events } = computeCloseGamesAndComebacks(seasonFilter, threshold);
       const matching = events.filter(ev => ev.ownerId === ownerUid && ev.type === eventType);
 
       if (matching.length > 0) {
-        if (eventType === "COMEBACK_WIN") {
+        if (eventType === "COMEBACK_WIN" || eventType === "COMEBACK_LOSS") {
           const avgDeficit = matching.reduce((sum, ev) => sum + ev.deficitOvercome, 0) / matching.length;
           const maxDeficit = Math.max(...matching.map(ev => ev.deficitOvercome));
+          const isCbWin = eventType === "COMEBACK_WIN";
           document.getElementById("closeGamesModalSummary").innerHTML = `
-            <span class="badge badge-gold">${matching.length} Comeback Win${matching.length === 1 ? "" : "s"}</span>
-            <span class="badge badge-win">Avg Deficit Overcome: ${avgDeficit.toFixed(2)} pts</span>
-            <span class="badge badge-neutral">Biggest Comeback: ${maxDeficit.toFixed(2)} pts</span>
+            <span class="badge ${isCbWin ? "badge-gold" : "badge-loss"}">${matching.length} Comeback ${isCbWin ? "Win" : "Loss"}${matching.length === 1 ? "" : (isCbWin ? "s" : "es")}</span>
+            <span class="badge badge-neutral">Avg MNF Swing: ${avgDeficit.toFixed(2)} pts</span>
+            <span class="badge badge-neutral">Biggest Swing: ${maxDeficit.toFixed(2)} pts</span>
           `;
         } else {
           const avgMargin = matching.reduce((sum, ev) => sum + ev.margin, 0) / matching.length;
@@ -15016,12 +15191,14 @@
             const badgeCls = ev.type === "COMEBACK_WIN" ? "badge-gold" : isWin ? "badge-win" : "badge-loss";
             const badgeTxt = ev.type === "COMEBACK_WIN"
               ? `Came back from -${ev.deficitOvercome.toFixed(2)}`
+              : ev.type === "COMEBACK_LOSS"
+                ? `Blew +${ev.deficitOvercome.toFixed(2)} MNF lead`
               : `${isWin ? "+" : "-"}${ev.margin.toFixed(2)} pts`;
 
-            const mnfDetailsHtml = ev.type === "COMEBACK_WIN"
+            const mnfDetailsHtml = (ev.type === "COMEBACK_WIN" || ev.type === "COMEBACK_LOSS")
               ? `
                 <div style="font-size:11px; color:var(--text-secondary); margin-top:6px; padding-top:5px; border-top:1px dashed var(--border);">
-                  Entering MNF: <strong>${ev.preMnfPts.toFixed(2)} – ${ev.preMnfOppPts.toFixed(2)}</strong> (trailed by ${ev.deficitOvercome.toFixed(2)} pts)
+                  Entering MNF: <strong>${ev.preMnfPts.toFixed(2)} – ${ev.preMnfOppPts.toFixed(2)}</strong> (${ev.type === "COMEBACK_WIN" ? "trailed" : "led"} by ${ev.deficitOvercome.toFixed(2)} pts)
                   ${ev.mnfPlayers.length > 0 ? `<div style="margin-top:2px; color:var(--gold);">MNF Starters: ${ev.mnfPlayers.join(", ")}</div>` : ""}
                 </div>
               `
@@ -15736,7 +15913,7 @@
       }
 
       function isOverlayOpen() {
-        const ids = ["tradeModalBackdrop", "tradeVizModalBackdrop", "draftCapitalModalBackdrop", "wireMovesModalBackdrop", "injuryModalBackdrop", "luckModalBackdrop", "commishModalBackdrop", "closeGamesModalBackdrop", "leagueIdModalBackdrop", "espnConnectModalBackdrop", "draftBoardModalBackdrop", "playerDetailModalBackdrop", "startSitModalBackdrop", "matchupDetailModalBackdrop", "teamProfileModalBackdrop", "aiDrawer"];
+        const ids = ["tradeModalBackdrop", "tradeVizModalBackdrop", "draftCapitalModalBackdrop", "wireMovesModalBackdrop", "injuryModalBackdrop", "luckModalBackdrop", "commishModalBackdrop", "closeGamesModalBackdrop", "leagueIdModalBackdrop", "espnConnectModalBackdrop", "draftBoardModalBackdrop", "playerDetailModalBackdrop", "playerWeekBreakdownModalBackdrop", "startSitModalBackdrop", "matchupDetailModalBackdrop", "teamProfileModalBackdrop", "aiDrawer"];
         return ids.some(id => {
           const el = document.getElementById(id);
           return el && !el.classList.contains("hidden");
@@ -15884,31 +16061,26 @@
     const WAIVER_SESSION_KEY = "sleeper_vault_waivers_unlocked_v1";
 
     const EXPERT_WAIVER_TARGETS = [
-      { name: "Antonio Williams", pos: "WR", team: "WAS", ffbRank: 1, fpRank: 1, note: "9-122 on 11 targets; stepping into top WR volume after Terry McLaurin injury (vs ARI / TEN / HOU)." },
-      { name: "Chris Rodriguez Jr.", pos: "RB", team: "JAX", ffbRank: 2, fpRank: 3, note: "Heavy home favorite vs TEN with strong early-down and goal-line carry share." },
-      { name: "Kaelon Black", pos: "RB", team: "SF", ffbRank: 10, fpRank: 2, note: "Premier league-winning handcuff behind Christian McCaffrey in Kyle Shanahan's offense." },
-      { name: "Omar Cooper Jr.", pos: "WR", team: "NYJ", ffbRank: 6, fpRank: 5, note: "High-upside rookie WR dropped during byes; big-play ceiling vs MIA." },
-      { name: "Jack Bech", pos: "WR", team: "LV", ffbRank: 3, fpRank: null, note: "Top-3 Fantasy Footballers WR target with steady slot/intermediate volume (@ CLE)." },
-      { name: "Adonai Mitchell", pos: "WR", team: "NYJ", ffbRank: 4, fpRank: null, note: "Expanding perimeter target share and vertical upside (@ MIA)." },
-      { name: "Ted Hurst III", pos: "WR", team: "TB", ffbRank: 5, fpRank: null, note: "64% snap share with red-zone size advantage vs CAR." },
-      { name: "Caleb Douglas", pos: "WR", team: "MIA", ffbRank: null, fpRank: 4, note: "Commanded a 30.3% target share last game; favorable matchup vs NYJ." },
-      { name: "Jonah Coleman", pos: "RB", team: "DEN", ffbRank: 1, fpRank: 6, note: "85% snap share backfield takeover in Denver, relegating J.K. Dobbins." },
-      { name: "Kenny Gainwell", pos: "RB", team: "TB", ffbRank: 9, fpRank: null, note: "PPR receiving-down & change-of-pace flex value vs CAR." },
-      { name: "Malachi Fields", pos: "WR", team: "BUF", ffbRank: 7, fpRank: null, note: "87% snap share near-every-down role on a playoff contender." },
-      { name: "Roman Wilson", pos: "WR", team: "PIT", ffbRank: 11, fpRank: null, note: "Growing target share in Pittsburgh's passing attack vs DEN." },
-      { name: "Jauan Jennings", pos: "WR", team: "MIN", ffbRank: 14, fpRank: null, note: "Reliable third-down and red-zone target vs ATL." },
-      { name: "Konata Mumpfield", pos: "WR", team: "LAR", ffbRank: 15, fpRank: null, note: "Elevated receiver snaps in Los Angeles' passing game vs GB." },
-      { name: "Xavier Hutchinson", pos: "WR", team: "HOU", ffbRank: 24, fpRank: null, note: "Deep-league flex stash vs BAL." },
-      { name: "Bam Knight", pos: "RB", team: "ARI", ffbRank: 23, fpRank: null, note: "Rotational backfield touch share vs WAS." },
-      { name: "Samaje Perine", pos: "RB", team: "CIN", ffbRank: 26, fpRank: null, note: "Passing-down RB in high-scoring Cincinnati offense vs NO." },
-      { name: "Jacory Croskey-Merritt", pos: "RB", team: "WAS", ffbRank: 8, fpRank: null, note: "Scored TD in return from injury; red-zone backfield role." },
-      { name: "Dawson Knox", pos: "TE", team: "BUF", ffbRank: 20, fpRank: null, note: "Red-zone TE streamer in high-total matchup vs KC." },
-      { name: "Pat Freiermuth", pos: "TE", team: "PIT", ffbRank: 21, fpRank: null, note: "Steady PPR tight end floor vs DEN." },
-      { name: "Mike Gesicki", pos: "TE", team: "CIN", ffbRank: 25, fpRank: null, note: "Coming off team-high receiving yardage; faces NO." },
-      { name: "Chig Okonkwo", pos: "TE", team: "TEN", ffbRank: 16, fpRank: null, note: "Productive TE streamer with 4+ catches per week." },
-      { name: "Fernando Mendoza", pos: "QB", team: "LV", ffbRank: 12, fpRank: null, note: "Coming off 20+ fantasy points; streaming QB upside @ CLE." },
-      { name: "Anthony Richardson Sr.", pos: "QB", team: "IND", ffbRank: 19, fpRank: null, note: "High-ceiling rushing QB streamer vs NYG." },
-      { name: "Geno Smith", pos: "QB", team: "NYJ", ffbRank: 27, fpRank: null, note: "Viable QB streamer in favorable matchup @ MIA." }
+      { name: "Treylon Burks", pos: "WR", team: "WAS", ffbRank: 1, fpRank: 1, note: "Steps into top WR volume in Washington after Antonio Williams meniscus surgery (vs TEN)." },
+      { name: "Justice Hill", pos: "RB", team: "BAL", ffbRank: 2, fpRank: 2, note: "Top NFL Week 13 overall waiver target with expanding backfield touches vs TB." },
+      { name: "Konata Mumpfield", pos: "WR", team: "LAR", ffbRank: 3, fpRank: 3, note: "High-snap Rams receiver emerging as a key Week 13 target vs KC." },
+      { name: "Chris Rodriguez Jr.", pos: "RB", team: "JAX", ffbRank: 4, fpRank: 4, note: "Lead early-down and goal-line backfield touches for Jacksonville (@ CHI)." },
+      { name: "Malachi Fields", pos: "WR", team: "NYG", ffbRank: 5, fpRank: 5, note: "Every-down perimeter receiver role heading into Week 13 vs SF." },
+      { name: "Cam Ward", pos: "QB", team: "TEN", ffbRank: 6, fpRank: 6, note: "Top Week 13 streaming QB option in a favorable matchup vs WAS." },
+      { name: "Josh Cameron", pos: "WR", team: "JAX", ffbRank: 7, fpRank: 8, note: "Growing target share in Jacksonville's passing offense (@ CHI)." },
+      { name: "Samaje Perine", pos: "RB", team: "CIN", ffbRank: 8, fpRank: 7, note: "High-floor PPR passing-down RB in Cincinnati's offense (@ CLE)." },
+      { name: "Tank Dell", pos: "WR", team: "HOU", ffbRank: 9, fpRank: 9, note: "Explosive downfield playmaker in Houston's passing attack (@ PIT)." },
+      { name: "Greg Dulcich", pos: "TE", team: "MIA", ffbRank: 10, fpRank: 10, note: "Top Week 13 TE streamer with strong seam/red-zone usage (@ DEN)." },
+      { name: "Kaelon Black", pos: "RB", team: "SF", ffbRank: 11, fpRank: 11, note: "High-upside 49ers backfield stash behind Christian McCaffrey (@ NYG)." },
+      { name: "Brenton Strange", pos: "TE", team: "JAX", ffbRank: 12, fpRank: 12, note: "Consistent target earner at tight end for Jacksonville (@ CHI)." },
+      { name: "Isaiah Likely", pos: "TE", team: "BAL", ffbRank: 13, fpRank: null, note: "85 targets on the season; strong TE1/streamer volume vs TB." },
+      { name: "Baker Mayfield", pos: "QB", team: "TB", ffbRank: 14, fpRank: 13, note: "Top Week 13 QB streamer in a high-total game vs LAC." },
+      { name: "Sam Darnold", pos: "QB", team: "SEA", ffbRank: 15, fpRank: 14, note: "Strong Week 13 streaming quarterback play at home vs DAL." },
+      { name: "Joe Milton III", pos: "QB", team: "PHI", ffbRank: 16, fpRank: 15, note: "Dual-threat QB upside in a plus matchup at Arizona." },
+      { name: "Brandon McManus", pos: "K", team: "LAR", ffbRank: 17, fpRank: 16, note: "Top-scoring kicker in Week 12 with back-to-back double-digit outings vs KC." },
+      { name: "Jake Elliott", pos: "K", team: "PHI", ffbRank: 18, fpRank: 17, note: "Back-to-back double-digit fantasy performances heading into ARI." },
+      { name: "Drew Stevens", pos: "K", team: "WAS", ffbRank: 19, fpRank: null, note: "30 total fantasy points over his last two games vs TEN." },
+      { name: "Dominic Zvada", pos: "K", team: "NYG", ffbRank: 20, fpRank: null, note: "Double-digit kicker points in three of his last four games vs SF." }
     ];
 
     function normalizePlayerNameKey(name) {
