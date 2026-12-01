@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="League Ledger" />
-  <title>League Ledger V5.10 — Multi-Season Analytics</title>
+  <title>League Ledger V5.11 — Multi-Season Analytics</title>
   <style>
     :root {
       color-scheme: dark;
@@ -404,7 +404,7 @@
     .table-wrap {
       overflow-x: auto;
       margin: 0 -10px;
-      padding: 0;
+      padding: 0 0 0 4px;
       position: relative;
       border-top: none;
       border-bottom: none;
@@ -2693,7 +2693,7 @@
 
   <div class="app-top-banner" id="topAppBanner">
     <span>League Ledger</span>
-    <span class="version-pill" id="appVersionBadge">V5.10</span>
+    <span class="version-pill" id="appVersionBadge">V5.11</span>
   </div>
 
   <div id="loadingSplashScreen" class="loading-splash hidden" role="status" aria-live="polite">
@@ -2995,7 +2995,7 @@
               <thead>
                 <tr class="grp-top-row">
                   <th rowspan="2" data-col="name" onclick="sortTable('efficiency', 'name')">Manager</th>
-                  <th rowspan="2" class="num" data-col="efficiencyPct" onclick="sortTable('efficiency', 'efficiencyPct')">Eff%</th>
+                  <th rowspan="2" style="text-align:center;" data-col="efficiencyPct" onclick="sortTable('efficiency', 'efficiencyPct')">Eff%</th>
                   <th colspan="3" class="grp-hdr-blue grp-divider" style="text-align:center;">Points Per Week</th>
                   <th rowspan="2" class="grp-divider" style="text-align:center; white-space:normal; line-height:1.15;" data-col="perfectWeeks" onclick="sortTable('efficiency', 'perfectWeeks')">Perfect<br>Weeks</th>
                   <th rowspan="2" style="text-align:center; white-space:normal; line-height:1.15;" data-col="worstBenchDiff" onclick="sortTable('efficiency', 'worstBenchDiff')">Worst<br>Week</th>
@@ -3073,7 +3073,7 @@
                 <tr class="grp-top-row">
                   <th rowspan="2" data-col="name" onclick="sortTable('adds', 'name')">Manager</th>
                   <th colspan="3" class="grp-hdr-green grp-divider" style="text-align:center;">Adds</th>
-                  <th rowspan="2" class="num grp-divider" data-col="dropsCount" onclick="sortTable('adds', 'dropsCount')">Drops</th>
+                  <th rowspan="2" class="grp-divider" style="text-align:center;" data-col="dropsCount" onclick="sortTable('adds', 'dropsCount')">Drops</th>
                 </tr>
                 <tr class="grp-sub-row">
                   <th class="grp-divider" style="text-align:center;" data-col="waiversCount" onclick="sortTable('adds', 'waiversCount')">Waiver</th>
@@ -4032,18 +4032,14 @@
   <!-- MODAL WINDOW 7: TEAM VISUALIZATIONS & CAREER ANALYTICS PAGE -->
   <div id="teamProfileModalBackdrop" class="modal-backdrop hidden" onclick="closeTeamProfileModalOnBackdrop(event)">
     <div class="modal-window" onclick="event.stopPropagation()" style="max-width:780px;">
-      <div class="modal-head">
-        <div style="display:flex; align-items:center; gap:8px; min-width:0;">
+      <div class="modal-head" style="flex-wrap:nowrap;">
+        <div style="display:flex; align-items:center; gap:6px; min-width:0; flex:1; overflow:hidden;">
           <div id="teamProfileHeaderAvatar"></div>
-          <div style="min-width:0;">
-            <div class="card-title" id="teamProfileModalTitle">Team Visualizations</div>
-            <div style="font-size:11px; color:var(--text-secondary);" id="teamProfileModalSub">All-time finishing positions, W-L-T breakdown &amp; scoring trends</div>
-          </div>
+          <select id="modalTeamProfileSelect" onchange="renderTeamProfileModal(this.value)" aria-label="Select Team"
+            style="padding:4px 6px; font-size:12px; font-weight:700; max-width:128px; flex-shrink:0;"></select>
+          <div class="card-title" id="teamProfileModalTitle" style="font-size:12px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">Team Visualisations</div>
         </div>
-        <div style="display:flex; gap:6px; align-items:center;">
-          <select id="modalTeamProfileSelect" onchange="renderTeamProfileModal(this.value)" style="padding:5px 8px; font-size:11.5px; max-width:150px;"></select>
-          <button class="btn-icon" onclick="closeTeamProfileModal()">✕ Close</button>
-        </div>
+        <button class="btn-icon" style="flex-shrink:0;" onclick="closeTeamProfileModal()">✕ Close</button>
       </div>
       <div class="modal-body" id="teamProfileModalBody"></div>
     </div>
@@ -4200,7 +4196,7 @@
     /* ==========================================================================
        1. HARDCODED LEAGUE ID, CACHE KEYS & AUTOMATIC THEME SYNC
        ========================================================================== */
-    const APP_VERSION = "V5.10";
+    const APP_VERSION = "V5.11";
     const CUSTOM_RULES_LEAGUE_ID = "1389754082821947392";
     const SLEEPER_BASE = "https://api.sleeper.app/v1";
     const ESPN_BASE = "https://lm-api-reads.fantasy.espn.com/apis/v3/games/ffl";
@@ -6688,7 +6684,21 @@
           ensure(s.champion_user_id).titles += 1;
         }
 
+        const playoffWeekStart = Number(s.playoff_week_start || 15);
         for (const [weekStr, entries] of Object.entries(s.matchups_by_week)) {
+          const wkNum = Number(weekStr);
+          const activeEntries = entries.filter(e => e.matchup_id !== null && e.matchup_id !== undefined);
+
+          let leagueMedian = null;
+          if (s.has_median_game && wkNum < playoffWeekStart && activeEntries.length > 0 && activeEntries.some(e => Number(e.points || 0) > 0)) {
+            const sortedPts = activeEntries.map(e => Number(e.points || 0)).sort((a, b) => b - a);
+            const n = sortedPts.length;
+            const mid = Math.floor(n / 2);
+            leagueMedian = n % 2 === 0
+              ? (sortedPts[mid - 1] + sortedPts[mid]) / 2
+              : sortedPts[mid];
+          }
+
           const byMatchup = {};
           for (const e of entries) {
             if (e.matchup_id === null || e.matchup_id === undefined) continue;
@@ -6699,6 +6709,13 @@
             st.apWins += e.all_play.wins;
             st.apLosses += e.all_play.losses;
             st.apTies += e.all_play.ties;
+
+            if (leagueMedian !== null && Number(e.points || 0) > 0) {
+              if (Number(e.points) > leagueMedian) st.wins++;
+              else if (Number(e.points) < leagueMedian) st.losses++;
+              else st.ties++;
+              totalGames++;
+            }
 
             if (e.points > highestScore.pts) {
               highestScore = { pts: e.points, manager: st.name, season: s.season, week: weekStr };
@@ -7523,12 +7540,25 @@
           }
         }
 
-        for (const entries of Object.values(s.matchups_by_week)) {
+        const injPlayoffStart = Number(s.playoff_week_start || 15);
+        for (const [wkStr, entries] of Object.entries(s.matchups_by_week)) {
+          const wkNum = Number(wkStr);
+          const activeEnts = entries.filter(e => e.matchup_id !== null && e.matchup_id !== undefined);
+          let medScore = null;
+          if (s.has_median_game && wkNum < injPlayoffStart && activeEnts.length > 0 && activeEnts.some(e => Number(e.points || 0) > 0)) {
+            const sp = activeEnts.map(e => Number(e.points || 0)).sort((a, b) => b - a);
+            const m = Math.floor(sp.length / 2);
+            medScore = sp.length % 2 === 0 ? (sp[m - 1] + sp[m]) / 2 : sp[m];
+          }
           const byMatchup = {};
-          for (const e of entries) {
-            if (e.matchup_id === null || e.matchup_id === undefined) continue;
+          for (const e of activeEnts) {
             if (!byMatchup[e.matchup_id]) byMatchup[e.matchup_id] = [];
             byMatchup[e.matchup_id].push(e);
+            if (medScore !== null && Number(e.points || 0) > 0) {
+              const stM = ensure(e.owner_id);
+              stM.games++;
+              if (Number(e.points) > medScore) stM.wins++;
+            }
           }
           for (const pair of Object.values(byMatchup)) {
             if (pair.length !== 2) continue;
@@ -8394,20 +8424,27 @@
         let playoffSort = 5;
 
         const pubStatus = publishedClinch[r.user_id] || null;
+        const canEvaluateMath = playoffTeams >= 2 && divisionsCount <= 1;
+        const canReachMyMin = sorted.filter(o => o.user_id !== r.user_id && o.maxWins >= r.minWins).length;
+        const strictlyAheadOfMyMax = sorted.filter(o => o.user_id !== r.user_id && o.minWins > r.maxWins).length;
 
-        if (pubStatus === "CLINCHED_BYE") {
+        const mathClinchedBye = canEvaluateMath && byeSpots > 0 && canReachMyMin < byeSpots;
+        const mathClinchedPlayoff = canEvaluateMath && canReachMyMin < playoffTeams;
+        const mathEliminated = canEvaluateMath && strictlyAheadOfMyMax >= playoffTeams;
+
+        if (pubStatus === "CLINCHED_BYE" || mathClinchedBye) {
           playoffCode = "CLINCHED_BYE";
-          playoffLabel = "z - Clinched Bye";
+          playoffLabel = "Z - Clinched Bye";
           playoffBadgeCls = "badge-clinched-bye";
           playoffSort = 1;
-        } else if (pubStatus === "CLINCHED") {
+        } else if (pubStatus === "CLINCHED" || mathClinchedPlayoff) {
           playoffCode = "CLINCHED";
-          playoffLabel = "x - Clinched";
+          playoffLabel = "X - Clinched";
           playoffBadgeCls = "badge-win";
           playoffSort = 2;
-        } else if (pubStatus === "OUT") {
+        } else if (pubStatus === "OUT" || mathEliminated) {
           playoffCode = "OUT";
-          playoffLabel = "e - Out";
+          playoffLabel = "E - Eliminated";
           playoffBadgeCls = "badge-loss";
           playoffSort = 6;
         } else if (hasBracket || remWeeks === 0) {
@@ -8415,61 +8452,30 @@
           const isPlayoffTeam = hasBracket ? bracketPlayoffUids.has(r.user_id) : (rank <= effectivePlayoffTeams);
           if (isByeTeam) {
             playoffCode = "CLINCHED_BYE";
-            playoffLabel = "z - Clinched Bye";
+            playoffLabel = "Z - Clinched Bye";
             playoffBadgeCls = "badge-clinched-bye";
             playoffSort = 1;
           } else if (isPlayoffTeam) {
             playoffCode = "CLINCHED";
-            playoffLabel = "x - Clinched";
+            playoffLabel = "X - Clinched";
             playoffBadgeCls = "badge-win";
             playoffSort = 2;
           } else {
             playoffCode = "OUT";
-            playoffLabel = "e - Out";
+            playoffLabel = "E - Eliminated";
             playoffBadgeCls = "badge-loss";
             playoffSort = 6;
           }
+        } else if (remWeeks <= 2) {
+          playoffCode = "CONTENTION";
+          playoffLabel = "In Contention";
+          playoffBadgeCls = "badge-in-hunt";
+          playoffSort = 4;
         } else {
-          // Regular season in progress: ONLY mark Clinched or Out if playoffTeams is known AND mathematically certain
-          const canEvaluateMath = playoffTeams >= 2 && divisionsCount <= 1;
-          const canReachMyMin = sorted.filter(o => o.user_id !== r.user_id && o.maxWins >= r.minWins).length;
-          const strictlyAheadOfMyMax = sorted.filter(o => o.user_id !== r.user_id && o.minWins > r.maxWins).length;
-
-          const clinchedBye = canEvaluateMath && byeSpots > 0 && canReachMyMin < byeSpots;
-          const clinchedPlayoff = canEvaluateMath && canReachMyMin < playoffTeams;
-          const eliminated = canEvaluateMath && strictlyAheadOfMyMax >= playoffTeams;
-
-          if (clinchedBye) {
-            playoffCode = "CLINCHED_BYE";
-            playoffLabel = "z - Clinched Bye";
-            playoffBadgeCls = "badge-clinched-bye";
-            playoffSort = 1;
-          } else if (clinchedPlayoff) {
-            playoffCode = "CLINCHED";
-            playoffLabel = "x - Clinched";
-            playoffBadgeCls = "badge-win";
-            playoffSort = 2;
-          } else if (eliminated) {
-            playoffCode = "OUT";
-            playoffLabel = "e - Out";
-            playoffBadgeCls = "badge-loss";
-            playoffSort = 6;
-          } else if (byeSpots > 0 && rank <= byeSpots) {
-            playoffCode = "BYE_POS";
-            playoffLabel = "Bye Seed";
-            playoffBadgeCls = "badge-gold";
-            playoffSort = 3;
-          } else if (rank <= effectivePlayoffTeams) {
-            playoffCode = "PLAYOFF_POS";
-            playoffLabel = "Playoff Seed";
-            playoffBadgeCls = "badge-bye";
-            playoffSort = 4;
-          } else {
-            playoffCode = "HUNT";
-            playoffLabel = "In Hunt";
-            playoffBadgeCls = "badge-in-hunt";
-            playoffSort = 5;
-          }
+          playoffCode = "NONE";
+          playoffLabel = "";
+          playoffBadgeCls = "badge-neutral";
+          playoffSort = rank;
         }
 
         return {
@@ -8550,7 +8556,7 @@
         return `
           <tr class="clickable-row" onclick="openTeamProfileModal('${r.user_id}')" title="Open ${r.name} visualizations">
             <td><strong>${r.rank}</strong></td>
-            <td><span class="badge ${r.playoffBadgeCls}">${r.playoffLabel}</span></td>
+            <td>${r.playoffLabel ? `<span class="badge ${r.playoffBadgeCls}">${r.playoffLabel}</span>` : `<span style="color:var(--text-muted); font-size:11px;">—</span>`}</td>
             <td>
               <div class="manager-cell">
                 ${renderAvatar(r)}
@@ -9063,6 +9069,7 @@
               <div class="manager-cell">
                 ${renderAvatar(r)}
                 <span class="manager-name" style="color:var(--accent); text-decoration:underline;">${r.name}</span>
+                ${(homePlayoffStatusByUid[r.user_id]?.playoffCode === "CLINCHED_BYE") ? `<span class="badge badge-clinched-bye" style="font-size:9px; padding:0 4px;" title="Playoffs plus Bye">Z</span>` : (homePlayoffStatusByUid[r.user_id]?.playoffCode === "CLINCHED") ? `<span class="badge badge-win" style="font-size:9px; padding:0 4px;" title="Clinched Playoffs">X</span>` : (homePlayoffStatusByUid[r.user_id]?.playoffCode === "OUT") ? `<span class="badge badge-loss" style="font-size:9px; padding:0 4px;" title="Eliminated">E</span>` : ""}
               </div>
             </td>
             <td class="num">${r.titles > 0 ? `<span class="badge badge-gold">🏆 ${r.titles}</span>` : "-"}</td>
@@ -9071,7 +9078,7 @@
             <td class="num">${r.pf.toFixed(1)}</td>
             <td class="num">${r.maxPf.toFixed(1)}</td>
             <td class="num" style="color:var(--loss);">${r.benchLeft.toFixed(1)}</td>
-            <td class="num"><span class="badge ${effBadge}">${r.efficiencyPct.toFixed(1)}%</span></td>
+            <td style="text-align:center;"><span class="badge ${effBadge}">${r.efficiencyPct.toFixed(1)}%</span></td>
           </tr>
         `;
       }).join("");
@@ -9566,12 +9573,9 @@
       const avatarBox = document.getElementById("teamProfileHeaderAvatar");
       if (avatarBox) avatarBox.innerHTML = renderAvatar(meta);
 
-      document.getElementById("teamProfileModalTitle").textContent = `${meta.name} — Team Visualizations`;
+      document.getElementById("teamProfileModalTitle").textContent = `${formatManagerShortName(meta.name)} Team Visualisations`;
       const data = computeTeamCareerVisualizations(uid);
       const { yearly, avgFinish, totalWins, totalLosses, totalTies, careerPpg, overallLeagueAvgPpg, titles, maxTeamsInLeague } = data;
-
-      document.getElementById("teamProfileModalSub").textContent =
-        `${yearly.length} Season${yearly.length === 1 ? "" : "s"} • Career Record ${totalWins}-${totalLosses}${totalTies ? `-${totalTies}` : ""}`;
 
       if (yearly.length === 0) {
         body.innerHTML = `<p style="font-size:13px; color:var(--text-secondary);">No historical season data found for ${meta.name}.</p>`;
@@ -9834,20 +9838,7 @@
         worstBenchDiff: r => r.worstBench?.diff || 0
       });
 
-      const active = rows.filter(r => r.weeksLogged > 0);
-      if (active.length > 0) {
-        const mostEfficient = [...active].sort((a, b) => b.efficiencyPct - a.efficiencyPct)[0];
-        const mostBenchPpg = [...active].sort((a, b) => b.avgBenchLeft - a.avgBenchLeft)[0];
-        const worstSingle = [...active].sort((a, b) => b.worstBench.diff - a.worstBench.diff)[0];
-
-        document.getElementById("effHighlightStrip").innerHTML = `
-          <span class="badge badge-win">Sharpest Manager: ${mostEfficient.name} (${mostEfficient.efficiencyPct.toFixed(1)}%)</span>
-          <span class="badge badge-loss">Most Bench PPG: ${mostBenchPpg.name} (${mostBenchPpg.avgBenchLeft.toFixed(1)} PPG)</span>
-          <span class="badge badge-neutral">Biggest Single-Wk Miss: ${worstSingle.name} (-${worstSingle.worstBench.diff.toFixed(1)} in ${worstSingle.worstBench.season} W${worstSingle.worstBench.week})</span>
-        `;
-      } else {
-        document.getElementById("effHighlightStrip").innerHTML = "";
-      }
+      document.getElementById("effHighlightStrip").innerHTML = "";
 
       document.getElementById("efficiencyBody").innerHTML = rows.map(r => {
         const effBadge = r.efficiencyPct >= 88
@@ -12379,7 +12370,7 @@
             <button type="button" class="luck-pill-btn ${r.totalWire > 0 ? "gold" : "zero"}"
               onclick="event.stopPropagation(); openWireMovesModal('${r.user_id}', 'ALL')" title="View all wire moves for ${r.name}">${r.totalWire}</button>
           </td>
-          <td class="num grp-divider">
+          <td class="grp-divider" style="text-align:center;">
             <button type="button" class="luck-pill-btn ${r.dropsCount > 0 ? "loss" : "zero"}"
               onclick="event.stopPropagation(); openWireMovesModal('${r.user_id}', 'DROP')" title="View drops for ${r.name}">${r.dropsCount}</button>
           </td>
@@ -13682,13 +13673,7 @@
         return;
       }
 
-      const topRetainer = [...managerRows].sort((a, b) => b.retainedCount - a.retainedCount)[0];
-      const topDrafter = [...managerRows].sort((a, b) => b.draftOnlyPf - a.draftOnlyPf)[0];
-
-      document.getElementById("draftHighlightStrip").innerHTML = `
-        <span class="badge badge-gold">Most Drafted Kept: ${topRetainer.name} (${topRetainer.retainedCount}/${topRetainer.draftedCount})</span>
-        <span class="badge badge-win">Best Draft-Only Avg: ${topDrafter.name} (${topDrafter.draftOnlyPf.toFixed(1)} pts/yr)</span>
-      `;
+      document.getElementById("draftHighlightStrip").innerHTML = "";
 
       document.getElementById("draftBody").innerHTML = managerRows.map(r => {
         const netSign = r.moveNet >= 0 ? "+" : "";
@@ -15695,6 +15680,26 @@
       if (e.target.id === "matchupDetailModalBackdrop") closeMatchupDetailModal();
     }
 
+    function estimateUnplayedPlayerProjection(pid, seasonObj, weekNum) {
+      const sPts = Number(seasonObj?.scoring_settings?.rec || 0);
+      const cached = playerSeasonLogsCache[`${pid}_${seasonObj.season}`];
+      const projEntry = cached?.projByWeek?.[String(weekNum)];
+      if (projEntry?.stats && typeof projEntry.stats === "object") {
+        const p = computeFantasyPtsFromRawStats(projEntry.stats, seasonObj.scoring_settings || {});
+        if (p > 0) return p;
+      }
+      const pos = getPlayerPos(pid);
+      const baseByPos = {
+        QB: 17.5,
+        RB: 10.5 + sPts * 3.0,
+        WR: 10.0 + sPts * 4.0,
+        TE: 8.2 + sPts * 3.5,
+        K: 7.5,
+        DEF: 7.0
+      };
+      return baseByPos[pos] || 8.0;
+    }
+
     function openMatchupDetailModal(seasonStr, weekNum, uidA, uidB) {
       const s = appData.seasons.find(item => String(item.season) === String(seasonStr));
       if (!s) return;
@@ -15712,6 +15717,18 @@
       const isPlayoff = Number(weekNum) >= playoffStart;
       const slotDefs = buildSeasonSlotDefs(s.roster_positions);
       const startingSlots = s.roster_positions || [];
+      const isLiveSeason = String(appData.nflState?.season || "") === String(s.season);
+      const curNflWk = Number(appData.nflState?.week || 0);
+      const teamStates = appData.teamGameStateBySeasonWeek?.[`${s.season}_${weekNum}`] || {};
+
+      const isUnplayedStarter = (pid, pts) => {
+        if (!pid || !isLiveSeason || Number(weekNum) < curNflWk) return false;
+        const nflTm = getPlayerNflTeam(pid);
+        const gameSt = nflTm ? String(teamStates[nflTm] || "").toLowerCase() : "";
+        if (gameSt === "pre") return true;
+        if (!gameSt && Number(pts || 0) === 0 && Number(weekNum) >= curNflWk) return true;
+        return false;
+      };
 
       const buildTeamBoxScore = (entry) => {
         const starters = entry.starters || [];
@@ -15723,26 +15740,34 @@
           const rawPid = starters[idx];
           const isEmpty = isEmptyLineupSlotPid(rawPid);
           const pid = isEmpty ? null : rawPid;
-          const pts = isEmpty
+          const rawPts = isEmpty
             ? 0
             : (sPts[idx] !== undefined ? Number(sPts[idx] || 0) : Number(pPtsMap[pid] || 0));
+          const unplayed = !isEmpty && isUnplayedStarter(pid, rawPts);
+          const dispPts = unplayed ? estimateUnplayedPlayerProjection(pid, s, weekNum) : rawPts;
           return {
             slotLabel: def.label,
             pid,
             name: isEmpty ? "Empty" : getPlayerNameOnly(pid),
             pos: isEmpty ? "-" : getPlayerPos(pid),
-            pts
+            pts: dispPts,
+            isProj: unplayed
           };
         });
 
         const benchRows = (entry.players || [])
           .filter(pid => !isEmptyLineupSlotPid(pid) && !starterSet.has(pid))
-          .map(pid => ({
-            pid,
-            name: getPlayerNameOnly(pid),
-            pos: getPlayerPos(pid),
-            pts: Number(pPtsMap[pid] || 0)
-          }))
+          .map(pid => {
+            const rawPts = Number(pPtsMap[pid] || 0);
+            const unplayed = isUnplayedStarter(pid, rawPts);
+            return {
+              pid,
+              name: getPlayerNameOnly(pid),
+              pos: getPlayerPos(pid),
+              pts: unplayed ? estimateUnplayedPlayerProjection(pid, s, weekNum) : rawPts,
+              isProj: unplayed
+            };
+          })
           .sort((a, b) => b.pts - a.pts);
 
         const actualPts = Number(entry.points || 0);
@@ -15785,23 +15810,25 @@
         `${s.season} Season • Week ${weekNum}${isPlayoff ? " (Playoffs)" : " (Regular Season)"}`;
 
       const slotComparisonHtml = slotDefs.map((def, idx) => {
-        const stA = boxA.starterRows[idx] || { name: "-", pos: "-", pts: 0, pid: null };
-        const stB = boxB.starterRows[idx] || { name: "-", pos: "-", pts: 0, pid: null };
-        const aSlotEdge = stA.pts > stB.pts;
-        const bSlotEdge = stB.pts > stA.pts;
+        const stA = boxA.starterRows[idx] || { name: "-", pos: "-", pts: 0, pid: null, isProj: false };
+        const stB = boxB.starterRows[idx] || { name: "-", pos: "-", pts: 0, pid: null, isProj: false };
+        const aSlotEdge = !stA.isProj && !stB.isProj && stA.pts > stB.pts;
+        const bSlotEdge = !stA.isProj && !stB.isProj && stB.pts > stA.pts;
+        const aPtsStyle = stA.isProj ? "color:#b89748; font-weight:700;" : (aSlotEdge ? "color:var(--win); font-weight:800;" : "color:var(--text-primary); font-weight:700;");
+        const bPtsStyle = stB.isProj ? "color:#b89748; font-weight:700;" : (bSlotEdge ? "color:var(--win); font-weight:800;" : "color:var(--text-primary); font-weight:700;");
 
         return `
           <tr>
             <td>
               <div style="font-weight:600; ${aSlotEdge ? "color:var(--win);" : ""}">${stA.name}</div>
-              <div style="font-size:10.5px; color:var(--text-secondary);">${stA.pos} • <strong style="${aSlotEdge ? "color:var(--win);" : "color:var(--text-primary);"}">${stA.pts.toFixed(2)}</strong></div>
+              <div style="font-size:10.5px; color:var(--text-secondary);">${stA.pos} • <span style="${aPtsStyle}">${stA.pts.toFixed(1)}</span></div>
             </td>
             <td style="text-align:center;">
               <span class="boxscore-slot-pill">${def.label}</span>
             </td>
             <td style="text-align:right;">
               <div style="font-weight:600; ${bSlotEdge ? "color:var(--win);" : ""}">${stB.name}</div>
-              <div style="font-size:10.5px; color:var(--text-secondary);"><strong style="${bSlotEdge ? "color:var(--win);" : "color:var(--text-primary);"}">${stB.pts.toFixed(2)}</strong> • ${stB.pos}</div>
+              <div style="font-size:10.5px; color:var(--text-secondary);"><span style="${bPtsStyle}">${stB.pts.toFixed(1)}</span> • ${stB.pos}</div>
             </td>
           </tr>
         `;
@@ -15812,11 +15839,12 @@
           return `<div style="font-size:11.5px; color:var(--text-secondary);">No bench players logged.</div>`;
         }
         return benchRows.map(b => {
-          const outscoredStarter = b.pts > minStarterPts && b.pts > 0;
+          const outscoredStarter = !b.isProj && b.pts > minStarterPts && b.pts > 0;
+          const bStyle = b.isProj ? "color:#b89748; font-weight:700;" : (outscoredStarter ? "color:var(--gold); font-weight:700;" : "");
           return `
             <div class="trade-asset">
               <span>${b.name} <span style="color:var(--text-secondary);">(${b.pos})</span></span>
-              <span class="asset-pts" style="${outscoredStarter ? "color:var(--gold); font-weight:700;" : ""}">${b.pts.toFixed(2)} pts</span>
+              <span class="asset-pts" style="${bStyle}">${b.pts.toFixed(1)} pts</span>
             </div>
           `;
         }).join("");
@@ -16567,7 +16595,7 @@
         });
       }
 
-      // 2. Merge live Sleeper Trending Adds
+      // 2. Merge live Sleeper Trending Adds in Sleeper's exact returned trending order
       sleeperTrending.forEach((tr, idx) => {
         const pid = String(tr.player_id);
         const pEntry = appData.players[pid];
@@ -16584,18 +16612,18 @@
           existing.pid = pid;
           existing.sleeperAdds = addsCount;
           existing.sleeperRank = idx + 1;
-          existing.score += trendBonus + 12; // Multi-source consensus boost
+          existing.score += trendBonus + 12;
         } else {
           mergedMap.set(norm, {
             pid,
             name: rawName,
             pos,
-            team: "",
+            team: (pEntry && typeof pEntry === "object" && pEntry.t) ? pEntry.t : "",
             ffbRank: null,
             fpRank: null,
             sleeperAdds: addsCount,
             sleeperRank: idx + 1,
-            note: `Trending #${idx + 1} on Sleeper with +${addsCount.toLocaleString()} adds in the last 24h.`,
+            note: `Trending #${idx + 1} on Sleeper with +${addsCount.toLocaleString()} adds.`,
             score: trendBonus
           });
         }
@@ -16612,7 +16640,7 @@
           isTaken: Boolean(takenBy),
           sourceCount
         };
-      }).sort((a, b) => b.score - a.score || (a.ffbRank || 99) - (b.ffbRank || 99));
+      });
 
       const availableTotal = allCandidates.filter(c => !c.isTaken).length;
       const takenTotal = allCandidates.filter(c => c.isTaken).length;
@@ -16626,7 +16654,7 @@
         `;
       }
 
-      const filtered = allCandidates.filter(c => {
+      let filtered = allCandidates.filter(c => {
         if (posFilter !== "ALL" && c.pos !== posFilter) return false;
         if (availFilter === "AVAILABLE" && c.isTaken) return false;
         if (sourceFilter === "MULTI" && c.sourceCount < 2) return false;
@@ -16635,6 +16663,12 @@
         if (sourceFilter === "SLEEPER" && !c.sleeperAdds) return false;
         return true;
       });
+
+      if (sourceFilter === "SLEEPER") {
+        filtered = [...filtered].sort((a, b) => (a.sleeperRank || 9999) - (b.sleeperRank || 9999));
+      } else {
+        filtered = [...filtered].sort((a, b) => b.score - a.score || (a.ffbRank || 99) - (b.ffbRank || 99));
+      }
 
       if (filtered.length === 0) {
         listEl.innerHTML = `<p style="font-size:13px; color:var(--text-secondary);">No waiver targets match the selected filters.</p>`;
@@ -16650,7 +16684,7 @@
           badges.push(`<span class="src-pill src-fp">FantasyPros #${c.fpRank}</span>`);
         }
         if (c.sleeperAdds > 0) {
-          badges.push(`<span class="src-pill src-sleeper">Sleeper Trending +${c.sleeperAdds.toLocaleString()}</span>`);
+          badges.push(`<span class="src-pill src-sleeper">Sleeper #${c.sleeperRank || (idx + 1)} (+${c.sleeperAdds.toLocaleString()})</span>`);
         }
 
         const statusBadge = c.isTaken
@@ -16664,10 +16698,10 @@
             <div style="min-width:0; flex:1;">
               <div>
                 <span class="waiver-player-name ${c.isTaken ? "taken" : ""}">
-                  #${idx + 1} <a class="waiver-player-link" href="${playerUrl}" target="_blank" rel="noopener noreferrer">${c.name}</a>
+                  ${idx + 1}. <a class="waiver-player-link" href="${playerUrl}" target="_blank" rel="noopener noreferrer" title="Open ${c.name} player page">${c.name}</a>
                 </span>
-                <span style="font-size:11.5px; color:var(--text-secondary); margin-left:4px;">
-                  (${c.pos}${c.team ? ` • ${c.team}` : ""})
+                <span style="font-size:11px; color:var(--text-secondary); margin-left:5px;">
+                  <strong>${c.pos}</strong>${c.team ? ` • ${c.team}` : ""}
                 </span>
               </div>
               <div class="waiver-subtext">${c.note}</div>
