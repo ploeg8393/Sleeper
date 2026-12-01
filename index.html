@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Fantasy Insights" />
-  <title>Fantasy Insights V5.5 — Multi-Season Analytics</title>
+  <title>Fantasy Insights V5.6 — Multi-Season Analytics</title>
   <style>
     :root {
       color-scheme: dark;
@@ -1587,6 +1587,138 @@
       font-weight: 800;
     }
 
+    /* Ultra-Compact 2-Level Header Player Game Log Table */
+    .player-gamelog-wrap {
+      overflow-x: auto;
+      margin: 0 -8px;
+      padding: 0 8px;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    table.player-gamelog-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 10.5px;
+      font-variant-numeric: tabular-nums;
+      line-height: 1.2;
+    }
+
+    table.player-gamelog-table th {
+      cursor: default;
+      user-select: none;
+      white-space: nowrap;
+    }
+
+    table.player-gamelog-table th:hover {
+      background: inherit;
+      color: inherit;
+    }
+
+    table.player-gamelog-table tr.gl-group-row th {
+      font-size: 9px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      padding: 3px 4px;
+      text-align: center;
+      border-top: 1px solid var(--border-strong);
+      border-bottom: 1px solid var(--border-strong);
+    }
+
+    table.player-gamelog-table th.gl-grp-wk {
+      background: var(--bg-subtle);
+      color: var(--text-secondary);
+      text-align: left;
+      padding: 3px 5px;
+      position: sticky;
+      left: 0;
+      z-index: 3;
+      border-right: 1px solid var(--border-strong);
+    }
+
+    table.player-gamelog-table th.gl-grp-general {
+      background: rgba(99, 164, 219, 0.16);
+      color: #93c5fd;
+    }
+
+    table.player-gamelog-table th.gl-grp-passing {
+      background: rgba(167, 139, 250, 0.16);
+      color: #c4b5fd;
+    }
+
+    table.player-gamelog-table th.gl-grp-rushing {
+      background: rgba(76, 195, 138, 0.16);
+      color: #6ee7b7;
+    }
+
+    table.player-gamelog-table th.gl-grp-receiving {
+      background: rgba(224, 179, 84, 0.16);
+      color: #fcd34d;
+    }
+
+    table.player-gamelog-table th.gl-grp-misc {
+      background: rgba(229, 115, 115, 0.16);
+      color: #fca5a5;
+    }
+
+    table.player-gamelog-table tr.gl-sub-row th {
+      font-size: 9px;
+      font-weight: 700;
+      text-transform: uppercase;
+      padding: 3px 3.5px;
+      text-align: right;
+      color: var(--text-secondary);
+      background: var(--bg-subtle);
+      border-bottom: 1px solid var(--border-strong);
+    }
+
+    table.player-gamelog-table th.gl-group-start,
+    table.player-gamelog-table td.gl-group-start {
+      border-left: 1px solid var(--border-strong);
+    }
+
+    table.player-gamelog-table td {
+      padding: 4px 3.5px;
+      font-size: 10.5px;
+      text-align: right;
+      white-space: nowrap;
+      border-bottom: 1px solid rgba(54, 62, 74, 0.55);
+    }
+
+    table.player-gamelog-table td.gl-wk-cell {
+      text-align: left;
+      padding: 4px 5px;
+      position: sticky;
+      left: 0;
+      background: var(--bg-surface);
+      z-index: 2;
+      font-weight: 700;
+      border-right: 1px solid var(--border-strong);
+    }
+
+    table.player-gamelog-table tr.clickable-row:hover td.gl-wk-cell {
+      background: var(--bg-hover);
+    }
+
+    table.player-gamelog-table tr.gl-selected-row td {
+      background: var(--accent-soft);
+    }
+
+    table.player-gamelog-table tr.gl-selected-row td.gl-wk-cell {
+      background: #223547;
+    }
+
+    table.player-gamelog-table tr.summary-row td {
+      padding: 4.5px 3.5px;
+      font-size: 10.5px;
+      background: var(--bg-subtle);
+      border-top: 1px solid var(--border-strong);
+    }
+
+    table.player-gamelog-table tr.summary-row td.gl-wk-cell {
+      background: var(--bg-subtle);
+    }
+
     .draft-cell-ppg {
       font-size: 10px;
       font-weight: 700;
@@ -2439,7 +2571,7 @@
 
   <div class="app-top-banner" id="topAppBanner">
     <span>Fantasy Insights</span>
-    <span class="version-pill" id="appVersionBadge">V5.5</span>
+    <span class="version-pill" id="appVersionBadge">V5.6</span>
   </div>
 
   <div id="loadingSplashScreen" class="loading-splash hidden" role="status" aria-live="polite">
@@ -3917,7 +4049,7 @@
     /* ==========================================================================
        1. HARDCODED LEAGUE ID, CACHE KEYS & AUTOMATIC THEME SYNC
        ========================================================================== */
-    const APP_VERSION = "V5.5";
+    const APP_VERSION = "V5.6";
     const CUSTOM_RULES_LEAGUE_ID = "1389754082821947392";
     const SLEEPER_BASE = "https://api.sleeper.app/v1";
     const ESPN_BASE = "https://lm-api-reads.fantasy.espn.com/apis/v3/games/ffl";
@@ -10801,87 +10933,388 @@
       renderPlayerProfileModal();
     }
 
-    function formatPertinentGameStats(statsObj, pos, status) {
-      if (status === "BYE") return `<span style="color:var(--accent);">NFL Bye Week</span>`;
-      if (status === "UNPLAYED") return `<span style="color:var(--text-muted);">Upcoming</span>`;
-      if (!statsObj || typeof statsObj !== "object") {
-        return status === "IR" ? "Injured Reserve" : status === "OUT" ? "Inactive / Out" : "No stats";
-      }
-
+    function buildPlayerGameLogColumnSpec(pos) {
       const p = String(pos || "").toUpperCase();
-      const parts = [];
 
-      const passAtt = Number(statsObj.pass_att || 0);
-      const passCmp = Number(statsObj.pass_cmp || 0);
-      const passYd = Number(statsObj.pass_yd || 0);
-      const passTd = Number(statsObj.pass_td || 0);
-      const passInt = Number(statsObj.pass_int || 0);
+      const calcSnapPct = (st) => {
+        if (!st || typeof st !== "object") return null;
+        const offSnp = Number(st.off_snp || 0);
+        const tmOffSnp = Number(st.tm_off_snp || 0);
+        if (tmOffSnp > 0 && offSnp >= 0) {
+          return Math.min(100, Math.round((offSnp / tmOffSnp) * 100));
+        }
+        const defSnp = Number(st.def_snp || 0);
+        const tmDefSnp = Number(st.tm_def_snp || 0);
+        if (tmDefSnp > 0 && defSnp >= 0) {
+          return Math.min(100, Math.round((defSnp / tmDefSnp) * 100));
+        }
+        const stSnp = Number(st.st_snp || 0);
+        const tmStSnp = Number(st.tm_st_snp || 0);
+        if (tmStSnp > 0 && stSnp >= 0) {
+          return Math.min(100, Math.round((stSnp / tmStSnp) * 100));
+        }
+        return null;
+      };
 
-      const rushAtt = Number(statsObj.rush_att || 0);
-      const rushYd = Number(statsObj.rush_yd || 0);
-      const rushTd = Number(statsObj.rush_td || 0);
+      const generalGroup = {
+        key: "general",
+        label: "General",
+        hdrCls: "gl-grp-general",
+        cols: [
+          {
+            key: "pts",
+            label: "Pts",
+            isPts: true,
+            getVal: (t) => t.actualPts !== null ? Number(t.actualPts) : null,
+            fmt: (v) => v !== null ? v.toFixed(1) : "-"
+          },
+          {
+            key: "snapPct",
+            label: "Snap%",
+            getVal: (t) => calcSnapPct(t.rawActualStats),
+            fmt: (v) => v !== null ? `${v}%` : "-"
+          }
+        ]
+      };
 
-      const rec = Number(statsObj.rec || 0);
-      const recTgt = Number(statsObj.rec_tgt || 0);
-      const recYd = Number(statsObj.rec_yd || 0);
-      const recTd = Number(statsObj.rec_td || 0);
-      const fumLost = Number(statsObj.fum_lost || 0);
+      const passingGroup = {
+        key: "passing",
+        label: "Passing",
+        hdrCls: "gl-grp-passing",
+        cols: [
+          { key: "pass_att", label: "Att", getVal: (t) => Number(t.rawActualStats?.pass_att || 0) },
+          { key: "pass_cmp", label: "Cmp", getVal: (t) => Number(t.rawActualStats?.pass_cmp || 0) },
+          { key: "pass_yd",  label: "Yds", getVal: (t) => Math.round(Number(t.rawActualStats?.pass_yd || 0)) },
+          { key: "pass_td",  label: "TD",  isTd: true, getVal: (t) => Number(t.rawActualStats?.pass_td || 0) },
+          { key: "pass_int", label: "INT", isNeg: true, getVal: (t) => Number(t.rawActualStats?.pass_int || 0) },
+          { key: "pass_sack", label: "Sck", isNeg: true, getVal: (t) => Number(t.rawActualStats?.pass_sack ?? t.rawActualStats?.sack_taken ?? 0) }
+        ]
+      };
 
-      if (p === "QB" || passAtt > 0 || passYd !== 0 || passTd > 0) {
-        const passSegs = [];
-        if (passAtt > 0) passSegs.push(`${passCmp}/${passAtt}`);
-        passSegs.push(`${Math.round(passYd)} Pass Yds`);
-        if (passTd > 0) passSegs.push(`${passTd} TD`);
-        if (passInt > 0) passSegs.push(`${passInt} INT`);
-        parts.push(passSegs.join(", "));
+      const rushingGroup = {
+        key: "rushing",
+        label: "Rushing",
+        hdrCls: "gl-grp-rushing",
+        cols: [
+          { key: "rush_att", label: "Att", getVal: (t) => Number(t.rawActualStats?.rush_att || 0) },
+          { key: "rush_yd",  label: "Yds", getVal: (t) => Math.round(Number(t.rawActualStats?.rush_yd || 0)) },
+          { key: "rush_td",  label: "TD",  isTd: true, getVal: (t) => Number(t.rawActualStats?.rush_td || 0) }
+        ]
+      };
+
+      const receivingGroup = {
+        key: "receiving",
+        label: "Receiving",
+        hdrCls: "gl-grp-receiving",
+        cols: [
+          { key: "rec",    label: "Rec", getVal: (t) => Number(t.rawActualStats?.rec || 0) },
+          { key: "rec_yd", label: "Yds", getVal: (t) => Math.round(Number(t.rawActualStats?.rec_yd || 0)) },
+          { key: "rec_td", label: "TD",  isTd: true, getVal: (t) => Number(t.rawActualStats?.rec_td || 0) }
+        ]
+      };
+
+      const getFumblesVal = (t) => {
+        const st = t.rawActualStats || {};
+        return Math.max(Number(st.fum || 0), Number(st.fum_lost || 0));
+      };
+
+      const getRetYdsVal = (t) => {
+        const st = t.rawActualStats || {};
+        return Math.round(Number(st.kr_yd || 0) + Number(st.pr_yd || 0));
+      };
+
+      const getMiscTdVal = (t) => {
+        const st = t.rawActualStats || {};
+        return Number(st.st_td || 0) + Number(st.fum_rec_td || 0) + Number(st.kr_td || 0) + Number(st.pr_td || 0);
+      };
+
+      if (p === "QB") {
+        return [
+          generalGroup,
+          passingGroup,
+          rushingGroup,
+          {
+            key: "misc",
+            label: "Misc",
+            hdrCls: "gl-grp-misc",
+            cols: [
+              { key: "fum", label: "Fum", isNeg: true, getVal: getFumblesVal }
+            ]
+          }
+        ];
       }
 
-      if (rushAtt > 0 || rushYd !== 0 || rushTd > 0) {
-        const rushSegs = [];
-        if (rushAtt > 0) rushSegs.push(`${rushAtt} Car`);
-        rushSegs.push(`${Math.round(rushYd)} Rush Yds`);
-        if (rushTd > 0) rushSegs.push(`${rushTd} TD`);
-        parts.push(rushSegs.join(", "));
+      const fullMiscGroup = {
+        key: "misc",
+        label: "Misc",
+        hdrCls: "gl-grp-misc",
+        cols: [
+          { key: "fum",     label: "Fum", isNeg: true, getVal: getFumblesVal },
+          { key: "ret_yd",  label: "Ret", getVal: getRetYdsVal },
+          { key: "misc_td", label: "TD",  isTd: true, getVal: getMiscTdVal }
+        ]
+      };
+
+      if (p === "RB") {
+        return [
+          generalGroup,
+          rushingGroup,
+          receivingGroup,
+          fullMiscGroup
+        ];
       }
 
-      if (rec > 0 || recTgt > 0 || recYd !== 0 || recTd > 0) {
-        const recSegs = [];
-        recSegs.push(recTgt > 0 ? `${rec}/${recTgt} Rec` : `${rec} Rec`);
-        recSegs.push(`${Math.round(recYd)} Yds`);
-        if (recTd > 0) recSegs.push(`${recTd} TD`);
-        parts.push(recSegs.join(", "));
-      }
-
-      if (fumLost > 0) {
-        parts.push(`${fumLost} Fum Lost`);
+      if (p === "WR" || p === "TE") {
+        return [
+          generalGroup,
+          receivingGroup,
+          rushingGroup,
+          fullMiscGroup
+        ];
       }
 
       if (p === "K") {
-        const fgm = Number(statsObj.fgm || 0);
-        const fga = Number(statsObj.fga || fgm + Number(statsObj.fgmiss || 0));
-        const xpm = Number(statsObj.xpm || 0);
-        const xpa = Number(statsObj.xpa || xpm + Number(statsObj.xpmiss || 0));
-        if (fga > 0 || fgm > 0) parts.push(`${fgm}/${fga} FG`);
-        if (xpa > 0 || xpm > 0) parts.push(`${xpm}/${xpa} XP`);
+        return [
+          generalGroup,
+          {
+            key: "kicking",
+            label: "Kicking",
+            hdrCls: "gl-grp-passing",
+            cols: [
+              { key: "fgm", label: "FGM", getVal: (t) => Number(t.rawActualStats?.fgm || 0) },
+              { key: "fga", label: "FGA", getVal: (t) => Number(t.rawActualStats?.fga || (Number(t.rawActualStats?.fgm || 0) + Number(t.rawActualStats?.fgmiss || 0))) },
+              { key: "xpm", label: "XPM", getVal: (t) => Number(t.rawActualStats?.xpm || 0) },
+              { key: "xpa", label: "XPA", getVal: (t) => Number(t.rawActualStats?.xpa || (Number(t.rawActualStats?.xpm || 0) + Number(t.rawActualStats?.xpmiss || 0))) }
+            ]
+          },
+          {
+            key: "misc",
+            label: "Misc",
+            hdrCls: "gl-grp-misc",
+            cols: [
+              { key: "fum", label: "Fum", isNeg: true, getVal: getFumblesVal }
+            ]
+          }
+        ];
       }
 
       if (p === "DEF") {
-        const sack = Number(statsObj.sack || 0);
-        const defInt = Number(statsObj.int || 0);
-        const fumRec = Number(statsObj.fum_rec || 0);
-        const defTd = Number(statsObj.def_td || 0) + Number(statsObj.st_td || 0);
-        const ptsAllow = statsObj.pts_allow !== undefined ? Number(statsObj.pts_allow) : null;
-        if (sack > 0) parts.push(`${sack} Sack`);
-        if (defInt > 0) parts.push(`${defInt} INT`);
-        if (fumRec > 0) parts.push(`${fumRec} FR`);
-        if (defTd > 0) parts.push(`${defTd} TD`);
-        if (ptsAllow !== null) parts.push(`${ptsAllow} PA`);
+        return [
+          {
+            key: "general",
+            label: "General",
+            hdrCls: "gl-grp-general",
+            cols: [
+              generalGroup.cols[0],
+              { key: "pts_allow", label: "PA", getVal: (t) => t.rawActualStats?.pts_allow !== undefined ? Number(t.rawActualStats.pts_allow) : null, fmt: (v) => v !== null ? String(v) : "-" }
+            ]
+          },
+          {
+            key: "defense",
+            label: "Defense",
+            hdrCls: "gl-grp-rushing",
+            cols: [
+              { key: "sack",    label: "Sck", getVal: (t) => Number(t.rawActualStats?.sack || 0) },
+              { key: "int",     label: "INT", getVal: (t) => Number(t.rawActualStats?.int || 0) },
+              { key: "fum_rec", label: "FR",  getVal: (t) => Number(t.rawActualStats?.fum_rec || 0) },
+              { key: "safe",    label: "Saf", getVal: (t) => Number(t.rawActualStats?.safe || 0) }
+            ]
+          },
+          {
+            key: "misc",
+            label: "Misc",
+            hdrCls: "gl-grp-misc",
+            cols: [
+              { key: "ret_yd", label: "Ret", getVal: getRetYdsVal },
+              { key: "def_td", label: "TD",  isTd: true, getVal: (t) => Number(t.rawActualStats?.def_td || 0) + Number(t.rawActualStats?.st_td || 0) }
+            ]
+          }
+        ];
       }
 
-      if (parts.length === 0) {
-        return status === "IR" ? "Injured Reserve" : status === "OUT" ? "Inactive / Out" : "0 stats";
-      }
-      return parts.join(" • ");
+      // Default fallback for any other offensive/flex position
+      return [
+        generalGroup,
+        receivingGroup,
+        rushingGroup,
+        fullMiscGroup
+      ];
+    }
+
+    function buildUltraCompactPlayerGameLogHtml(timeline, pPos, seasonYear, avgActual, avgProj) {
+      const groups = buildPlayerGameLogColumnSpec(pPos);
+      const flatCols = [];
+      groups.forEach(grp => {
+        grp.cols.forEach((col, cIdx) => {
+          flatCols.push({
+            ...col,
+            groupKey: grp.key,
+            isGroupStart: cIdx === 0
+          });
+        });
+      });
+
+      const totalStatCols = flatCols.length;
+
+      const groupHeaderCells = groups.map(grp =>
+        `<th colspan="${grp.cols.length}" class="${grp.hdrCls} gl-group-start">${grp.label}</th>`
+      ).join("");
+
+      const subHeaderCells = flatCols.map(col =>
+        `<th class="${col.isGroupStart ? "gl-group-start" : ""}">${col.label}</th>`
+      ).join("");
+
+      // Track season totals for summary row
+      const colSums = {};
+      const snapVals = [];
+      for (const col of flatCols) colSums[col.key] = 0;
+
+      const rowsHtml = timeline.map(t => {
+        const isSel = t.wk === activePlayerModalSelectedWeek;
+        const oppTxt = t.opp ? ` <span style="color:var(--text-muted); font-size:9px; font-weight:500;">${t.opp}</span>` : "";
+        const wkCell = `<td class="gl-wk-cell">W${t.wk}${oppTxt}</td>`;
+
+        if (t.status === "BYE") {
+          return `
+            <tr class="clickable-row ${isSel ? "gl-selected-row" : ""}" onclick="selectPlayerBreakdownWeek(${t.wk})">
+              ${wkCell}
+              <td colspan="${totalStatCols}" class="gl-group-start" style="text-align:center;">
+                <span class="badge badge-bye" style="font-size:9px; padding:1px 6px;">BYE</span>
+              </td>
+            </tr>
+          `;
+        }
+
+        if (t.status === "IR" || t.status === "OUT") {
+          return `
+            <tr class="clickable-row ${isSel ? "gl-selected-row" : ""}" onclick="selectPlayerBreakdownWeek(${t.wk})">
+              ${wkCell}
+              <td colspan="${totalStatCols}" class="gl-group-start" style="text-align:center;">
+                <span class="badge badge-loss" style="font-size:9px; padding:1px 6px;">${t.status}</span>
+              </td>
+            </tr>
+          `;
+        }
+
+        if (t.status === "UNPLAYED") {
+          const projNote = t.projPts !== null && t.projPts > 0 ? ` • Proj ${t.projPts.toFixed(1)}` : "";
+          return `
+            <tr class="clickable-row ${isSel ? "gl-selected-row" : ""}" onclick="selectPlayerBreakdownWeek(${t.wk})">
+              ${wkCell}
+              <td colspan="${totalStatCols}" class="gl-group-start" style="text-align:center; color:var(--text-muted); font-size:9.5px;">
+                Upcoming${projNote}
+              </td>
+            </tr>
+          `;
+        }
+
+        const hasActual = t.actualPts !== null && (t.hasRealStatActivity || t.status === "STARTED" || t.status === "BENCHED");
+        const hasProj = t.projPts !== null && t.projPts > 0;
+
+        const cellsHtml = flatCols.map(col => {
+          const startCls = col.isGroupStart ? "gl-group-start" : "";
+          if (col.isPts) {
+            if (!hasActual) {
+              return `<td class="${startCls}" style="color:var(--text-muted);">-</td>`;
+            }
+            const val = Number(t.actualPts || 0);
+            colSums[col.key] += val;
+            let colorStyle = "font-weight:700; color:var(--text-primary);";
+            if (hasProj) {
+              if (val > t.projPts) colorStyle = "font-weight:800; color:var(--win);";
+              else if (val < t.projPts) colorStyle = "font-weight:800; color:var(--gold);";
+            }
+            return `<td class="${startCls}" style="${colorStyle}">${val.toFixed(1)}</td>`;
+          }
+
+          if (!t.rawActualStats && !hasActual) {
+            return `<td class="${startCls}" style="color:var(--text-muted);">-</td>`;
+          }
+
+          const rawVal = col.getVal(t);
+          if (col.key === "snapPct") {
+            if (rawVal === null || rawVal === undefined) {
+              return `<td class="${startCls}" style="color:var(--text-muted);">-</td>`;
+            }
+            snapVals.push(rawVal);
+            return `<td class="${startCls}" style="color:var(--text-secondary);">${rawVal}%</td>`;
+          }
+
+          if (rawVal === null || rawVal === undefined) {
+            return `<td class="${startCls}" style="color:var(--text-muted);">-</td>`;
+          }
+
+          colSums[col.key] += Number(rawVal || 0);
+          const disp = col.fmt ? col.fmt(rawVal) : String(rawVal);
+
+          if (Number(rawVal) === 0) {
+            return `<td class="${startCls}" style="color:var(--text-muted); opacity:0.55;">0</td>`;
+          }
+          if (col.isTd && Number(rawVal) > 0) {
+            return `<td class="${startCls}" style="color:var(--win); font-weight:800;">${disp}</td>`;
+          }
+          if (col.isNeg && Number(rawVal) > 0) {
+            return `<td class="${startCls}" style="color:var(--loss); font-weight:700;">${disp}</td>`;
+          }
+          return `<td class="${startCls}" style="color:var(--text-primary); font-weight:600;">${disp}</td>`;
+        }).join("");
+
+        return `
+          <tr class="clickable-row ${isSel ? "gl-selected-row" : ""}" onclick="selectPlayerBreakdownWeek(${t.wk})"
+            title="Tap for Week ${t.wk} point breakdown">
+            ${wkCell}
+            ${cellsHtml}
+          </tr>
+        `;
+      }).join("");
+
+      const avgSnapPct = snapVals.length > 0
+        ? Math.round(snapVals.reduce((a, b) => a + b, 0) / snapVals.length)
+        : null;
+
+      const summaryCellsHtml = flatCols.map(col => {
+        const startCls = col.isGroupStart ? "gl-group-start" : "";
+        if (col.isPts) {
+          return `<td class="${startCls}"><strong>${colSums[col.key].toFixed(1)}</strong></td>`;
+        }
+        if (col.key === "snapPct") {
+          return `<td class="${startCls}" style="color:var(--text-secondary);">${avgSnapPct !== null ? `${avgSnapPct}%` : "-"}</td>`;
+        }
+        if (col.key === "pts_allow") {
+          return `<td class="${startCls}">-</td>`;
+        }
+        const tot = colSums[col.key] || 0;
+        return `<td class="${startCls}">${tot}</td>`;
+      }).join("");
+
+      return `
+        <div class="team-viz-card" style="margin-bottom:0; padding:9px 10px;">
+          <div class="team-viz-card-head" style="margin-bottom:6px;">
+            <span class="team-viz-card-title">${seasonYear} Game Log</span>
+            <span style="font-size:10.5px; color:var(--text-secondary);">Pts: <span style="color:var(--win); font-weight:700;">Above Proj</span> • <span style="color:var(--gold); font-weight:700;">Below Proj</span></span>
+          </div>
+          <div class="player-gamelog-wrap">
+            <table class="player-gamelog-table">
+              <thead>
+                <tr class="gl-group-row">
+                  <th rowspan="2" class="gl-grp-wk">Wk</th>
+                  ${groupHeaderCells}
+                </tr>
+                <tr class="gl-sub-row">
+                  ${subHeaderCells}
+                </tr>
+              </thead>
+              <tbody>
+                ${rowsHtml}
+                <tr class="summary-row">
+                  <td class="gl-wk-cell">Total</td>
+                  ${summaryCellsHtml}
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      `;
     }
 
     function closePlayerDetailModal() {
@@ -11522,88 +11955,11 @@
         `;
       };
 
-      // 3. Game Log with Pertinent Stats (shown only when opened from the Players tab;
-      //    omitted from other popups as requested)
-      let gameLogSectionHtml = "";
-      if (activePlayerModalSource === "PLAYERS") {
-        const weeklyRowsHtml = timeline.map(t => {
-          const isSel = t.wk === activePlayerModalSelectedWeek;
-          const statusBadge = t.status === "STARTED"
-            ? `<span class="badge badge-win">Started</span>`
-            : t.status === "BENCHED"
-              ? `<span class="badge badge-gold">Benched</span>`
-              : t.status === "IR"
-                ? `<span class="badge badge-loss">IR</span>`
-                : t.status === "OUT"
-                  ? `<span class="badge badge-loss">OUT</span>`
-                  : t.status === "BYE"
-                    ? `<span class="badge badge-bye">BYE</span>`
-                    : t.status === "UNPLAYED"
-                      ? `<span style="color:var(--text-muted);">-</span>`
-                      : `<span class="badge badge-neutral">FA</span>`;
-
-          const hasActual = t.actualPts !== null && t.status !== "BYE" && (t.hasRealStatActivity || t.status === "STARTED" || t.status === "BENCHED");
-          const hasProj = t.projPts !== null && t.projPts > 0 && t.status !== "BYE";
-
-          let actColorStyle = "";
-          if (hasActual && hasProj) {
-            if (t.actualPts > t.projPts) {
-              actColorStyle = "color:var(--win); font-weight:800;";
-            } else if (t.actualPts < t.projPts) {
-              actColorStyle = "color:var(--gold); font-weight:800;";
-            } else {
-              actColorStyle = "font-weight:700;";
-            }
-          } else if (hasActual) {
-            actColorStyle = "font-weight:700;";
-          }
-
-          const actTxt = hasActual ? `<span style="${actColorStyle}">${t.actualPts.toFixed(1)}</span>` : "-";
-          const projTxt = hasProj ? t.projPts.toFixed(1) : "-";
-          const pertinentStatsHtml = formatPertinentGameStats(t.rawActualStats, pPos, t.status);
-
-          return `
-            <tr class="clickable-row" onclick="selectPlayerBreakdownWeek(${t.wk})"
-              style="${isSel ? "background:var(--accent-soft);" : ""}" title="Tap to view Week ${t.wk} point breakdown">
-              <td><strong>Wk ${t.wk}</strong>${t.opp ? ` <span style="font-size:10.5px; color:var(--text-muted);">(${t.opp})</span>` : ""}</td>
-              <td style="white-space:normal; min-width:145px; font-size:11.5px; color:var(--text-primary);">${pertinentStatsHtml}</td>
-              <td>
-                <div style="display:flex; align-items:center; gap:5px; flex-wrap:wrap;">
-                  ${statusBadge}
-                  ${t.ownerName && t.ownerName !== "Free Agent" ? `<span style="font-size:11px; color:var(--text-secondary);">${t.ownerName}</span>` : ""}
-                </div>
-              </td>
-              <td class="num" style="color:var(--text-secondary);">${projTxt}</td>
-              <td class="num">${actTxt}</td>
-            </tr>
-          `;
-        }).join("");
-
-        gameLogSectionHtml = `
-          <div class="team-viz-card" style="margin-bottom:0;">
-            <div class="team-viz-card-head">
-              <span class="team-viz-card-title">${seasonObj.season} Season Game Log</span>
-              <span style="font-size:11px; color:var(--text-secondary);">Actual: <span style="color:var(--win); font-weight:700;">Above Proj</span> • <span style="color:var(--gold); font-weight:700;">Below Proj</span></span>
-            </div>
-            <div class="table-wrap">
-              <table>
-                <thead>
-                  <tr>
-                    <th>Week</th>
-                    <th>Game Stats</th>
-                    <th>Team / Status</th>
-                    <th class="num">Proj</th>
-                    <th class="num">Actual</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  ${weeklyRowsHtml}
-                </tbody>
-              </table>
-            </div>
-          </div>
-        `;
-      }
+      // 3. Ultra-Compact 2-Level Header Game Log (shown only when opened from the Players tab;
+      //    omitted from other popups)
+      const gameLogSectionHtml = activePlayerModalSource === "PLAYERS"
+        ? buildUltraCompactPlayerGameLogHtml(timeline, pPos, seasonObj.season, avgActual, avgProj)
+        : "";
 
       body.innerHTML = `
         <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:10px;">
