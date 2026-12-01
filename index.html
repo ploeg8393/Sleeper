@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Fantasy Insights" />
-  <title>Fantasy Insights V5.7 — Multi-Season Analytics</title>
+  <title>Fantasy Insights V5.8 — Multi-Season Analytics</title>
   <style>
     :root {
       color-scheme: dark;
@@ -1666,7 +1666,7 @@
       font-weight: 700;
       text-transform: uppercase;
       padding: 3px 3.5px;
-      text-align: right;
+      text-align: center;
       color: var(--text-secondary);
       background: var(--bg-subtle);
       border-bottom: 1px solid var(--border-strong);
@@ -1680,7 +1680,7 @@
     table.player-gamelog-table td {
       padding: 4px 3.5px;
       font-size: 10.5px;
-      text-align: right;
+      text-align: center;
       white-space: nowrap;
       border-bottom: 1px solid rgba(54, 62, 74, 0.55);
     }
@@ -1775,6 +1775,45 @@
     table.players-compact-table td {
       font-size: 11.5px;
       padding: 5px 4px;
+    }
+
+    /* Frozen Far-Left Manager Column on Horizontal Scroll */
+    table.frozen-mgr-table thead th:first-child,
+    table.frozen-mgr-table tbody tr:not(.positions-inline-detail-row) td:first-child {
+      position: sticky;
+      left: 0;
+      padding-left: 3px;
+      padding-right: 4px;
+      box-shadow: inset -1px 0 0 var(--border-strong);
+    }
+
+    table.frozen-mgr-table thead th:first-child {
+      z-index: 4;
+      background: var(--bg-subtle);
+    }
+
+    table.frozen-mgr-table tbody tr:not(.positions-inline-detail-row) td:first-child {
+      z-index: 2;
+      background: var(--bg-surface);
+    }
+
+    table.frozen-mgr-table tbody tr.clickable-row:hover td:first-child {
+      background: var(--bg-hover);
+    }
+
+    table.frozen-mgr-table tbody tr.summary-row td:first-child {
+      background: var(--bg-subtle);
+      z-index: 3;
+    }
+
+    table.frozen-mgr-table .manager-cell {
+      gap: 5px;
+      max-width: none;
+    }
+
+    /* Center sub-headers and values under secondary headers */
+    table.grouped-analytics-table tr.grp-sub-row th {
+      text-align: center;
     }
 
     .draft-cell-ppg {
@@ -2629,7 +2668,7 @@
 
   <div class="app-top-banner" id="topAppBanner">
     <span>Fantasy Insights</span>
-    <span class="version-pill" id="appVersionBadge">V5.7</span>
+    <span class="version-pill" id="appVersionBadge">V5.8</span>
   </div>
 
   <div id="loadingSplashScreen" class="loading-splash hidden" role="status" aria-live="polite">
@@ -2744,7 +2783,7 @@
             <div class="card-title">All-Time Playoff & Championship Leaderboard</div>
           </div>
           <div class="table-wrap">
-            <table data-sort-table="playoffs">
+            <table class="frozen-mgr-table" data-sort-table="playoffs">
               <thead>
                 <tr>
                   <th data-col="name" onclick="sortTable('playoffs', 'name')">Manager</th>
@@ -2854,7 +2893,6 @@
                   <th data-col="name" onclick="sortTable('players', 'name')">Player</th>
                   <th class="num" data-col="pts" onclick="sortTable('players', 'pts')">Pts</th>
                   <th class="num" data-col="ppg" onclick="sortTable('players', 'ppg')">PPG</th>
-                  <th class="num" data-col="yds" onclick="sortTable('players', 'yds')">Yds</th>
                   <th class="num" data-col="rosterPct" onclick="sortTable('players', 'rosterPct')">Rost%</th>
                   <th class="num" data-col="trending" onclick="sortTable('players', 'trending')">Trend</th>
                 </tr>
@@ -2877,7 +2915,7 @@
             Average weekly single-starter points for each actual starting lineup slot. Tap any manager row to expand their starter breakdown and current roster right below.
           </p>
           <div class="table-wrap">
-            <table data-sort-table="positions">
+            <table class="frozen-mgr-table" data-sort-table="positions">
               <thead id="positionsHead">
                 <tr>
                   <th data-col="name" onclick="sortTable('positions', 'name')">Manager</th>
@@ -2905,7 +2943,7 @@
           </p>
           <div id="startSitHighlightStrip" style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:10px;"></div>
           <div class="table-wrap">
-            <table data-sort-table="startSitLuck">
+            <table class="frozen-mgr-table" data-sort-table="startSitLuck">
               <thead>
                 <tr>
                   <th data-col="name" onclick="sortTable('startSitLuck', 'name')">Manager</th>
@@ -2928,7 +2966,7 @@
           </p>
           <div id="effHighlightStrip" style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:10px;"></div>
           <div class="table-wrap">
-            <table class="grouped-analytics-table" data-sort-table="efficiency">
+            <table class="grouped-analytics-table frozen-mgr-table" data-sort-table="efficiency">
               <thead>
                 <tr class="grp-top-row">
                   <th rowspan="2" data-col="name" onclick="sortTable('efficiency', 'name')">Manager</th>
@@ -2938,9 +2976,9 @@
                   <th rowspan="2" style="text-align:center; white-space:normal; line-height:1.15;" data-col="worstBenchDiff" onclick="sortTable('efficiency', 'worstBenchDiff')">Worst<br>Week</th>
                 </tr>
                 <tr class="grp-sub-row">
-                  <th class="num grp-divider" data-col="actualPpg" onclick="sortTable('efficiency', 'actualPpg')">Actual</th>
-                  <th class="num" data-col="maxPpg" onclick="sortTable('efficiency', 'maxPpg')">Max</th>
-                  <th class="num" data-col="avgBenchLeft" onclick="sortTable('efficiency', 'avgBenchLeft')">Bench</th>
+                  <th class="grp-divider" style="text-align:center;" data-col="actualPpg" onclick="sortTable('efficiency', 'actualPpg')">Actual</th>
+                  <th style="text-align:center;" data-col="maxPpg" onclick="sortTable('efficiency', 'maxPpg')">Max</th>
+                  <th style="text-align:center;" data-col="avgBenchLeft" onclick="sortTable('efficiency', 'avgBenchLeft')">Bench</th>
                 </tr>
               </thead>
               <tbody id="efficiencyBody"></tbody>
@@ -2959,7 +2997,7 @@
             Tap a <strong>Manager</strong> to see all of their trades, or tap their <strong>Top Trade Partner</strong> to see deals between those two managers.
           </p>
           <div class="table-wrap">
-            <table data-sort-table="trades">
+            <table class="frozen-mgr-table" data-sort-table="trades">
               <thead>
                 <tr>
                   <th data-col="name" onclick="sortTable('trades', 'name')">Manager</th>
@@ -2981,7 +3019,7 @@
             Tracks each manager's total traded draft picks and average draft round given away vs. acquired.
           </p>
           <div class="table-wrap">
-            <table data-sort-table="pickTrades">
+            <table class="frozen-mgr-table" data-sort-table="pickTrades">
               <thead>
                 <tr>
                   <th data-col="name" onclick="sortTable('pickTrades', 'name')">Manager</th>
@@ -3005,7 +3043,7 @@
             Tap any manager's <strong>Waiver</strong>, <strong>FA</strong>, <strong>Tot</strong>, or <strong>Drops</strong> count to inspect their full move log (including competing waiver claims).
           </p>
           <div class="table-wrap">
-            <table class="grouped-analytics-table" data-sort-table="adds">
+            <table class="grouped-analytics-table frozen-mgr-table" data-sort-table="adds">
               <thead>
                 <tr class="grp-top-row">
                   <th rowspan="2" data-col="name" onclick="sortTable('adds', 'name')">Manager</th>
@@ -3013,9 +3051,9 @@
                   <th rowspan="2" class="num grp-divider" data-col="dropsCount" onclick="sortTable('adds', 'dropsCount')">Drops</th>
                 </tr>
                 <tr class="grp-sub-row">
-                  <th class="num grp-divider" data-col="waiversCount" onclick="sortTable('adds', 'waiversCount')">Waiver</th>
-                  <th class="num" data-col="faCount" onclick="sortTable('adds', 'faCount')">FA</th>
-                  <th class="num" data-col="totalWire" onclick="sortTable('adds', 'totalWire')">Tot</th>
+                  <th class="grp-divider" style="text-align:center;" data-col="waiversCount" onclick="sortTable('adds', 'waiversCount')">Waiver</th>
+                  <th style="text-align:center;" data-col="faCount" onclick="sortTable('adds', 'faCount')">FA</th>
+                  <th style="text-align:center;" data-col="totalWire" onclick="sortTable('adds', 'totalWire')">Tot</th>
                 </tr>
               </thead>
               <tbody id="addsActivityBody"></tbody>
@@ -3039,7 +3077,7 @@
           </p>
           <div id="commishHighlightStrip" style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:10px;"></div>
           <div class="table-wrap">
-            <table data-sort-table="commish">
+            <table class="frozen-mgr-table" data-sort-table="commish">
               <thead>
                 <tr>
                   <th data-col="name" onclick="sortTable('commish', 'name')">Manager</th>
@@ -3082,7 +3120,7 @@
           </p>
           <div id="draftHighlightStrip" style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:10px;"></div>
           <div class="table-wrap">
-            <table class="grouped-analytics-table" data-sort-table="draft">
+            <table class="grouped-analytics-table frozen-mgr-table" data-sort-table="draft">
               <thead>
                 <tr class="grp-top-row">
                   <th rowspan="2" data-col="name" onclick="sortTable('draft', 'name')">Manager</th>
@@ -3091,11 +3129,11 @@
                   <th rowspan="2" class="grp-divider" style="text-align:center; white-space:normal; line-height:1.15;" data-col="moveNet" onclick="sortTable('draft', 'moveNet')">Move<br>Net/yr</th>
                 </tr>
                 <tr class="grp-sub-row">
-                  <th class="num grp-divider" data-col="retainedCount" onclick="sortTable('draft', 'retainedCount')">Kept</th>
-                  <th class="num" data-col="draftedCount" onclick="sortTable('draft', 'draftedCount')">Tot</th>
-                  <th class="num" data-col="retainedPct" onclick="sortTable('draft', 'retainedPct')">%</th>
-                  <th class="num grp-divider" data-col="actualPf" onclick="sortTable('draft', 'actualPf')">Actual</th>
-                  <th class="num" data-col="draftOnlyPf" onclick="sortTable('draft', 'draftOnlyPf')">Draft Only</th>
+                  <th class="grp-divider" style="text-align:center;" data-col="retainedCount" onclick="sortTable('draft', 'retainedCount')">Kept</th>
+                  <th style="text-align:center;" data-col="draftedCount" onclick="sortTable('draft', 'draftedCount')">Tot</th>
+                  <th style="text-align:center;" data-col="retainedPct" onclick="sortTable('draft', 'retainedPct')">%</th>
+                  <th class="grp-divider" style="text-align:center;" data-col="actualPf" onclick="sortTable('draft', 'actualPf')">Actual</th>
+                  <th style="text-align:center;" data-col="draftOnlyPf" onclick="sortTable('draft', 'draftOnlyPf')">Draft Only</th>
                 </tr>
               </thead>
               <tbody id="draftBody"></tbody>
@@ -3157,20 +3195,21 @@
             Tracks players who were <strong>on a manager's team when they went on IR or Out</strong> (both drafted players still on their roster and waiver/trade acquisitions). Tap <strong>IR / Out</strong> for the full sortable breakdown.
           </p>
           <div class="table-wrap">
-            <table class="grouped-analytics-table" data-sort-table="injuries">
+            <table class="grouped-analytics-table frozen-mgr-table" data-sort-table="injuries">
               <thead>
                 <tr class="grp-top-row">
                   <th rowspan="2" data-col="name" onclick="sortTable('injuries', 'name')">Manager</th>
                   <th colspan="2" class="grp-hdr-red grp-divider" style="text-align:center;">Totals</th>
-                  <th colspan="3" class="grp-hdr-blue grp-divider" style="text-align:center;">Acquired</th>
+                  <th colspan="4" class="grp-hdr-blue grp-divider" style="text-align:center;">Acquired</th>
                   <th rowspan="2" class="grp-divider" style="text-align:center; white-space:normal; line-height:1.15;" data-col="activeIrOutCount" onclick="sortTable('injuries', 'activeIrOutCount')">Active<br>IR</th>
                 </tr>
                 <tr class="grp-sub-row">
-                  <th class="num grp-divider" data-col="seasonEndingCount" onclick="sortTable('injuries', 'seasonEndingCount')">IR/OUT</th>
-                  <th class="num" data-col="weeksMissed" onclick="sortTable('injuries', 'weeksMissed')">Weeks Lost</th>
-                  <th class="num grp-divider" data-col="draftedLostCount" onclick="sortTable('injuries', 'draftedLostCount')">Draft (Rd 1-4)</th>
-                  <th class="num" data-col="waiverFaLostCount" onclick="sortTable('injuries', 'waiverFaLostCount')">Waiver/FA</th>
-                  <th class="num" data-col="tradeLostCount" onclick="sortTable('injuries', 'tradeLostCount')">Trade</th>
+                  <th class="grp-divider" style="text-align:center;" data-col="seasonEndingCount" onclick="sortTable('injuries', 'seasonEndingCount')">IR/OUT</th>
+                  <th style="text-align:center; white-space:normal; line-height:1.15;" data-col="weeksMissed" onclick="sortTable('injuries', 'weeksMissed')">Weeks<br>Lost</th>
+                  <th class="grp-divider" style="text-align:center;" data-col="draftedLostCount" onclick="sortTable('injuries', 'draftedLostCount')">Draft</th>
+                  <th style="text-align:center;" data-col="earlyRoundLost" onclick="sortTable('injuries', 'earlyRoundLost')">Rd 1-4</th>
+                  <th style="text-align:center;" data-col="waiverFaLostCount" onclick="sortTable('injuries', 'waiverFaLostCount')">Wav/FA</th>
+                  <th style="text-align:center;" data-col="tradeLostCount" onclick="sortTable('injuries', 'tradeLostCount')">Trade</th>
                 </tr>
               </thead>
               <tbody id="injuryBody"></tbody>
@@ -3213,7 +3252,7 @@
           </p>
 
           <div class="table-wrap">
-            <table data-sort-table="cutoffLuck">
+            <table class="frozen-mgr-table" data-sort-table="cutoffLuck">
               <thead>
                 <tr>
                   <th data-col="name" onclick="sortTable('cutoffLuck', 'name')">Manager</th>
@@ -3246,7 +3285,7 @@
             Tracks games decided by less than <strong>5.0 pts</strong> and <strong>Comeback</strong> results (trailing entering Monday Night Football). Tap any count to view the games.
           </p>
           <div class="table-wrap">
-            <table class="grouped-analytics-table" data-sort-table="closeGames">
+            <table class="grouped-analytics-table frozen-mgr-table" data-sort-table="closeGames">
               <thead>
                 <tr class="grp-top-row">
                   <th rowspan="2" data-col="name" onclick="sortTable('closeGames', 'name')">Manager</th>
@@ -4136,7 +4175,7 @@
     /* ==========================================================================
        1. HARDCODED LEAGUE ID, CACHE KEYS & AUTOMATIC THEME SYNC
        ========================================================================== */
-    const APP_VERSION = "V5.7";
+    const APP_VERSION = "V5.8";
     const CUSTOM_RULES_LEAGUE_ID = "1389754082821947392";
     const SLEEPER_BASE = "https://api.sleeper.app/v1";
     const ESPN_BASE = "https://lm-api-reads.fantasy.espn.com/apis/v3/games/ffl";
@@ -7901,6 +7940,11 @@
     /* ==========================================================================
        5. RENDERING VIEWS
        ========================================================================== */
+    function formatManagerShortName(name) {
+      const str = String(name || "");
+      return str.length > 10 ? `${str.slice(0, 10)}..` : str;
+    }
+
     function renderAvatar(meta) {
       if (meta.avatar) {
         const srcUrl = /^https?:\/\//i.test(meta.avatar)
@@ -8667,7 +8711,7 @@
       const seasonObj = appData.seasons.find(s => String(s.season) === String(seasonYr)) || appData.seasons[appData.seasons.length - 1];
 
       if (!playersSeasonStatsCache[seasonYr]) {
-        tbody.innerHTML = `<tr><td colspan="7" style="text-align:center; padding:14px; color:var(--text-secondary);">Loading ${seasonYr} NFL player stats...</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; padding:14px; color:var(--text-secondary);">Loading ${seasonYr} NFL player stats...</td></tr>`;
       }
 
       await ensurePlayersTabData(seasonYr);
@@ -8789,7 +8833,7 @@
       }
 
       if (displayed.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="7" style="text-align:center; padding:14px; color:var(--text-secondary);">No players match your current filters.</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; padding:14px; color:var(--text-secondary);">No players match your current filters.</td></tr>`;
         if (moreWrap) moreWrap.innerHTML = "";
         return;
       }
@@ -8821,7 +8865,6 @@
             </td>
             <td class="num"><strong>${p.pts.toFixed(1)}</strong></td>
             <td class="num" style="color:var(--text-secondary);">${p.gp > 0 ? p.ppg.toFixed(1) : "-"}</td>
-            <td class="num">${p.yds.toLocaleString()}</td>
             <td class="num">${p.rosterPct}%</td>
             <td class="num">${trendHtml}</td>
           </tr>
@@ -9666,16 +9709,16 @@
           : "-";
         return `
           <tr>
-            <td>
+            <td title="${r.name}">
               <div class="manager-cell">
                 ${renderAvatar(r)}
-                <span class="manager-name">${r.name}</span>
+                <span class="manager-name">${formatManagerShortName(r.name)}</span>
               </div>
             </td>
             <td class="num"><span class="badge ${effBadge}">${r.efficiencyPct.toFixed(1)}%</span></td>
-            <td class="num">${r.actualPpg.toFixed(1)}</td>
-            <td class="num">${r.maxPpg.toFixed(1)}</td>
-            <td class="num"><strong style="color:var(--loss);">${r.avgBenchLeft.toFixed(1)}</strong></td>
+            <td class="grp-divider" style="text-align:center;">${r.actualPpg.toFixed(1)}</td>
+            <td style="text-align:center;">${r.maxPpg.toFixed(1)}</td>
+            <td style="text-align:center;"><strong style="color:var(--loss);">${r.avgBenchLeft.toFixed(1)}</strong></td>
             <td class="grp-divider" style="text-align:center;">${r.perfectWeeks}</td>
             <td style="text-align:center; font-size:12px; color:var(--text-secondary);">${worstCellHtml}</td>
           </tr>
@@ -9690,10 +9733,10 @@
       });
       document.getElementById("playoffLeaderboardBody").innerHTML = rows.map(r => `
         <tr class="clickable-row" onclick="openTeamProfileModal('${r.user_id}')" title="Open ${r.name} visualizations">
-          <td>
+          <td title="${r.name}">
             <div class="manager-cell">
               ${renderAvatar(r)}
-              <span class="manager-name" style="color:var(--accent); text-decoration:underline;">${r.name}</span>
+              <span class="manager-name" style="color:var(--accent); text-decoration:underline;">${formatManagerShortName(r.name)}</span>
             </div>
           </td>
           <td class="num">${r.titles > 0 ? `<span class="badge badge-gold">🏆 ${r.titles}</span>` : "0"}</td>
@@ -10104,10 +10147,10 @@
         return `
           <tr class="clickable-row" onclick="selectPositionsPieTeam('${r.user_id}', true)"
             style="${isSelected ? "background:var(--accent-soft);" : ""}" title="Toggle ${r.name} starter breakdown &amp; roster">
-            <td>
+            <td title="${r.name}">
               <div class="manager-cell">
                 ${renderAvatar(r)}
-                <span class="manager-name" style="color:var(--accent); text-decoration:underline;">${r.name} ${isSelected ? "▾" : "▸"}</span>
+                <span class="manager-name" style="color:var(--accent); text-decoration:underline;">${formatManagerShortName(r.name)} ${isSelected ? "▾" : "▸"}</span>
               </div>
             </td>
             ${slotKeys.map(k => `<td class="num">${r[k] !== null && r[k] !== undefined ? r[k].toFixed(1) : "-"}</td>`).join("")}
@@ -10930,10 +10973,10 @@
 
       tbody.innerHTML = sortedRows.map(r => `
         <tr>
-          <td>
+          <td title="${r.name}">
             <div class="manager-cell">
               ${renderAvatar(r)}
-              <span class="manager-name">${r.name}</span>
+              <span class="manager-name">${formatManagerShortName(r.name)}</span>
             </div>
           </td>
           <td style="text-align:center;">
@@ -12146,10 +12189,10 @@
           : `<span style="color:var(--text-secondary);">-</span>`;
         return `
           <tr class="clickable-row" onclick="openOwnerTradeModal('${r.user_id}', 'ALL')" title="View all trades for ${r.name}">
-            <td>
+            <td title="${r.name}">
               <div class="manager-cell">
                 ${renderAvatar(r)}
-                <span class="manager-name" style="color:var(--accent); text-decoration:underline;">${r.name}</span>
+                <span class="manager-name" style="color:var(--accent); text-decoration:underline;">${formatManagerShortName(r.name)}</span>
               </div>
             </td>
             <td class="num"><strong>${r.tradesCount}</strong></td>
@@ -12162,21 +12205,21 @@
       const addsSorted = sortRowsGeneric(visibleRows, "adds");
       document.getElementById("addsActivityBody").innerHTML = addsSorted.map(r => `
         <tr class="clickable-row" onclick="openWireMovesModal('${r.user_id}', 'ALL')">
-          <td>
+          <td title="${r.name}">
             <div class="manager-cell">
               ${renderAvatar(r)}
-              <span class="manager-name" style="color:var(--accent); text-decoration:underline;">${r.name}</span>
+              <span class="manager-name" style="color:var(--accent); text-decoration:underline;">${formatManagerShortName(r.name)}</span>
             </div>
           </td>
-          <td class="num">
+          <td class="grp-divider" style="text-align:center;">
             <button type="button" class="luck-pill-btn ${r.waiversCount > 0 ? "win" : "zero"}"
               onclick="event.stopPropagation(); openWireMovesModal('${r.user_id}', 'WAIVER')" title="View processed waivers for ${r.name}">${r.waiversCount}</button>
           </td>
-          <td class="num">
+          <td style="text-align:center;">
             <button type="button" class="luck-pill-btn ${r.faCount > 0 ? "win" : "zero"}"
               onclick="event.stopPropagation(); openWireMovesModal('${r.user_id}', 'ADD')" title="View free-agent adds for ${r.name}">${r.faCount}</button>
           </td>
-          <td class="num">
+          <td style="text-align:center;">
             <button type="button" class="luck-pill-btn ${r.totalWire > 0 ? "gold" : "zero"}"
               onclick="event.stopPropagation(); openWireMovesModal('${r.user_id}', 'ALL')" title="View all wire moves for ${r.name}">${r.totalWire}</button>
           </td>
@@ -12210,10 +12253,10 @@
       const sortedCommishRows = sortRowsGeneric(visibleCommishRows, "commish");
       document.getElementById("commishSummaryBody").innerHTML = sortedCommishRows.map(r => `
         <tr class="clickable-row" onclick="openCommishModal('${r.user_id}')">
-          <td>
+          <td title="${r.name}">
             <div class="manager-cell">
               ${renderAvatar(r)}
-              <span class="manager-name">${r.name}</span>
+              <span class="manager-name">${formatManagerShortName(r.name)}</span>
             </div>
           </td>
           <td class="num">
@@ -12247,10 +12290,10 @@
             const avgAcqTxt = r.avgRoundAcq !== null ? `${r.acqCount} Tot (Rd ${r.avgRoundAcq.toFixed(1)} avg)` : "-";
             return `
               <tr>
-                <td>
+                <td title="${r.name}">
                   <div class="manager-cell">
                     ${renderAvatar(r)}
-                    <span class="manager-name">${r.name}</span>
+                    <span class="manager-name">${formatManagerShortName(r.name)}</span>
                   </div>
                 </td>
                 <td class="num"><span class="badge badge-neutral">${avgGivenTxt}</span></td>
@@ -13496,17 +13539,17 @@
         const netBadge = r.moveNet >= 5 ? "badge-win" : r.moveNet <= -5 ? "badge-loss" : "badge-neutral";
         return `
           <tr>
-            <td>
+            <td title="${r.name}">
               <div class="manager-cell">
                 ${renderAvatar(r)}
-                <span class="manager-name">${r.name}</span>
+                <span class="manager-name">${formatManagerShortName(r.name)}</span>
               </div>
             </td>
-            <td class="num grp-divider"><strong>${r.retainedCount}</strong></td>
-            <td class="num">${r.draftedCount}</td>
-            <td class="num">${r.retainedPct.toFixed(0)}%</td>
-            <td class="num grp-divider"><strong>${r.actualPf.toFixed(1)}</strong></td>
-            <td class="num">${r.draftOnlyPf.toFixed(1)}</td>
+            <td class="grp-divider" style="text-align:center;"><strong>${r.retainedCount}</strong></td>
+            <td style="text-align:center;">${r.draftedCount}</td>
+            <td style="text-align:center;">${r.retainedPct.toFixed(0)}%</td>
+            <td class="grp-divider" style="text-align:center;"><strong>${r.actualPf.toFixed(1)}</strong></td>
+            <td style="text-align:center;">${r.draftOnlyPf.toFixed(1)}</td>
             <td class="grp-divider" style="text-align:center;"><span class="badge ${netBadge}">${netSign}${r.moveNet.toFixed(1)}</span></td>
           </tr>
         `;
@@ -14152,24 +14195,33 @@
 
       document.getElementById("injuryBody").innerHTML = rows.map(r => `
         <tr class="clickable-row" onclick="openInjuryModal('${r.user_id}')">
-          <td>
+          <td title="${r.name}">
             <div class="manager-cell">
               ${renderAvatar(r)}
-              <span class="manager-name">${r.name}</span>
+              <span class="manager-name">${formatManagerShortName(r.name)}</span>
             </div>
           </td>
-          <td class="num grp-divider">
+          <td class="grp-divider" style="text-align:center;">
             <button type="button" class="count-pill-btn ${r.seasonEndingCount === 0 ? "zero" : ""}"
               onclick="event.stopPropagation(); openInjuryModal('${r.user_id}')">
               ${r.seasonEndingCount}
             </button>
           </td>
-          <td class="num">${r.weeksMissed}</td>
-          <td class="num grp-divider">
-            <strong>${r.draftedLostCount}</strong>${r.earlyRoundLost > 0 ? ` <button type="button" class="count-pill-btn" style="padding:1px 5px; font-size:10.5px;" onclick="event.stopPropagation(); openInjuryModal('${r.user_id}', 'RDS_1_5')" title="View Rounds 1–4 IR / Out losses">(${r.earlyRoundLost})</button>` : ` <span style="color:var(--text-muted); font-size:11px;">(0)</span>`}
+          <td style="text-align:center;">${r.weeksMissed}</td>
+          <td class="grp-divider" style="text-align:center;">
+            <button type="button" class="luck-pill-btn ${r.draftedLostCount > 0 ? "gold" : "zero"}"
+              onclick="event.stopPropagation(); openInjuryModal('${r.user_id}', 'DRAFTED')" title="View all drafted IR / Out losses">
+              ${r.draftedLostCount}
+            </button>
           </td>
-          <td class="num">${r.waiverFaLostCount}</td>
-          <td class="num">${r.tradeLostCount}</td>
+          <td style="text-align:center;">
+            <button type="button" class="count-pill-btn ${r.earlyRoundLost === 0 ? "zero" : ""}"
+              onclick="event.stopPropagation(); openInjuryModal('${r.user_id}', 'RDS_1_5')" title="View Rounds 1–4 IR / Out losses">
+              ${r.earlyRoundLost}
+            </button>
+          </td>
+          <td style="text-align:center;">${r.waiverFaLostCount}</td>
+          <td style="text-align:center;">${r.tradeLostCount}</td>
           <td class="grp-divider" style="text-align:center;">${r.activeIrOutCount}</td>
         </tr>
       `).join("");
@@ -14799,10 +14851,10 @@
 
       document.getElementById("cutoffLuckBody").innerHTML = sortedCutoffRows.map(r => `
         <tr>
-          <td>
+          <td title="${r.name}">
             <div class="manager-cell">
               ${renderAvatar(r)}
-              <span class="manager-name">${r.name}</span>
+              <span class="manager-name">${formatManagerShortName(r.name)}</span>
             </div>
           </td>
           <td class="num">
@@ -15084,10 +15136,10 @@
         const pctLabel = totalClose > 0 ? `${r.closeWinPct.toFixed(0)}%` : "-";
         return `
           <tr>
-            <td>
+            <td title="${r.name}">
               <div class="manager-cell">
                 ${renderAvatar(r)}
-                <span class="manager-name">${r.name}</span>
+                <span class="manager-name">${formatManagerShortName(r.name)}</span>
               </div>
             </td>
             <td class="grp-divider" style="text-align:center;">
