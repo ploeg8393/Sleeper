@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="League Ledger" />
-  <title>League Ledger V5.11 — Multi-Season Analytics</title>
+  <title>League Ledger V5.12 — Multi-Season Analytics</title>
   <style>
     :root {
       color-scheme: dark;
@@ -2693,7 +2693,7 @@
 
   <div class="app-top-banner" id="topAppBanner">
     <span>League Ledger</span>
-    <span class="version-pill" id="appVersionBadge">V5.11</span>
+    <span class="version-pill" id="appVersionBadge">V5.12</span>
   </div>
 
   <div id="loadingSplashScreen" class="loading-splash hidden" role="status" aria-live="polite">
@@ -2838,13 +2838,13 @@
                 <tr>
                   <th data-col="rank" onclick="sortTable('standings', 'rank')">#</th>
                   <th data-col="name" onclick="sortTable('standings', 'name')">Manager</th>
-                  <th class="num" data-col="titles" onclick="sortTable('standings', 'titles')">🏆</th>
+                  <th style="text-align:center;" data-col="titles" onclick="sortTable('standings', 'titles')">🏆</th>
                   <th class="num" data-col="wins" onclick="sortTable('standings', 'wins')">W-L-T</th>
                   <th class="num" data-col="winPct" onclick="sortTable('standings', 'winPct')">Win%</th>
-                  <th class="num" data-col="pf" onclick="sortTable('standings', 'pf')">PF</th>
+                  <th style="text-align:center;" data-col="pf" onclick="sortTable('standings', 'pf')">PF</th>
                   <th class="num" data-col="maxPf" onclick="sortTable('standings', 'maxPf')">Max PF</th>
                   <th class="num" data-col="benchLeft" onclick="sortTable('standings', 'benchLeft')">Bench</th>
-                  <th class="num" data-col="efficiencyPct" onclick="sortTable('standings', 'efficiencyPct')">Eff%</th>
+                  <th style="text-align:center;" data-col="efficiencyPct" onclick="sortTable('standings', 'efficiencyPct')">Eff%</th>
                 </tr>
               </thead>
               <tbody id="standingsBody"></tbody>
@@ -4196,7 +4196,7 @@
     /* ==========================================================================
        1. HARDCODED LEAGUE ID, CACHE KEYS & AUTOMATIC THEME SYNC
        ========================================================================== */
-    const APP_VERSION = "V5.11";
+    const APP_VERSION = "V5.12";
     const CUSTOM_RULES_LEAGUE_ID = "1389754082821947392";
     const SLEEPER_BASE = "https://api.sleeper.app/v1";
     const ESPN_BASE = "https://lm-api-reads.fantasy.espn.com/apis/v3/games/ffl";
@@ -8561,7 +8561,10 @@
               <div class="manager-cell">
                 ${renderAvatar(r)}
                 <div style="min-width:0;">
-                  <div class="manager-name" style="color:var(--accent); text-decoration:underline;">${r.name}</div>
+                  <div style="display:flex; align-items:center; gap:4px; min-width:0;">
+                    <span class="manager-name" style="color:var(--accent); text-decoration:underline;">${r.name}</span>
+                    ${r.playoffCode === "CLINCHED_BYE" ? `<span class="badge badge-clinched-bye" style="font-size:9px; padding:0 4px;" title="Playoffs plus Bye">Z</span>` : r.playoffCode === "CLINCHED" ? `<span class="badge badge-win" style="font-size:9px; padding:0 4px;" title="Clinched Playoffs">X</span>` : r.playoffCode === "OUT" ? `<span class="badge badge-loss" style="font-size:9px; padding:0 4px;" title="Eliminated">E</span>` : ""}
+                  </div>
                   ${teamSub}
                 </div>
               </div>
@@ -9069,13 +9072,12 @@
               <div class="manager-cell">
                 ${renderAvatar(r)}
                 <span class="manager-name" style="color:var(--accent); text-decoration:underline;">${r.name}</span>
-                ${(homePlayoffStatusByUid[r.user_id]?.playoffCode === "CLINCHED_BYE") ? `<span class="badge badge-clinched-bye" style="font-size:9px; padding:0 4px;" title="Playoffs plus Bye">Z</span>` : (homePlayoffStatusByUid[r.user_id]?.playoffCode === "CLINCHED") ? `<span class="badge badge-win" style="font-size:9px; padding:0 4px;" title="Clinched Playoffs">X</span>` : (homePlayoffStatusByUid[r.user_id]?.playoffCode === "OUT") ? `<span class="badge badge-loss" style="font-size:9px; padding:0 4px;" title="Eliminated">E</span>` : ""}
               </div>
             </td>
-            <td class="num">${r.titles > 0 ? `<span class="badge badge-gold">🏆 ${r.titles}</span>` : "-"}</td>
+            <td style="text-align:center;">${r.titles > 0 ? `<span class="badge badge-gold">🏆 ${r.titles}</span>` : "-"}</td>
             <td class="num"><strong>${r.wins}-${r.losses}${r.ties ? `-${r.ties}` : ""}</strong></td>
             <td class="num">${(r.winPct * 100).toFixed(1)}%</td>
-            <td class="num">${r.pf.toFixed(1)}</td>
+            <td style="text-align:center;">${r.pf.toFixed(1)}</td>
             <td class="num">${r.maxPf.toFixed(1)}</td>
             <td class="num" style="color:var(--loss);">${r.benchLeft.toFixed(1)}</td>
             <td style="text-align:center;"><span class="badge ${effBadge}">${r.efficiencyPct.toFixed(1)}%</span></td>
