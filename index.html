@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="League Ledger" />
-  <title>League Ledger V5.17 — Multi-Season Analytics</title>
+  <title>League Ledger V5.18 — Multi-Season Analytics</title>
   <style>
     :root {
       color-scheme: dark;
@@ -2693,7 +2693,7 @@
 
   <div class="app-top-banner" id="topAppBanner">
     <span>League Ledger</span>
-    <span class="version-pill" id="appVersionBadge">V5.17</span>
+    <span class="version-pill" id="appVersionBadge">V5.18</span>
   </div>
 
   <div id="loadingSplashScreen" class="loading-splash hidden" role="status" aria-live="polite">
@@ -4196,7 +4196,7 @@
     /* ==========================================================================
        1. HARDCODED LEAGUE ID, CACHE KEYS & AUTOMATIC THEME SYNC
        ========================================================================== */
-    const APP_VERSION = "V5.17";
+    const APP_VERSION = "V5.18";
     const CUSTOM_RULES_LEAGUE_ID = "1389754082821947392";
     const SLEEPER_BASE = "https://api.sleeper.app/v1";
     const ESPN_BASE = "https://lm-api-reads.fantasy.espn.com/apis/v3/games/ffl";
@@ -6752,7 +6752,7 @@
       const allIds = [...new Set([
         ...(candidatePlayerIds || []),
         ...Object.keys(ptsMap)
-      ].filter(pid => !isEmptyLineupSlotPid(pid))];
+      ])].filter(pid => !isEmptyLineupSlotPid(pid));
 
       const pool = allIds.map(pid => ({
         pid,
