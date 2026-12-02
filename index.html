@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="League Ledger" />
-  <title>League Ledger V5.16 — Multi-Season Analytics</title>
+  <title>League Ledger V5.17 — Multi-Season Analytics</title>
   <style>
     :root {
       color-scheme: dark;
@@ -2693,7 +2693,7 @@
 
   <div class="app-top-banner" id="topAppBanner">
     <span>League Ledger</span>
-    <span class="version-pill" id="appVersionBadge">V5.16</span>
+    <span class="version-pill" id="appVersionBadge">V5.17</span>
   </div>
 
   <div id="loadingSplashScreen" class="loading-splash hidden" role="status" aria-live="polite">
@@ -4196,7 +4196,7 @@
     /* ==========================================================================
        1. HARDCODED LEAGUE ID, CACHE KEYS & AUTOMATIC THEME SYNC
        ========================================================================== */
-    const APP_VERSION = "V5.16";
+    const APP_VERSION = "V5.17";
     const CUSTOM_RULES_LEAGUE_ID = "1389754082821947392";
     const SLEEPER_BASE = "https://api.sleeper.app/v1";
     const ESPN_BASE = "https://lm-api-reads.fantasy.espn.com/apis/v3/games/ffl";
@@ -4769,6 +4769,79 @@
         }
       } catch (e) {
         if (cachedRaw) appData.players = JSON.parse(cachedRaw);
+      }
+    }
+
+    function hydratePlayersFromSeasons(seasons) {
+      if (!Array.isArray(seasons)) return;
+
+      // 1. Seed / enrich espn_<id> entries from any draft_picks across loaded seasons
+      for (const s of seasons) {
+        if (!s || !Array.isArray(s.draft_picks)) continue;
+        for (const pk of s.draft_picks) {
+          const pid = String(pk?.player_id || "").trim();
+          if (!pid) continue;
+          const rawPos = String(pk.pos || "").trim().toUpperCase();
+          const hasValidPos = rawPos && rawPos !== "OTHER";
+          const rawName = String(pk.player_name || "").trim();
+          const parsedName = rawName.replace(/\s*\([^)]+\)\s*$/, "").trim();
+          const hasValidName = parsedName && !parsedName.startsWith("Player #");
+
+          const cur = appData.players[pid];
+          if (!cur || typeof cur === "string") {
+            if (hasValidName || hasValidPos) {
+              const eidMatch = pid.match(/^espn_(-?\d+)$/);
+              appData.players[pid] = {
+                n: hasValidName ? parsedName : pid,
+                p: hasValidPos ? rawPos : "OTHER",
+                t: "",
+                inj: null,
+                eid: eidMatch ? eidMatch[1] : null
+              };
+            }
+          } else {
+            if (hasValidName && (!cur.n || cur.n === pid || cur.n.startsWith("Player #"))) {
+              cur.n = parsedName;
+            }
+            if (hasValidPos && (!cur.p || cur.p === "OTHER")) {
+              cur.p = rawPos;
+            }
+          }
+        }
+      }
+
+      // 2. Cross-populate any missing espn_<id> entries from Sleeper players that carry an `eid`
+      const espnByEid = {};
+      for (const [k, v] of Object.entries(appData.players || {})) {
+        if (k.startsWith("espn_") && v && typeof v === "object") {
+          const m = k.match(/^espn_(-?\d+)$/);
+          const eid = String(v.eid || (m ? m[1] : "")).trim();
+          if (eid) espnByEid[eid] = v;
+        }
+      }
+
+      for (const [k, v] of Object.entries(appData.players || {})) {
+        if (k.startsWith("espn_") || !v || typeof v !== "object" || !v.eid) continue;
+        const eid = String(v.eid).trim();
+        const espnKey = `espn_${eid}`;
+        const existingEspn = appData.players[espnKey];
+        if (!existingEspn || typeof existingEspn === "string") {
+          appData.players[espnKey] = {
+            n: v.n || espnKey,
+            p: v.p || "OTHER",
+            t: v.t || "",
+            inj: v.inj || null,
+            eid
+          };
+        } else {
+          if (v.n && (!existingEspn.n || existingEspn.n === espnKey || existingEspn.n.startsWith("Player #"))) {
+            existingEspn.n = v.n;
+          }
+          if (v.p && v.p !== "OTHER" && (!existingEspn.p || existingEspn.p === "OTHER")) {
+            existingEspn.p = v.p;
+          }
+          if (v.t && !existingEspn.t) existingEspn.t = v.t;
+        }
       }
     }
 
@@ -6616,6 +6689,7 @@
         }
         appData.nflState = nflState;
         appData.seasons = seasons;
+        hydratePlayersFromSeasons(seasons);
         appData.managers = buildManagerDirectory(seasons);
 
         const latest = seasons[seasons.length - 1];
@@ -6674,17 +6748,24 @@
     }
 
     function computeOptimalLineupPoints(candidatePlayerIds, startingSlots, weeklyPtsMap) {
-      const pool = (candidatePlayerIds || []).map(pid => ({
+      const ptsMap = weeklyPtsMap || {};
+      const allIds = [...new Set([
+        ...(candidatePlayerIds || []),
+        ...Object.keys(ptsMap)
+      ].filter(pid => !isEmptyLineupSlotPid(pid))];
+
+      const pool = allIds.map(pid => ({
         pid,
         pos: getPlayerPos(pid),
-        pts: Number(weeklyPtsMap[pid] || 0)
+        pts: Number(ptsMap[pid] || 0)
       })).sort((a, b) => b.pts - a.pts);
 
       const used = new Set();
       let total = 0;
 
       const flexSlots = [];
-      for (const slot of startingSlots) {
+      for (const slot of (startingSlots || [])) {
+        if (!slot || slot === "BN" || slot === "IR" || slot === "TAXI") continue;
         if (slot.includes("FLEX")) {
           flexSlots.push(slot);
           continue;
