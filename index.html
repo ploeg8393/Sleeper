@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="League Ledger" />
-  <title>League Ledger V5.13 — Multi-Season Analytics</title>
+  <title>League Ledger V5.14 — Multi-Season Analytics</title>
   <style>
     :root {
       color-scheme: dark;
@@ -2693,7 +2693,7 @@
 
   <div class="app-top-banner" id="topAppBanner">
     <span>League Ledger</span>
-    <span class="version-pill" id="appVersionBadge">V5.13</span>
+    <span class="version-pill" id="appVersionBadge">V5.14</span>
   </div>
 
   <div id="loadingSplashScreen" class="loading-splash hidden" role="status" aria-live="polite">
@@ -4195,7 +4195,7 @@
     /* ==========================================================================
        1. HARDCODED LEAGUE ID, CACHE KEYS & AUTOMATIC THEME SYNC
        ========================================================================== */
-    const APP_VERSION = "V5.13";
+    const APP_VERSION = "V5.14";
     const CUSTOM_RULES_LEAGUE_ID = "1389754082821947392";
     const SLEEPER_BASE = "https://api.sleeper.app/v1";
     const ESPN_BASE = "https://lm-api-reads.fantasy.espn.com/apis/v3/games/ffl";
@@ -5507,12 +5507,42 @@
     }
 
     function exportLeagueArchiveJson() {
-      const raw = localStorage.getItem(ARCHIVE_CACHE_KEY) || "{}";
-      const blob = new Blob([raw], { type: "application/json" });
+      const activeId = getActiveLeagueId();
+      const exportPayload = {};
+
+      // 1. Seed with any seasons stored in localStorage
+      try {
+        const stored = JSON.parse(localStorage.getItem(ARCHIVE_CACHE_KEY) || "{}");
+        if (stored && typeof stored === "object" && !Array.isArray(stored)) {
+          for (const [k, v] of Object.entries(stored)) {
+            if (!v || typeof v !== "object") continue;
+            if (!activeId || k.includes(String(activeId)) || String(v.league_id || "") === String(activeId)) {
+              exportPayload[k] = v;
+            }
+          }
+        }
+      } catch (e) {}
+
+      // 2. Overlay repo-loaded historical seasons and active in-memory seasons (appData.seasons)
+      const memLists = [
+        ...(activeId && Array.isArray(repoHistoricalSeasonsByLeague[activeId]) ? repoHistoricalSeasonsByLeague[activeId] : []),
+        ...(Array.isArray(appData.seasons) ? appData.seasons : [])
+      ];
+
+      for (const s of memLists) {
+        if (!s || typeof s !== "object" || !s.season) continue;
+        const src = String(s.source || activeLeagueSourceState || "ESPN").toUpperCase();
+        const lid = String(s.league_id || activeId || "unknown");
+        const key = src === "SLEEPER" ? `SLEEPER_${lid}` : `ESPN_${lid}_${s.season}`;
+        exportPayload[key] = { ...s, source: src, league_id: lid };
+      }
+
+      const serialized = JSON.stringify(exportPayload, null, 2);
+      const blob = new Blob([serialized], { type: "application/json" });
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = `fantasy-insights-archive-${getActiveLeagueId() || "export"}.json`;
+      a.download = activeId ? `HistData_${activeId}.json` : "HistData_export.json";
       document.body.appendChild(a);
       a.click();
       a.remove();
@@ -5529,19 +5559,54 @@
           if (!imported || typeof imported !== "object") {
             throw new Error("Invalid archive JSON file.");
           }
-          const existing = JSON.parse(localStorage.getItem(ARCHIVE_CACHE_KEY) || "{}");
-          const merged = { ...existing, ...imported };
-          localStorage.setItem(ARCHIVE_CACHE_KEY, JSON.stringify(merged));
 
-          // Auto-detect league ID from imported keys if none is currently active
-          if (!getActiveLeagueId()) {
-            const firstKey = Object.keys(imported)[0] || "";
-            const m = firstKey.match(/^(ESPN|SLEEPER)_(\d+)/);
-            if (m) {
-              closeEspnConnectModal();
-              await setActiveLeagueId(m[2], "leagueIdError", m[1]);
-              return;
+          let detectedId = getActiveLeagueId();
+          let detectedSource = "";
+
+          if (Array.isArray(imported)) {
+            const first = imported.find(x => x && typeof x === "object" && (x.league_id || x.season));
+            if (!detectedId && first?.league_id) detectedId = String(first.league_id);
+            if (first?.source) detectedSource = String(first.source).toUpperCase();
+          } else {
+            const keys = Object.keys(imported);
+            for (const k of keys) {
+              const m = k.match(/^(ESPN|SLEEPER)_(\d+)/);
+              if (m) {
+                if (!detectedId) detectedId = m[2];
+                if (!detectedSource) detectedSource = m[1];
+                break;
+              }
+              const v = imported[k];
+              if (v && typeof v === "object") {
+                if (!detectedId && v.league_id) detectedId = String(v.league_id);
+                if (!detectedSource && v.source) detectedSource = String(v.source).toUpperCase();
+              }
             }
+          }
+
+          const filenameMatch = String(file.name || "").match(/HistData_(\d+)/i);
+          if (!detectedId && filenameMatch) {
+            detectedId = filenameMatch[1];
+          }
+
+          const normalizedSeasons = normalizeImportedSeasonObjects(imported, detectedId);
+          if (detectedId && normalizedSeasons.length > 0) {
+            repoHistoricalSeasonsByLeague[detectedId] = normalizedSeasons;
+          }
+
+          // Best-effort localStorage persist (won't block large multi-season archives)
+          try {
+            const existing = JSON.parse(localStorage.getItem(ARCHIVE_CACHE_KEY) || "{}");
+            const merged = Array.isArray(imported) ? existing : { ...existing, ...imported };
+            localStorage.setItem(ARCHIVE_CACHE_KEY, JSON.stringify(merged));
+          } catch (quotaErr) {
+            console.warn("Imported archive kept in session memory due to localStorage size limit.", quotaErr);
+          }
+
+          if (!getActiveLeagueId() && detectedId) {
+            closeEspnConnectModal();
+            await setActiveLeagueId(detectedId, "leagueIdError", detectedSource);
+            return;
           }
           closeEspnConnectModal();
           await syncNow(false);
