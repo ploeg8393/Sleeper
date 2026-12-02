@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="League Ledger" />
-  <title>League Ledger V5.15 — Multi-Season Analytics</title>
+  <title>League Ledger V5.16 — Multi-Season Analytics</title>
   <style>
     :root {
       color-scheme: dark;
@@ -2693,7 +2693,7 @@
 
   <div class="app-top-banner" id="topAppBanner">
     <span>League Ledger</span>
-    <span class="version-pill" id="appVersionBadge">V5.15</span>
+    <span class="version-pill" id="appVersionBadge">V5.16</span>
   </div>
 
   <div id="loadingSplashScreen" class="loading-splash hidden" role="status" aria-live="polite">
@@ -2760,48 +2760,8 @@
     </div>
 
     <div id="dashboardRoot" class="hidden">
-      <!-- TAB 0: HOME / CURRENT SEASON STANDINGS, PLAYOFF PICTURE & CURRENT MATCHUPS -->
+      <!-- TAB 0: HOME / ALL-TIME PLAYOFF LEADERBOARD & STANDINGS + LINEUP EFFICIENCY -->
       <section id="tab-home" class="tab-panel">
-        <div class="card" id="homeStandingsCard">
-          <div class="card-header">
-            <div>
-              <div class="card-title" id="homeStandingsTitle">Current Standings &amp; Playoff Picture</div>
-              <div style="font-size:11px; color:var(--text-secondary);" id="homePlayoffFormatSub"></div>
-            </div>
-            <span class="badge badge-neutral" id="homeSeasonStatusBadge">Regular Season</span>
-          </div>
-          <div class="table-wrap">
-            <table data-sort-table="homeStandings">
-              <thead>
-                <tr>
-                  <th data-col="rank" onclick="sortTable('homeStandings', 'rank')">#</th>
-                  <th data-col="name" onclick="sortTable('homeStandings', 'name')">Manager</th>
-                  <th class="num" data-col="wins" onclick="sortTable('homeStandings', 'wins')">W-L-T</th>
-                  <th class="num" data-col="gb" onclick="sortTable('homeStandings', 'gb')">GB</th>
-                  <th class="num" data-col="pf" onclick="sortTable('homeStandings', 'pf')">PF</th>
-                  <th class="num" data-col="pa" onclick="sortTable('homeStandings', 'pa')">PA</th>
-                </tr>
-              </thead>
-              <tbody id="homeStandingsBody"></tbody>
-            </table>
-          </div>
-          <div id="homeClinchLegend" style="display:flex; gap:6px; flex-wrap:wrap; margin-top:10px; padding-top:8px; border-top:1px dashed var(--border); font-size:10.5px;"></div>
-        </div>
-
-        <div class="card" id="homeMatchupsCard">
-          <div class="card-header">
-            <div>
-              <div class="card-title" id="homeMatchupsTitle">Current Week Matchups</div>
-              <div style="font-size:11px; color:var(--text-secondary);">Tap any matchup to open full starter &amp; bench box score</div>
-            </div>
-            <select id="homeMatchupWeekSelect" onchange="renderHomeMatchups()" aria-label="Home Matchup Week"></select>
-          </div>
-          <div id="homeMatchupsList" class="home-matchup-grid"></div>
-        </div>
-      </section>
-
-      <!-- TAB 1: STANDINGS, LINEUP EFFICIENCY & PLAYOFF HISTORY -->
-      <section id="tab-standings" class="tab-panel hidden">
         <div class="card">
           <div class="card-header">
             <div class="card-title">All-Time Playoff & Championship Leaderboard</div>
@@ -2850,7 +2810,48 @@
             </table>
           </div>
         </div>
+      </section>
 
+      <!-- TAB 1: CURRENT STANDINGS & PLAYOFF PICTURE, CURRENT MATCHUPS & GROUPED WEEKLY STANDINGS / TROPHY CASE -->
+      <section id="tab-standings" class="tab-panel hidden">
+        <div class="card" id="homeStandingsCard">
+          <div class="card-header">
+            <div>
+              <div class="card-title" id="homeStandingsTitle">Current Standings &amp; Playoff Picture</div>
+              <div style="font-size:11px; color:var(--text-secondary);" id="homePlayoffFormatSub"></div>
+            </div>
+            <span class="badge badge-neutral" id="homeSeasonStatusBadge">Regular Season</span>
+          </div>
+          <div class="table-wrap">
+            <table data-sort-table="homeStandings">
+              <thead>
+                <tr>
+                  <th data-col="rank" onclick="sortTable('homeStandings', 'rank')">#</th>
+                  <th data-col="name" onclick="sortTable('homeStandings', 'name')">Manager</th>
+                  <th class="num" data-col="wins" onclick="sortTable('homeStandings', 'wins')">W-L-T</th>
+                  <th class="num" data-col="gb" onclick="sortTable('homeStandings', 'gb')">GB</th>
+                  <th class="num" data-col="pf" onclick="sortTable('homeStandings', 'pf')">PF</th>
+                  <th class="num" data-col="pa" onclick="sortTable('homeStandings', 'pa')">PA</th>
+                </tr>
+              </thead>
+              <tbody id="homeStandingsBody"></tbody>
+            </table>
+          </div>
+          <div id="homeClinchLegend" style="display:flex; gap:6px; flex-wrap:wrap; margin-top:10px; padding-top:8px; border-top:1px dashed var(--border); font-size:10.5px;"></div>
+        </div>
+
+        <div class="card" id="homeMatchupsCard">
+          <div class="card-header">
+            <div>
+              <div class="card-title" id="homeMatchupsTitle">Current Week Matchups</div>
+              <div style="font-size:11px; color:var(--text-secondary);">Tap any matchup to open full starter &amp; bench box score</div>
+            </div>
+            <select id="homeMatchupWeekSelect" onchange="renderHomeMatchups()" aria-label="Home Matchup Week"></select>
+          </div>
+          <div id="homeMatchupsList" class="home-matchup-grid"></div>
+        </div>
+
+        <!-- Grouped Card: Weekly Standings Progression & Season Trophy Case -->
         <div class="card" id="weeklyRankChartCard">
           <div class="card-header">
             <div class="card-title" id="weeklyRankCardTitle">📈 Weekly Standings Rank Progression</div>
@@ -2861,18 +2862,18 @@
               <option value="CUM_PTS_RANK">Cumulative Points Rank</option>
               <option value="CUM_PTS">Cumulative Points</option>
             </select>
-            <select id="weeklyRankSeasonSelect" onchange="renderWeeklyRankChart()" aria-label="Weekly Rank Season" style="flex:0 0 auto;"></select>
+            <select id="weeklyRankSeasonSelect" onchange="onGroupedStandingsSeasonChange()" aria-label="Weekly Rank Season" style="flex:0 0 auto;"></select>
           </div>
           <div id="weeklyRankChartArea"></div>
-        </div>
 
-        <div class="card">
-          <div class="card-header">
-            <div class="card-title">Season Trophy Case & Bracket</div>
-            <select id="playoffSeasonSelect" onchange="renderSeasonBracket()"></select>
+          <div style="margin-top:16px; padding-top:14px; border-top:1px solid var(--border-strong);">
+            <div class="card-header" style="margin-bottom:10px;">
+              <div class="card-title">Season Trophy Case &amp; Bracket</div>
+              <select id="playoffSeasonSelect" onchange="onTrophySeasonChange()"></select>
+            </div>
+            <div id="seasonPodiumArea" class="podium-grid"></div>
+            <div id="seasonBracketList"></div>
           </div>
-          <div id="seasonPodiumArea" class="podium-grid"></div>
-          <div id="seasonBracketList"></div>
         </div>
       </section>
 
@@ -4195,7 +4196,7 @@
     /* ==========================================================================
        1. HARDCODED LEAGUE ID, CACHE KEYS & AUTOMATIC THEME SYNC
        ========================================================================== */
-    const APP_VERSION = "V5.15";
+    const APP_VERSION = "V5.16";
     const CUSTOM_RULES_LEAGUE_ID = "1389754082821947392";
     const SLEEPER_BASE = "https://api.sleeper.app/v1";
     const ESPN_BASE = "https://lm-api-reads.fantasy.espn.com/apis/v3/games/ffl";
@@ -9292,6 +9293,26 @@
     }
 
     let weeklyRankHighlightUid = "NONE";
+
+    function onGroupedStandingsSeasonChange() {
+      const rankSel = document.getElementById("weeklyRankSeasonSelect");
+      const trophySel = document.getElementById("playoffSeasonSelect");
+      if (rankSel && trophySel && trophySel.value !== rankSel.value) {
+        trophySel.value = rankSel.value;
+      }
+      renderWeeklyRankChart();
+      renderSeasonBracket();
+    }
+
+    function onTrophySeasonChange() {
+      const rankSel = document.getElementById("weeklyRankSeasonSelect");
+      const trophySel = document.getElementById("playoffSeasonSelect");
+      if (rankSel && trophySel && rankSel.value !== trophySel.value) {
+        rankSel.value = trophySel.value;
+        renderWeeklyRankChart();
+      }
+      renderSeasonBracket();
+    }
 
     function selectWeeklyRankHighlight(uid) {
       weeklyRankHighlightUid = (weeklyRankHighlightUid === uid) ? "NONE" : uid;
