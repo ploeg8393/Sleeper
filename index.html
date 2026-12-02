@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="League Ledger" />
-  <title>League Ledger V5.20 — Multi-Season Analytics</title>
+  <title>League Ledger V5.21 — Multi-Season Analytics</title>
   <style>
     :root {
       color-scheme: dark;
@@ -2849,7 +2849,7 @@
 
     .podium-medal-row {
       display: grid;
-      grid-template-columns: 118px 1fr auto;
+      grid-template-columns: 118px 1fr;
       align-items: center;
       gap: 8px;
       padding: 5px 6px;
@@ -2869,26 +2869,25 @@
     .podium-medal-track {
       display: flex;
       align-items: center;
-      flex-wrap: wrap;
-      gap: 3px;
+      flex-wrap: nowrap;
+      gap: 2px;
       min-height: 22px;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+
+    .podium-medal-track::-webkit-scrollbar {
+      display: none;
     }
 
     .podium-medal-icon {
-      font-size: 16px;
+      font-size: 15px;
       line-height: 1;
+      flex-shrink: 0;
       display: inline-flex;
       align-items: center;
       justify-content: center;
       filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.45));
-    }
-
-    .podium-medal-count {
-      font-size: 11px;
-      font-weight: 700;
-      color: var(--text-secondary);
-      white-space: nowrap;
-      font-variant-numeric: tabular-nums;
     }
 
     .team-profile-accolades-card {
@@ -2946,7 +2945,7 @@
 
   <div class="app-top-banner" id="topAppBanner">
     <span>League Ledger</span>
-    <span class="version-pill" id="appVersionBadge">V5.20</span>
+    <span class="version-pill" id="appVersionBadge">V5.21</span>
   </div>
 
   <div id="loadingSplashScreen" class="loading-splash hidden" role="status" aria-live="polite">
@@ -4460,7 +4459,7 @@
     /* ==========================================================================
        1. HARDCODED LEAGUE ID, CACHE KEYS & AUTOMATIC THEME SYNC
        ========================================================================== */
-    const APP_VERSION = "V5.20";
+    const APP_VERSION = "V5.21";
     const CUSTOM_RULES_LEAGUE_ID = "1389754082821947392";
     const SLEEPER_BASE = "https://api.sleeper.app/v1";
     const ESPN_BASE = "https://lm-api-reads.fantasy.espn.com/apis/v3/games/ffl";
@@ -8851,47 +8850,47 @@
       const spotlights = [
         {
           id: "allTimeChamp",
-          label: "🏆 All-Time Champ",
+          label: "All-Time Champ",
           isChamp: true,
           leader: topChamp,
           ties: topChampTies,
           statText: topChamp
-            ? `${topChamp.titles} Title${topChamp.titles === 1 ? "" : "s"} • ${topChamp.runnerUps} 2nd • ${topChamp.thirds} 3rd`
+            ? `${topChamp.titles} Championship${topChamp.titles === 1 ? "" : "s"}${topChamp.champYears.length ? ` (${topChamp.champYears.join(", ")})` : ""}`
             : "No completed seasons yet"
         },
         {
           id: "mostPodiums",
-          label: "🎖️ Most Podium Finishes",
+          label: "Most Podium Finishes",
           isChamp: false,
           leader: topPodium,
           ties: topPodiumTies,
           statText: topPodium
-            ? `${topPodium.podiums} Podium${topPodium.podiums === 1 ? "" : "s"} (${topPodium.titles}🏆 ${topPodium.runnerUps}🥈 ${topPodium.thirds}🥉)`
+            ? `${topPodium.podiums} Podium Finish${topPodium.podiums === 1 ? "" : "es"}`
             : "No podiums recorded yet"
         },
         {
           id: "highestAvgScore",
-          label: "🔥 Highest Avg Weekly Score",
+          label: "Highest Avg Weekly Score",
           isChamp: false,
           leader: topAvgScore,
           ties: topAvgScore ? [topAvgScore] : [],
           statText: topAvgScore
-            ? `${topAvgScore.avgWeeklyScore.toFixed(2)} PPG (${topAvgScore.weeksLogged} wks)`
+            ? `${topAvgScore.avgWeeklyScore.toFixed(2)} PPG`
             : "-"
         },
         {
           id: "mostWins",
-          label: "⚔️ Most All-Time Wins",
+          label: "Most All-Time Wins",
           isChamp: false,
           leader: topWins,
           ties: topWins ? allList.filter(m => m.wins === topWins.wins && m.ties === topWins.ties) : [],
           statText: topWins
-            ? `${topWins.wins}-${topWins.losses}${topWins.ties ? `-${topWins.ties}` : ""} (${((topWins.wins + 0.5 * topWins.ties) / Math.max(1, topWins.wins + topWins.losses + topWins.ties) * 100).toFixed(1)}%)`
+            ? `${topWins.wins}-${topWins.losses}${topWins.ties ? `-${topWins.ties}` : ""}`
             : "-"
         }
       ];
 
-      // Assign all 12 required accolades so multiple accolades per manager combine cleanly
+      // Assign all accolades without trophy/emoji icons, showing only info specific to each accolade
       const addAccolade = (uid, badgeText, tone = "neutral", priority = 50) => {
         const m = mgrMap[uid];
         if (!m || !isIncludedTeam(uid)) return;
@@ -8900,47 +8899,47 @@
 
       // 1. Most League Wins (1st place titles - full history)
       for (const m of getLeaders(allList, x => x.titles, 1)) {
-        addAccolade(m.user_id, `🏆 All-Time Champ (${m.titles} Title${m.titles === 1 ? "" : "s"})`, "gold", 1);
+        addAccolade(m.user_id, `All-Time Champ (${m.titles} Title${m.titles === 1 ? "" : "s"})`, "gold", 1);
       }
 
       // 2. Most League Podiums (1st, 2nd or 3rd for the year)
       for (const m of getLeaders(allList, x => x.podiums, 1)) {
-        addAccolade(m.user_id, `🎖️ Most League Podiums (${m.podiums}: ${m.titles}🏆 ${m.runnerUps}🥈 ${m.thirds}🥉)`, "gold", 2);
+        addAccolade(m.user_id, `Most League Podiums (${m.podiums})`, "gold", 2);
       }
 
       // 3. Most Wins (all years sum)
       for (const m of getLeaders(allList, x => x.wins + 0.5 * x.ties, 1)) {
-        addAccolade(m.user_id, `⚔️ Most Wins All-Time (${m.wins}-${m.losses}${m.ties ? `-${m.ties}` : ""})`, "win", 3);
+        addAccolade(m.user_id, `Most Wins All-Time (${m.wins}-${m.losses}${m.ties ? `-${m.ties}` : ""})`, "win", 3);
       }
 
       // 4. Most Points (all years sum)
       for (const m of getLeaders(allList, x => x.pf, 1)) {
-        addAccolade(m.user_id, `💥 Most Points All-Time (${m.pf.toFixed(1)} PF)`, "blue", 4);
+        addAccolade(m.user_id, `Most Points All-Time (${m.pf.toFixed(1)} PF)`, "blue", 4);
       }
 
       // 5. Highest Avg Weekly Score (bonus badge when held)
       for (const m of getLeaders(allList.filter(x => x.weeksLogged > 0), x => x.avgWeeklyScore, 1)) {
-        addAccolade(m.user_id, `🔥 Highest Avg Weekly Score (${m.avgWeeklyScore.toFixed(2)} PPG)`, "blue", 5);
+        addAccolade(m.user_id, `Highest Avg Weekly Score (${m.avgWeeklyScore.toFixed(2)} PPG)`, "blue", 5);
       }
 
       // 6. Single Season Win (1st place)
       for (const m of allList) {
         if (m.champYears.length > 0) {
-          addAccolade(m.user_id, `🏆 Single-Season Champion (${m.champYears.join(", ")})`, "gold", 6);
+          addAccolade(m.user_id, `Single-Season Champion (${m.champYears.join(", ")})`, "gold", 6);
         }
       }
 
       // 7. Single Season 2nd
       for (const m of allList) {
         if (m.secondYears.length > 0) {
-          addAccolade(m.user_id, `🥈 Single-Season 2nd (${m.secondYears.join(", ")})`, "neutral", 7);
+          addAccolade(m.user_id, `Single-Season 2nd (${m.secondYears.join(", ")})`, "neutral", 7);
         }
       }
 
       // 8. Single Season 3rd
       for (const m of allList) {
         if (m.thirdYears.length > 0) {
-          addAccolade(m.user_id, `🥉 Single-Season 3rd (${m.thirdYears.join(", ")})`, "neutral", 8);
+          addAccolade(m.user_id, `Single-Season 3rd (${m.thirdYears.join(", ")})`, "neutral", 8);
         }
       }
 
@@ -8950,7 +8949,7 @@
       if (ptsPool.length > 0) {
         const maxSinglePts = Math.max(...ptsPool.map(x => x.val));
         for (const item of ptsPool.filter(x => Math.abs(x.val - maxSinglePts) < 0.01)) {
-          addAccolade(item.uid, `🚀 Single-Season Most Points (${item.val.toFixed(1)} PF in ${item.season})`, "blue", 9);
+          addAccolade(item.uid, `Single-Season Most Points (${item.val.toFixed(1)} PF in ${item.season})`, "blue", 9);
         }
       }
 
@@ -8961,23 +8960,23 @@
         const maxSingleEffW = Math.max(...winsPool.map(x => x.effW));
         for (const item of winsPool.filter(x => Math.abs(x.effW - maxSingleEffW) < 0.01)) {
           const recStr = `${item.wins}-${item.losses}${item.ties ? `-${item.ties}` : ""}`;
-          addAccolade(item.uid, `📈 Single-Season Most Wins (${recStr} in ${item.season})`, "win", 10);
+          addAccolade(item.uid, `Single-Season Most Wins (${recStr} in ${item.season})`, "win", 10);
         }
       }
 
       // 11. Most Full League History Close Wins
       for (const m of getLeaders(allList, x => x.closeWins, 1)) {
-        addAccolade(m.user_id, `🎯 Most Close Wins (<${closeThreshold.toFixed(1)} pts: ${m.closeWins})`, "win", 11);
+        addAccolade(m.user_id, `Most Close Wins (<${closeThreshold.toFixed(1)} pts: ${m.closeWins})`, "win", 11);
       }
 
       // 12. Most Full League History Comeback Wins
       for (const m of getLeaders(allList, x => x.comebackWins, 1)) {
-        addAccolade(m.user_id, `⚡ Most Comeback Wins (${m.comebackWins})`, "gold", 12);
+        addAccolade(m.user_id, `Most Comeback Wins (${m.comebackWins})`, "gold", 12);
       }
 
       // 13. Most Efficient Manager (full history)
       for (const m of getLeaders(allList.filter(x => x.weeksLogged > 0 && x.efficiencyPct > 0), x => x.efficiencyPct, 1)) {
-        addAccolade(m.user_id, `🧠 Most Efficient Manager (${m.efficiencyPct.toFixed(1)}%)`, "blue", 13);
+        addAccolade(m.user_id, `Most Efficient Manager (${m.efficiencyPct.toFixed(1)}%)`, "blue", 13);
       }
 
       const podiumMedalRows = allList
@@ -9026,7 +9025,7 @@
       const badgeEl = document.getElementById("leagueOverviewSpanBadge");
       if (!spotEl || !listEl) return;
 
-      const { spotlights, podiumMedalRows, groupedManagers, spanLabel, renderTrophyBadges } = computeLeagueOverviewAndAccolades();
+      const { spotlights, podiumMedalRows, groupedManagers, spanLabel } = computeLeagueOverviewAndAccolades();
       if (badgeEl && spanLabel) {
         badgeEl.textContent = spanLabel;
       }
@@ -9057,7 +9056,6 @@
                 <div style="font-size:11px; color:var(--text-secondary); margin-top:1px;">${sp.statText}</div>
               </div>
             </div>
-            ${renderTrophyBadges(ldr)}
           </div>
         `;
       }).join("");
@@ -9089,7 +9087,6 @@
                 <div class="podium-medal-track" aria-label="${m.titles} Gold, ${m.runnerUps} Silver, ${m.thirds} Bronze">
                   ${medals.join("")}
                 </div>
-                <div class="podium-medal-count">${m.podiums} total</div>
               </div>
             `;
           }).join("");
@@ -9097,8 +9094,7 @@
           medalGraphEl.innerHTML = `
             <div class="podium-medal-chart">
               <div class="podium-medal-chart-head">
-                <span style="font-size:11px; font-weight:800; text-transform:uppercase; letter-spacing:0.04em; color:var(--text-secondary);">🏅 All-Time Podium Finishers</span>
-                <span style="font-size:10.5px; color:var(--text-muted);">🥇 1st • 🥈 2nd • 🥉 3rd</span>
+                <span style="font-size:11px; font-weight:800; text-transform:uppercase; letter-spacing:0.04em; color:var(--text-secondary);">All-Time Podium Finishers</span>
               </div>
               ${rowsHtml}
             </div>
@@ -9124,7 +9120,6 @@
                 ${renderAvatar(m)}
                 <span class="manager-name" style="color:var(--accent); text-decoration:underline; font-size:13px;">${m.name}</span>
               </div>
-              ${renderTrophyBadges(m)}
             </div>
             <div class="accolade-badges-wrap">
               ${badgesHtml}
