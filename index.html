@@ -10739,6 +10739,66 @@
         `;
       };
 
+      const computeTeamHeadToHeadRivals = (targetManagerUid) => {
+        const oppMap = {};
+        for (const s of (appData.seasons || [])) {
+          for (const entries of Object.values(s.matchups_by_week || {})) {
+            const byMatchup = {};
+            for (const e of entries) {
+              if (e.matchup_id === null || e.matchup_id === undefined) continue;
+              if (!byMatchup[e.matchup_id]) byMatchup[e.matchup_id] = [];
+              byMatchup[e.matchup_id].push(e);
+            }
+            for (const pair of Object.values(byMatchup)) {
+              if (pair.length !== 2) continue;
+              const me = pair.find(p => p.owner_id === targetManagerUid);
+              const opp = pair.find(p => p.owner_id !== targetManagerUid);
+              if (!me || !opp || !opp.owner_id || (me.points === 0 && opp.points === 0)) continue;
+              if (!oppMap[opp.owner_id]) {
+                oppMap[opp.owner_id] = {
+                  oppId: opp.owner_id,
+                  oppName: getManagerMeta(opp.owner_id).name,
+                  wins: 0,
+                  losses: 0,
+                  ties: 0,
+                  pf: 0,
+                  pa: 0
+                };
+              }
+              const rec = oppMap[opp.owner_id];
+              rec.pf += Number(me.points || 0);
+              rec.pa += Number(opp.points || 0);
+              if (me.points > opp.points) rec.wins += 1;
+              else if (me.points < opp.points) rec.losses += 1;
+              else rec.ties += 1;
+            }
+          }
+        }
+
+        const list = Object.values(oppMap).map(r => {
+          const games = r.wins + r.losses + r.ties;
+          const winDiff = r.wins - r.losses;
+          const ptDiff = r.pf - r.pa;
+          const avgPtDiff = games > 0 ? ptDiff / games : 0;
+          return { ...r, games, winDiff, ptDiff, avgPtDiff };
+        }).filter(r => r.games > 0);
+
+        if (list.length === 0) return { easiest: null, hardest: null };
+
+        // Easiest Opponent: Best H2H win differential (W - L), tie-breaker total point differential (PF - PA)
+        const easiestSorted = [...list].sort((a, b) =>
+          b.winDiff - a.winDiff || b.ptDiff - a.ptDiff || b.games - a.games
+        );
+        // Hardest Opponent: Worst H2H win differential (W - L), tie-breaker lowest point differential (PF - PA)
+        const hardestSorted = [...list].sort((a, b) =>
+          a.winDiff - b.winDiff || a.ptDiff - b.ptDiff || b.games - a.games
+        );
+
+        const easiest = easiestSorted[0];
+        const hardest = hardestSorted.find(x => x.oppId !== easiest.oppId) || hardestSorted[0];
+        return { easiest, hardest };
+      };
+
       const buildTeamAccoladesSection = () => {
         const overviewData = computeLeagueOverviewAndAccolades();
         const mgrEntry = overviewData.mgrMap?.[uid] || null;
@@ -10764,10 +10824,48 @@
               tone: "neutral"
             });
           }
+
+          if (mgrEntry.bestSeasonPts) {
+            const isLeagueRecPts = rawAccolades.some(a => a.text.startsWith("Single-Season Most Points"));
+            items.push({
+              text: `Most Single-Season Points: ${mgrEntry.bestSeasonPts.val.toFixed(1)} PF (${mgrEntry.bestSeasonPts.season}${isLeagueRecPts ? " • League Record" : ""})`,
+              tone: "blue"
+            });
+          }
+
+          if (mgrEntry.bestSeasonWins) {
+            const bsw = mgrEntry.bestSeasonWins;
+            const recStr = `${bsw.wins}-${bsw.losses}${bsw.ties ? `-${bsw.ties}` : ""}`;
+            const isLeagueRecWins = rawAccolades.some(a => a.text.startsWith("Single-Season Most Wins"));
+            items.push({
+              text: `Most Single-Season Wins: ${recStr} (${bsw.season}${isLeagueRecWins ? " • League Record" : ""})`,
+              tone: "win"
+            });
+          }
+        }
+
+        const { easiest, hardest } = computeTeamHeadToHeadRivals(uid);
+        if (easiest) {
+          const eRec = `${easiest.wins}-${easiest.losses}${easiest.ties ? `-${easiest.ties}` : ""}`;
+          const eWinDiffStr = `${easiest.winDiff >= 0 ? "+" : ""}${easiest.winDiff}`;
+          const ePtDiffStr = `${easiest.ptDiff >= 0 ? "+" : ""}${easiest.ptDiff.toFixed(1)} pts`;
+          items.push({
+            text: `Biggest Rival (Easiest Opponent): ${easiest.oppName} (${eRec}, ${eWinDiffStr} W-L, ${ePtDiffStr})`,
+            tone: "win"
+          });
+        }
+        if (hardest) {
+          const hRec = `${hardest.wins}-${hardest.losses}${hardest.ties ? `-${hardest.ties}` : ""}`;
+          const hWinDiffStr = `${hardest.winDiff >= 0 ? "+" : ""}${hardest.winDiff}`;
+          const hPtDiffStr = `${hardest.ptDiff >= 0 ? "+" : ""}${hardest.ptDiff.toFixed(1)} pts`;
+          items.push({
+            text: `Biggest Rival (Hardest Opponent): ${hardest.oppName} (${hRec}, ${hWinDiffStr} W-L, ${hPtDiffStr})`,
+            tone: "loss"
+          });
         }
 
         for (const acc of rawAccolades) {
-          if (/^Single-Season (Champion|2nd|3rd)/.test(acc.text)) continue;
+          if (/^Single-Season (Champion|2nd|3rd|Most Points|Most Wins)\b/.test(acc.text)) continue;
           items.push({ text: acc.text, tone: acc.tone || "neutral" });
         }
 
@@ -10788,7 +10886,7 @@
         }
 
         const listItemsHtml = items.map(it => {
-          const cls = it.tone === "gold" ? "gold" : it.tone === "win" ? "win" : it.tone === "blue" ? "blue" : "";
+          const cls = it.tone === "gold" ? "gold" : it.tone === "win" ? "win" : it.tone === "blue" ? "blue" : it.tone === "loss" ? "loss" : "";
           return `<li class="team-profile-accolade-item ${cls}"><span>${it.text}</span></li>`;
         }).join("");
 
