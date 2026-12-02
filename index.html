@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="League Ledger" />
-  <title>League Ledger V5.18 — Multi-Season Analytics</title>
+  <title>League Ledger V5.19 — Multi-Season Analytics</title>
   <style>
     :root {
       color-scheme: dark;
@@ -865,6 +865,122 @@
     .podium-card.champ {
       border-color: var(--gold);
       background: var(--gold-bg);
+    }
+
+    /* League Overview Spotlights & 12-Trophy Record Book */
+    .overview-spotlight-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    @media (min-width: 640px) {
+      .overview-spotlight-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+
+    .spotlight-card {
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 13px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      cursor: pointer;
+      transition: border-color 0.15s ease, background-color 0.15s ease;
+    }
+
+    .spotlight-card:hover {
+      background: var(--bg-hover);
+      border-color: var(--accent);
+    }
+
+    .spotlight-card.champ-card {
+      border-color: var(--gold);
+      background: linear-gradient(135deg, var(--gold-bg) 0%, var(--bg-subtle) 78%);
+    }
+
+    .spotlight-badges {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+    }
+
+    .trophy-hardware-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 7px;
+      font-size: 11.5px;
+      font-weight: 700;
+    }
+
+    .medal-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 800;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-surface);
+    }
+
+    .medal-pill.gold { color: #e0b354; border-color: rgba(224, 179, 84, 0.55); }
+    .medal-pill.silver { color: #c8d1dc; border-color: rgba(200, 209, 220, 0.45); }
+    .medal-pill.bronze { color: #d4946a; border-color: rgba(212, 148, 106, 0.45); }
+
+    .accolade-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 8px;
+    }
+
+    @media (min-width: 600px) {
+      .accolade-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+
+    @media (min-width: 900px) {
+      .accolade-grid {
+        grid-template-columns: repeat(3, 1fr);
+      }
+    }
+
+    .accolade-tile {
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 9px 11px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 5px;
+      transition: border-color 0.15s ease, background-color 0.15s ease;
+    }
+
+    .accolade-tile.clickable:hover {
+      background: var(--bg-hover);
+      border-color: var(--accent);
+    }
+
+    .accolade-tile-title {
+      font-size: 10.5px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      color: var(--text-secondary);
+    }
+
+    .accolade-tile-stat {
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--gold);
     }
 
     /* Visual Tournament Bracket Layout */
@@ -2693,7 +2809,7 @@
 
   <div class="app-top-banner" id="topAppBanner">
     <span>League Ledger</span>
-    <span class="version-pill" id="appVersionBadge">V5.18</span>
+    <span class="version-pill" id="appVersionBadge">V5.19</span>
   </div>
 
   <div id="loadingSplashScreen" class="loading-splash hidden" role="status" aria-live="polite">
@@ -2737,7 +2853,7 @@
       <div class="pw-gate-icon">🏈</div>
       <div class="card-title" style="margin-bottom:6px;">Enter a Sleeper or ESPN League ID</div>
       <p style="font-size:12.5px; color:var(--text-secondary); margin-bottom:14px; line-height:1.45;">
-        Automatically detects <strong>Sleeper</strong> or public <strong>ESPN</strong> leagues. Enter a League ID below or tack it onto the end of the URL:
+        Automatically detects <strong>Sleeper</strong> or <strong>ESPN</strong> leagues. Enter a League ID below to load your league history:
       </p>
       <div style="display:flex; gap:8px; justify-content:center; margin-bottom:10px;">
         <input type="text" id="emptyStateLeagueInput" class="grow" placeholder="Sleeper or ESPN League ID"
@@ -2745,23 +2861,32 @@
           onkeydown="if(event.key==='Enter') applyEmptyStateLeagueId()" />
         <button class="btn-primary" onclick="applyEmptyStateLeagueId()">Load League</button>
       </div>
-      <div style="display:flex; align-items:center; justify-content:center; gap:8px; margin-bottom:12px; flex-wrap:wrap;">
+      <div style="display:flex; align-items:center; justify-content:center; gap:8px; flex-wrap:wrap;">
         <button type="button" class="btn-icon" id="emptyEspnConnectBtn" onclick="connectEspnAccount()" style="border-color:rgba(229,115,115,0.45);">
           <span>🔑</span>
           <span id="emptyEspnConnectLabel">Connect ESPN Account</span>
         </button>
         <span id="emptyEspnStatusBadge" class="badge badge-neutral hidden">ESPN Connected</span>
       </div>
-      <div style="font-size:11px; color:var(--text-muted); line-height:1.5; background:var(--bg-subtle); border:1px solid var(--border); border-radius:8px; padding:8px 10px; text-align:left;">
-        <strong>URL Shortcuts (Auto-Detects Host):</strong><br/>
-        • <code>https://ploeg8393.github.io/Sleeper/<strong>&lt;league_id&gt;</strong></code><br/>
-        • <code>https://ploeg8393.github.io/Sleeper/?<strong>&lt;league_id&gt;</strong></code>
-      </div>
     </div>
 
     <div id="dashboardRoot" class="hidden">
-      <!-- TAB 0: HOME / ALL-TIME PLAYOFF LEADERBOARD & STANDINGS + LINEUP EFFICIENCY -->
+      <!-- TAB 0: HOME / LEAGUE OVERVIEW, ALL-TIME PLAYOFF LEADERBOARD & STANDINGS + LINEUP EFFICIENCY -->
       <section id="tab-home" class="tab-panel">
+        <div class="card" id="leagueOverviewCard">
+          <div class="card-header">
+            <div>
+              <div class="card-title" id="leagueOverviewTitle">League Overview &amp; All-Time Honors</div>
+              <div style="font-size:11px; color:var(--text-secondary);" id="leagueOverviewSub"></div>
+            </div>
+          </div>
+          <div id="leagueOverviewSpotlights" class="overview-spotlight-grid"></div>
+          <div style="font-size:11px; font-weight:800; text-transform:uppercase; letter-spacing:0.04em; color:var(--text-secondary); margin:4px 0 8px;">
+            League Trophy Case &amp; Record Book
+          </div>
+          <div id="leagueAccoladesGrid" class="accolade-grid"></div>
+        </div>
+
         <div class="card">
           <div class="card-header">
             <div class="card-title">All-Time Playoff & Championship Leaderboard</div>
@@ -4196,7 +4321,7 @@
     /* ==========================================================================
        1. HARDCODED LEAGUE ID, CACHE KEYS & AUTOMATIC THEME SYNC
        ========================================================================== */
-    const APP_VERSION = "V5.18";
+    const APP_VERSION = "V5.19";
     const CUSTOM_RULES_LEAGUE_ID = "1389754082821947392";
     const SLEEPER_BASE = "https://api.sleeper.app/v1";
     const ESPN_BASE = "https://lm-api-reads.fantasy.espn.com/apis/v3/games/ffl";
@@ -8657,7 +8782,416 @@
 
     let homePlayoffStatusByUid = {};
 
+    function computeLeagueOverviewAndAccolades() {
+      const seasons = Array.isArray(appData.seasons) ? appData.seasons : [];
+      const allTimeStats = computeStatsForSeasons("ALL").rows || [];
+      const closeRes = typeof computeCloseGamesStats === "function"
+        ? computeCloseGamesStats("ALL")
+        : { rows: [] };
+
+      const byUid = {};
+      const ensureMgr = (uid) => {
+        if (!uid) return null;
+        if (!byUid[uid]) {
+          const meta = getManagerMeta(uid);
+          byUid[uid] = {
+            user_id: uid,
+            name: meta.name,
+            avatar: meta.avatar,
+            firsts: 0,
+            seconds: 0,
+            thirds: 0,
+            podiums: 0,
+            totalWins: 0,
+            totalLosses: 0,
+            totalTies: 0,
+            totalPoints: 0,
+            weeksLogged: 0,
+            avgWeeklyScore: 0,
+            efficiencyPct: 0,
+            closeWins: 0,
+            comebackWins: 0,
+            firstSeasons: [],
+            secondSeasons: [],
+            thirdSeasons: [],
+            bestSeasonPoints: { pts: 0, season: "" },
+            bestSeasonWins: { wins: 0, season: "" },
+            accolades: []
+          };
+        }
+        return byUid[uid];
+      };
+
+      for (const r of allTimeStats) {
+        const m = ensureMgr(r.user_id);
+        if (!m) continue;
+        m.totalWins = Number(r.wins || 0);
+        m.totalLosses = Number(r.losses || 0);
+        m.totalTies = Number(r.ties || 0);
+        m.totalPoints = Number(r.pf || 0);
+        m.weeksLogged = Number(r.weeksLogged || 0);
+        m.avgWeeklyScore = m.weeksLogged > 0 ? m.totalPoints / m.weeksLogged : 0;
+        m.efficiencyPct = Number(r.efficiencyPct || 0);
+      }
+
+      for (const cr of (closeRes.rows || [])) {
+        const m = ensureMgr(cr.user_id);
+        if (!m) continue;
+        m.closeWins = Number(cr.closeWins || 0);
+        m.comebackWins = Number(cr.comebackWins || 0);
+      }
+
+      for (const s of seasons) {
+        const yr = String(s.season || "");
+        if (s.champion_user_id) {
+          const m = ensureMgr(s.champion_user_id);
+          if (m) {
+            m.firsts += 1;
+            m.podiums += 1;
+            m.firstSeasons.push(yr);
+          }
+        }
+        if (s.runner_up_user_id) {
+          const m = ensureMgr(s.runner_up_user_id);
+          if (m) {
+            m.seconds += 1;
+            m.podiums += 1;
+            m.secondSeasons.push(yr);
+          }
+        }
+        if (s.third_place_user_id) {
+          const m = ensureMgr(s.third_place_user_id);
+          if (m) {
+            m.thirds += 1;
+            m.podiums += 1;
+            m.thirdSeasons.push(yr);
+          }
+        }
+
+        const yrStats = computeStatsForSeasons(s.season).rows || [];
+        for (const yrRow of yrStats) {
+          const m = ensureMgr(yrRow.user_id);
+          if (!m) continue;
+          const pts = Number(yrRow.pf || 0);
+          const wins = Number(yrRow.wins || 0);
+          if (pts > m.bestSeasonPoints.pts) {
+            m.bestSeasonPoints = { pts, season: yr };
+          }
+          if (wins > m.bestSeasonWins.wins) {
+            m.bestSeasonWins = { wins, season: yr };
+          }
+        }
+      }
+
+      const managers = Object.values(byUid).filter(m => isIncludedTeam(m.user_id));
+
+      const awardLeaders = (key, title, statFormatter, filterFn = () => true) => {
+        const pool = managers.filter(filterFn);
+        if (!pool.length) return [];
+        const maxVal = Math.max(...pool.map(m => Number(m[key] || 0)));
+        if (!Number.isFinite(maxVal) || maxVal <= 0) return [];
+        const winners = pool.filter(m => Math.abs(Number(m[key] || 0) - maxVal) < 1e-6);
+        winners.forEach(w => {
+          w.accolades.push({ title, stat: statFormatter(w) });
+        });
+        return winners;
+      };
+
+      // Priority order for grouped overview spotlights:
+      // 1. All-Time Champ (most 1st place finishes)
+      // 2. Most Podium Finishes
+      // 3. Highest Average Weekly Score
+      // 4. Most Wins (all years sum)
+      const allTimeChampWinners = awardLeaders(
+        "firsts",
+        "All-Time Champ",
+        m => `${m.firsts}x Champion`
+      );
+      const mostPodiumWinners = awardLeaders(
+        "podiums",
+        "Most Podium Finishes",
+        m => `${m.podiums} Podiums (${m.firsts}G · ${m.seconds}S · ${m.thirds}B)`
+      );
+      const highestAvgScoreWinners = awardLeaders(
+        "avgWeeklyScore",
+        "Highest Avg Weekly Score",
+        m => `${m.avgWeeklyScore.toFixed(1)} PPG`,
+        m => m.weeksLogged > 0
+      );
+      const mostWinsWinners = awardLeaders(
+        "totalWins",
+        "Most Wins (All Years)",
+        m => `${m.totalWins} Wins`
+      );
+
+      // Remaining career & single-season accolades
+      const mostPointsWinners = awardLeaders(
+        "totalPoints",
+        "Most Points (All Years Sum)",
+        m => `${m.totalPoints.toFixed(1)} Pts`
+      );
+
+      const singleSeasonPtsPool = managers.filter(m => m.bestSeasonPoints.pts > 0);
+      const maxSingleSeasonPts = singleSeasonPtsPool.length
+        ? Math.max(...singleSeasonPtsPool.map(m => m.bestSeasonPoints.pts))
+        : 0;
+      const singleSeasonPtsWinners = maxSingleSeasonPts > 0
+        ? singleSeasonPtsPool.filter(m => Math.abs(m.bestSeasonPoints.pts - maxSingleSeasonPts) < 1e-6)
+        : [];
+      singleSeasonPtsWinners.forEach(w => {
+        w.accolades.push({
+          title: "Single Season Most Points",
+          stat: `${w.bestSeasonPoints.pts.toFixed(1)} Pts (${w.bestSeasonPoints.season})`
+        });
+      });
+
+      const singleSeasonWinsPool = managers.filter(m => m.bestSeasonWins.wins > 0);
+      const maxSingleSeasonWins = singleSeasonWinsPool.length
+        ? Math.max(...singleSeasonWinsPool.map(m => m.bestSeasonWins.wins))
+        : 0;
+      const singleSeasonWinsWinners = maxSingleSeasonWins > 0
+        ? singleSeasonWinsPool.filter(m => m.bestSeasonWins.wins === maxSingleSeasonWins)
+        : [];
+      singleSeasonWinsWinners.forEach(w => {
+        w.accolades.push({
+          title: "Single Season Most Wins",
+          stat: `${w.bestSeasonWins.wins} Wins (${w.bestSeasonWins.season})`
+        });
+      });
+
+      const closeWinsWinners = awardLeaders(
+        "closeWins",
+        "Most Close Wins (Full History)",
+        m => `${m.closeWins} Close Wins`
+      );
+      const comebackWinsWinners = awardLeaders(
+        "comebackWins",
+        "Most Comeback Wins (Full History)",
+        m => `${m.comebackWins} Comeback Wins`
+      );
+      const efficientWinners = awardLeaders(
+        "efficiencyPct",
+        "Most Efficient Manager (Full History)",
+        m => `${m.efficiencyPct.toFixed(1)}% Eff`,
+        m => m.weeksLogged > 0 && m.efficiencyPct > 0
+      );
+
+      for (const m of managers) {
+        if (m.firstSeasons.length > 0) {
+          m.accolades.push({
+            title: "Single Season Win",
+            stat: m.firstSeasons.join(", ")
+          });
+        }
+        if (m.secondSeasons.length > 0) {
+          m.accolades.push({
+            title: "Single Season 2nd",
+            stat: m.secondSeasons.join(", ")
+          });
+        }
+        if (m.thirdSeasons.length > 0) {
+          m.accolades.push({
+            title: "Single Season 3rd",
+            stat: m.thirdSeasons.join(", ")
+          });
+        }
+      }
+
+      const singleSeason1stList = seasons
+        .filter(s => s.champion_user_id && isIncludedTeam(s.champion_user_id))
+        .map(s => ({ season: s.season, manager: ensureMgr(s.champion_user_id) }));
+      const singleSeason2ndList = seasons
+        .filter(s => s.runner_up_user_id && isIncludedTeam(s.runner_up_user_id))
+        .map(s => ({ season: s.season, manager: ensureMgr(s.runner_up_user_id) }));
+      const singleSeason3rdList = seasons
+        .filter(s => s.third_place_user_id && isIncludedTeam(s.third_place_user_id))
+        .map(s => ({ season: s.season, manager: ensureMgr(s.third_place_user_id) }));
+
+      // Group accolades onto each spotlight manager without duplicating cards
+      const spotlightOrderedManagers = [];
+      const seenSpotlightUids = new Set();
+      const pushUniqueLeaders = (arr) => {
+        for (const m of arr) {
+          if (m && !seenSpotlightUids.has(m.user_id)) {
+            seenSpotlightUids.add(m.user_id);
+            spotlightOrderedManagers.push(m);
+          }
+        }
+      };
+
+      pushUniqueLeaders(allTimeChampWinners);
+      pushUniqueLeaders(mostPodiumWinners);
+      pushUniqueLeaders(highestAvgScoreWinners);
+      pushUniqueLeaders(mostWinsWinners);
+
+      const formatWinnerNames = (arr) => arr.length ? arr.map(m => m.name).join(", ") : "—";
+      const formatSeasonWinners = (arr) => arr.length
+        ? arr.map(x => `${x.season}: ${x.manager.name}`).join(" • ")
+        : "—";
+
+      const twelveAccolades = [
+        {
+          icon: "🏆",
+          label: "Most League Wins (Full History)",
+          winnerText: formatWinnerNames(allTimeChampWinners),
+          statText: allTimeChampWinners[0] ? `${allTimeChampWinners[0].firsts} Championships` : "0",
+          uid: allTimeChampWinners[0]?.user_id || ""
+        },
+        {
+          icon: "🏅",
+          label: "Most League Podiums (1st, 2nd or 3rd)",
+          winnerText: formatWinnerNames(mostPodiumWinners),
+          statText: mostPodiumWinners[0]
+            ? `${mostPodiumWinners[0].podiums} Podiums (${mostPodiumWinners[0].firsts}G / ${mostPodiumWinners[0].seconds}S / ${mostPodiumWinners[0].thirds}B)`
+            : "0",
+          uid: mostPodiumWinners[0]?.user_id || ""
+        },
+        {
+          icon: "📈",
+          label: "Most Wins (All Years Sum)",
+          winnerText: formatWinnerNames(mostWinsWinners),
+          statText: mostWinsWinners[0] ? `${mostWinsWinners[0].totalWins} Wins` : "0",
+          uid: mostWinsWinners[0]?.user_id || ""
+        },
+        {
+          icon: "🔥",
+          label: "Most Points (All Years Sum)",
+          winnerText: formatWinnerNames(mostPointsWinners),
+          statText: mostPointsWinners[0] ? `${mostPointsWinners[0].totalPoints.toFixed(1)} Pts` : "0",
+          uid: mostPointsWinners[0]?.user_id || ""
+        },
+        {
+          icon: "🥇",
+          label: "Single Season Win",
+          winnerText: formatSeasonWinners(singleSeason1stList),
+          statText: `${singleSeason1stList.length} Season${singleSeason1stList.length === 1 ? "" : "s"}`,
+          uid: singleSeason1stList[singleSeason1stList.length - 1]?.manager?.user_id || ""
+        },
+        {
+          icon: "🥈",
+          label: "Single Season 2nd",
+          winnerText: formatSeasonWinners(singleSeason2ndList),
+          statText: `${singleSeason2ndList.length} Season${singleSeason2ndList.length === 1 ? "" : "s"}`,
+          uid: singleSeason2ndList[singleSeason2ndList.length - 1]?.manager?.user_id || ""
+        },
+        {
+          icon: "🥉",
+          label: "Single Season 3rd",
+          winnerText: formatSeasonWinners(singleSeason3rdList),
+          statText: `${singleSeason3rdList.length} Season${singleSeason3rdList.length === 1 ? "" : "s"}`,
+          uid: singleSeason3rdList[singleSeason3rdList.length - 1]?.manager?.user_id || ""
+        },
+        {
+          icon: "💥",
+          label: "Single Season Most Points",
+          winnerText: formatWinnerNames(singleSeasonPtsWinners),
+          statText: singleSeasonPtsWinners[0]
+            ? `${singleSeasonPtsWinners[0].bestSeasonPoints.pts.toFixed(1)} Pts (${singleSeasonPtsWinners[0].bestSeasonPoints.season})`
+            : "—",
+          uid: singleSeasonPtsWinners[0]?.user_id || ""
+        },
+        {
+          icon: "⚡",
+          label: "Single Season Most Wins",
+          winnerText: formatWinnerNames(singleSeasonWinsWinners),
+          statText: singleSeasonWinsWinners[0]
+            ? `${singleSeasonWinsWinners[0].bestSeasonWins.wins} Wins (${singleSeasonWinsWinners[0].bestSeasonWins.season})`
+            : "—",
+          uid: singleSeasonWinsWinners[0]?.user_id || ""
+        },
+        {
+          icon: "🎯",
+          label: "Most Full League History Close Wins",
+          winnerText: formatWinnerNames(closeWinsWinners),
+          statText: closeWinsWinners[0] ? `${closeWinsWinners[0].closeWins} Close Wins` : "0",
+          uid: closeWinsWinners[0]?.user_id || ""
+        },
+        {
+          icon: "🔄",
+          label: "Most Full League History Comeback Wins",
+          winnerText: formatWinnerNames(comebackWinsWinners),
+          statText: comebackWinsWinners[0] ? `${comebackWinsWinners[0].comebackWins} Comeback Wins` : "0",
+          uid: comebackWinsWinners[0]?.user_id || ""
+        },
+        {
+          icon: "🧠",
+          label: "Most Efficient Manager (Full History)",
+          winnerText: formatWinnerNames(efficientWinners),
+          statText: efficientWinners[0] ? `${efficientWinners[0].efficiencyPct.toFixed(1)}% Lineup Efficiency` : "—",
+          uid: efficientWinners[0]?.user_id || ""
+        }
+      ];
+
+      return {
+        byUid,
+        allTimeChampUids: new Set(allTimeChampWinners.map(m => m.user_id)),
+        spotlightOrderedManagers,
+        twelveAccolades
+      };
+    }
+
+    function renderLeagueOverview() {
+      const spotEl = document.getElementById("leagueOverviewSpotlights");
+      const gridEl = document.getElementById("leagueAccoladesGrid");
+      const subEl = document.getElementById("leagueOverviewSub");
+      if (!spotEl || !gridEl) return;
+
+      const { allTimeChampUids, spotlightOrderedManagers, twelveAccolades } = computeLeagueOverviewAndAccolades();
+      const yrs = appData.seasons.length;
+      if (subEl) {
+        subEl.textContent = yrs > 0
+          ? `${yrs} Season${yrs === 1 ? "" : "s"} Tracked (${appData.seasons[0].season}–${appData.seasons[yrs - 1].season})`
+          : "";
+      }
+
+      const renderMedals = (count, emoji, label, cls) => {
+        if (count <= 0) {
+          return `<span class="medal-pill ${cls}" style="opacity:0.55;">0 ${label}</span>`;
+        }
+        const icons = emoji.repeat(Math.min(count, 5)) + (count > 5 ? ` ×${count}` : "");
+        return `<span class="medal-pill ${cls}">${icons} ${count} ${label}</span>`;
+      };
+
+      spotEl.innerHTML = spotlightOrderedManagers.map(m => {
+        const isChamp = allTimeChampUids.has(m.user_id);
+        const badgesHtml = m.accolades.map(a =>
+          `<span class="badge ${a.title === "All-Time Champ" ? "badge-gold" : "badge-win"}" style="font-size:10px;">${a.title}: ${a.stat}</span>`
+        ).join("");
+
+        return `
+          <div class="spotlight-card ${isChamp ? "champ-card" : ""}" onclick="openTeamProfileModal('${m.user_id}')">
+            <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
+              <div class="manager-cell">
+                ${renderAvatar(m)}
+                <div>
+                  <div style="font-weight:800; font-size:13.5px; color:var(--text-primary);">${m.name}</div>
+                  <div style="font-size:11px; color:var(--text-secondary);">
+                    ${m.totalWins}-${m.totalLosses}${m.totalTies ? `-${m.totalTies}` : ""} · ${m.avgWeeklyScore.toFixed(1)} Avg Pts/Wk · ${m.podiums} Podium${m.podiums === 1 ? "" : "s"}
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="trophy-hardware-row">
+              ${renderMedals(m.firsts, "🏆", "1st", "gold")}
+              ${renderMedals(m.seconds, "🥈", "2nd", "silver")}
+              ${renderMedals(m.thirds, "🥉", "3rd", "bronze")}
+            </div>
+            <div class="spotlight-badges">${badgesHtml}</div>
+          </div>
+        `;
+      }).join("");
+
+      gridEl.innerHTML = twelveAccolades.map(item => `
+        <div class="accolade-tile ${item.uid ? "clickable" : ""}" ${item.uid ? `onclick="openTeamProfileModal('${item.uid}')"` : ""}>
+          <div class="accolade-tile-title">${item.icon} ${item.label}</div>
+          <div style="font-size:12.5px; font-weight:700; color:var(--text-primary); line-height:1.35;">${item.winnerText}</div>
+          <div class="accolade-tile-stat">${item.statText}</div>
+        </div>
+      `).join("");
+    }
+
     function renderHomeTab() {
+      renderLeagueOverview();
       const tbody = document.getElementById("homeStandingsBody");
       if (!tbody) return;
 
@@ -9786,6 +10320,27 @@
             <div class="team-kpi-sub">${yearly.length} Season${yearly.length === 1 ? "" : "s"} Played</div>
           </div>
         </div>
+        ${(() => {
+          const ov = computeLeagueOverviewAndAccolades();
+          const mgrOv = ov.byUid ? ov.byUid[uid] : null;
+          if (!mgrOv) return "";
+          const badges = (mgrOv.accolades || []).map(a =>
+            `<span class="badge ${a.title === "All-Time Champ" ? "badge-gold" : "badge-win"}" style="font-size:10px;">${a.title}: ${a.stat}</span>`
+          ).join("");
+          return `
+            <div class="team-viz-card" style="margin-bottom:12px;">
+              <div class="team-viz-card-head">
+                <span class="team-viz-card-title">Trophy Hardware &amp; Accolades</span>
+                <div class="trophy-hardware-row">
+                  <span class="medal-pill gold">🏆 ${mgrOv.firsts} Gold</span>
+                  <span class="medal-pill silver">🥈 ${mgrOv.seconds} Silver</span>
+                  <span class="medal-pill bronze">🥉 ${mgrOv.thirds} Bronze</span>
+                </div>
+              </div>
+              ${badges ? `<div class="spotlight-badges">${badges}</div>` : `<div style="font-size:11.5px; color:var(--text-secondary);">No league accolades earned yet.</div>`}
+            </div>
+          `;
+        })()}
       `;
 
       // 2. Line Graph: Final Position by Year
