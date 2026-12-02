@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="League Ledger" />
-  <title>League Ledger V5.19 — Multi-Season Analytics</title>
+  <title>League Ledger V5.20 — Multi-Season Analytics</title>
   <style>
     :root {
       color-scheme: dark;
@@ -2830,6 +2830,115 @@
       border-color: rgba(99, 164, 219, 0.45);
     }
 
+    .podium-medal-chart {
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 10px 11px;
+      margin-bottom: 12px;
+    }
+
+    .podium-medal-chart-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 8px;
+    }
+
+    .podium-medal-row {
+      display: grid;
+      grid-template-columns: 118px 1fr auto;
+      align-items: center;
+      gap: 8px;
+      padding: 5px 6px;
+      border-radius: 7px;
+      cursor: pointer;
+      transition: background-color 0.15s;
+    }
+
+    .podium-medal-row:hover {
+      background: var(--bg-hover);
+    }
+
+    .podium-medal-row + .podium-medal-row {
+      border-top: 1px solid rgba(162, 174, 188, 0.08);
+    }
+
+    .podium-medal-track {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 3px;
+      min-height: 22px;
+    }
+
+    .podium-medal-icon {
+      font-size: 16px;
+      line-height: 1;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.45));
+    }
+
+    .podium-medal-count {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--text-secondary);
+      white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .team-profile-accolades-card {
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 11px 12px;
+      margin-bottom: 11px;
+    }
+
+    .team-profile-accolade-items {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-top: 8px;
+    }
+
+    .team-profile-accolade-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 6px 9px;
+      border-radius: 7px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-strong);
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .team-profile-accolade-item.gold {
+      background: var(--gold-bg);
+      color: var(--gold);
+      border-color: rgba(224, 179, 84, 0.5);
+    }
+
+    .team-profile-accolade-item.win {
+      background: var(--win-bg);
+      color: var(--win);
+      border-color: rgba(76, 195, 138, 0.45);
+    }
+
+    .team-profile-accolade-item.blue {
+      background: var(--accent-soft);
+      color: #93c5fd;
+      border-color: rgba(99, 164, 219, 0.45);
+    }
+
     .hidden { display: none !important; }
   </style>
 </head>
@@ -2837,7 +2946,7 @@
 
   <div class="app-top-banner" id="topAppBanner">
     <span>League Ledger</span>
-    <span class="version-pill" id="appVersionBadge">V5.19</span>
+    <span class="version-pill" id="appVersionBadge">V5.20</span>
   </div>
 
   <div id="loadingSplashScreen" class="loading-splash hidden" role="status" aria-live="polite">
@@ -2910,6 +3019,7 @@
             <span class="badge badge-gold" id="leagueOverviewSpanBadge">All-Time</span>
           </div>
           <div id="leagueOverviewSpotlights" class="league-overview-grid"></div>
+          <div id="podiumMedalBarGraphWrap"></div>
           <div style="font-size:11px; font-weight:800; text-transform:uppercase; letter-spacing:0.04em; color:var(--text-secondary); margin:4px 0 8px 0;">
             Hall of Fame &amp; League Record Holders (Combined by Manager)
           </div>
@@ -4350,7 +4460,7 @@
     /* ==========================================================================
        1. HARDCODED LEAGUE ID, CACHE KEYS & AUTOMATIC THEME SYNC
        ========================================================================== */
-    const APP_VERSION = "V5.19";
+    const APP_VERSION = "V5.20";
     const CUSTOM_RULES_LEAGUE_ID = "1389754082821947392";
     const SLEEPER_BASE = "https://api.sleeper.app/v1";
     const ESPN_BASE = "https://lm-api-reads.fantasy.espn.com/apis/v3/games/ffl";
@@ -8870,6 +8980,21 @@
         addAccolade(m.user_id, `🧠 Most Efficient Manager (${m.efficiencyPct.toFixed(1)}%)`, "blue", 13);
       }
 
+      const podiumMedalRows = allList
+        .filter(m => m.podiums > 0)
+        .sort((a, b) =>
+          b.titles - a.titles ||
+          b.runnerUps - a.runnerUps ||
+          b.thirds - a.thirds ||
+          b.pf - a.pf ||
+          a.name.localeCompare(b.name)
+        );
+
+      const accoladesByUid = {};
+      for (const m of Object.values(mgrMap)) {
+        accoladesByUid[m.user_id] = [...m.accolades].sort((a, b) => a.priority - b.priority);
+      }
+
       const groupedManagers = allList
         .filter(m => m.accolades.length > 0)
         .map(m => ({
@@ -8885,7 +9010,10 @@
 
       return {
         spotlights,
+        podiumMedalRows,
         groupedManagers,
+        accoladesByUid,
+        mgrMap,
         spanLabel,
         renderTrophyBadges
       };
@@ -8893,11 +9021,12 @@
 
     function renderLeagueOverviewCard() {
       const spotEl = document.getElementById("leagueOverviewSpotlights");
+      const medalGraphEl = document.getElementById("podiumMedalBarGraphWrap");
       const listEl = document.getElementById("leagueAccoladesCombinedList");
       const badgeEl = document.getElementById("leagueOverviewSpanBadge");
       if (!spotEl || !listEl) return;
 
-      const { spotlights, groupedManagers, spanLabel, renderTrophyBadges } = computeLeagueOverviewAndAccolades();
+      const { spotlights, podiumMedalRows, groupedManagers, spanLabel, renderTrophyBadges } = computeLeagueOverviewAndAccolades();
       if (badgeEl && spanLabel) {
         badgeEl.textContent = spanLabel;
       }
@@ -8932,6 +9061,50 @@
           </div>
         `;
       }).join("");
+
+      if (medalGraphEl) {
+        if (podiumMedalRows.length === 0) {
+          medalGraphEl.innerHTML = "";
+        } else {
+          const rowsHtml = podiumMedalRows.map(m => {
+            const medals = [];
+            for (let i = 0; i < m.titles; i++) {
+              const yrTip = m.champYears[i] ? ` (${m.champYears[i]})` : "";
+              medals.push(`<span class="podium-medal-icon" title="1st Place Gold${yrTip}">🥇</span>`);
+            }
+            for (let i = 0; i < m.runnerUps; i++) {
+              const yrTip = m.secondYears[i] ? ` (${m.secondYears[i]})` : "";
+              medals.push(`<span class="podium-medal-icon" title="2nd Place Silver${yrTip}">🥈</span>`);
+            }
+            for (let i = 0; i < m.thirds; i++) {
+              const yrTip = m.thirdYears[i] ? ` (${m.thirdYears[i]})` : "";
+              medals.push(`<span class="podium-medal-icon" title="3rd Place Bronze${yrTip}">🥉</span>`);
+            }
+            return `
+              <div class="podium-medal-row" onclick="openTeamProfileModal('${m.user_id}')" title="Open ${m.name} team details">
+                <div class="manager-cell" style="max-width:118px; min-width:0;">
+                  ${renderAvatar(m)}
+                  <span class="manager-name" style="font-size:12px;">${m.name}</span>
+                </div>
+                <div class="podium-medal-track" aria-label="${m.titles} Gold, ${m.runnerUps} Silver, ${m.thirds} Bronze">
+                  ${medals.join("")}
+                </div>
+                <div class="podium-medal-count">${m.podiums} total</div>
+              </div>
+            `;
+          }).join("");
+
+          medalGraphEl.innerHTML = `
+            <div class="podium-medal-chart">
+              <div class="podium-medal-chart-head">
+                <span style="font-size:11px; font-weight:800; text-transform:uppercase; letter-spacing:0.04em; color:var(--text-secondary);">🏅 All-Time Podium Finishers</span>
+                <span style="font-size:10.5px; color:var(--text-muted);">🥇 1st • 🥈 2nd • 🥉 3rd</span>
+              </div>
+              ${rowsHtml}
+            </div>
+          `;
+        }
+      }
 
       if (groupedManagers.length === 0) {
         listEl.innerHTML = `<p style="font-size:12.5px; color:var(--text-secondary);">No accolades recorded yet.</p>`;
@@ -10571,7 +10744,73 @@
         `;
       };
 
-      body.innerHTML = kpiHtml + buildFinishByYearSvg() + buildRecordBarsSvg() + buildPpgBarsSvg();
+      const buildTeamAccoladesSection = () => {
+        const overviewData = computeLeagueOverviewAndAccolades();
+        const mgrEntry = overviewData.mgrMap?.[uid] || null;
+        const rawAccolades = overviewData.accoladesByUid?.[uid] || [];
+        const items = [];
+
+        if (mgrEntry) {
+          if (mgrEntry.titles > 0) {
+            items.push({
+              text: `🥇 ${mgrEntry.titles}× League Champion (${mgrEntry.champYears.join(", ")})`,
+              tone: "gold"
+            });
+          }
+          if (mgrEntry.runnerUps > 0) {
+            items.push({
+              text: `🥈 ${mgrEntry.runnerUps}× Runner-Up (${mgrEntry.secondYears.join(", ")})`,
+              tone: "neutral"
+            });
+          }
+          if (mgrEntry.thirds > 0) {
+            items.push({
+              text: `🥉 ${mgrEntry.thirds}× 3rd Place Finish (${mgrEntry.thirdYears.join(", ")})`,
+              tone: "neutral"
+            });
+          }
+        }
+
+        for (const acc of rawAccolades) {
+          if (/^Single-Season (Champion|2nd|3rd)/.test(acc.text)) continue;
+          items.push({ text: acc.text, tone: acc.tone || "neutral" });
+        }
+
+        const podiumBadge = mgrEntry && mgrEntry.podiums > 0
+          ? `<span class="badge badge-gold">${mgrEntry.titles}🥇 ${mgrEntry.runnerUps}🥈 ${mgrEntry.thirds}🥉</span>`
+          : `<span class="badge badge-neutral">${items.length} Accolade${items.length === 1 ? "" : "s"}</span>`;
+
+        if (items.length === 0) {
+          return `
+            <div class="team-profile-accolades-card">
+              <div class="team-viz-card-head" style="margin-bottom:4px;">
+                <span class="team-viz-card-title">🏅 Manager Accolades &amp; Milestones</span>
+                ${podiumBadge}
+              </div>
+              <p style="font-size:12px; color:var(--text-secondary);">No league accolades or podium finishes recorded yet for ${meta.name}.</p>
+            </div>
+          `;
+        }
+
+        const listItemsHtml = items.map(it => {
+          const cls = it.tone === "gold" ? "gold" : it.tone === "win" ? "win" : it.tone === "blue" ? "blue" : "";
+          return `<li class="team-profile-accolade-item ${cls}"><span>${it.text}</span></li>`;
+        }).join("");
+
+        return `
+          <div class="team-profile-accolades-card">
+            <div class="team-viz-card-head" style="margin-bottom:4px;">
+              <span class="team-viz-card-title">🏅 Manager Accolades &amp; Milestones</span>
+              ${podiumBadge}
+            </div>
+            <ul class="team-profile-accolade-items">
+              ${listItemsHtml}
+            </ul>
+          </div>
+        `;
+      };
+
+      body.innerHTML = kpiHtml + buildTeamAccoladesSection() + buildFinishByYearSvg() + buildRecordBarsSvg() + buildPpgBarsSvg();
     }
 
     function renderEfficiencyCard() {
