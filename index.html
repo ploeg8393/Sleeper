@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="League Ledger" />
-  <title>League Ledger V5.21 — Multi-Season Analytics</title>
+  <title>League Ledger V5.23 — Multi-Season Analytics</title>
   <style>
     :root {
       color-scheme: dark;
@@ -2945,7 +2945,7 @@
 
   <div class="app-top-banner" id="topAppBanner">
     <span>League Ledger</span>
-    <span class="version-pill" id="appVersionBadge">V5.21</span>
+    <span class="version-pill" id="appVersionBadge">V5.23</span>
   </div>
 
   <div id="loadingSplashScreen" class="loading-splash hidden" role="status" aria-live="polite">
@@ -3007,7 +3007,7 @@
     </div>
 
     <div id="dashboardRoot" class="hidden">
-      <!-- TAB 0: HOME / LEAGUE OVERVIEW, ACCOLADES, PLAYOFF LEADERBOARD & STANDINGS + LINEUP EFFICIENCY -->
+      <!-- TAB 0: HOME / LEAGUE OVERVIEW & STANDINGS + LINEUP EFFICIENCY -->
       <section id="tab-home" class="tab-panel">
         <div class="card" id="leagueOverviewCard">
           <div class="card-header">
@@ -3019,32 +3019,6 @@
           </div>
           <div id="leagueOverviewSpotlights" class="league-overview-grid"></div>
           <div id="podiumMedalBarGraphWrap"></div>
-          <div style="font-size:11px; font-weight:800; text-transform:uppercase; letter-spacing:0.04em; color:var(--text-secondary); margin:4px 0 8px 0;">
-            Hall of Fame &amp; League Record Holders (Combined by Manager)
-          </div>
-          <div id="leagueAccoladesCombinedList" class="accolade-list"></div>
-        </div>
-
-        <div class="card">
-          <div class="card-header">
-            <div class="card-title">All-Time Playoff & Championship Leaderboard</div>
-          </div>
-          <div class="table-wrap">
-            <table class="frozen-mgr-table" data-sort-table="playoffs">
-              <thead>
-                <tr>
-                  <th data-col="name" onclick="sortTable('playoffs', 'name')">Manager</th>
-                  <th class="num" data-col="titles" onclick="sortTable('playoffs', 'titles')">🏆 Titles</th>
-                  <th class="num" data-col="runnerUps" onclick="sortTable('playoffs', 'runnerUps')">🥈 2nd</th>
-                  <th class="num" data-col="thirds" onclick="sortTable('playoffs', 'thirds')">🥉 3rd</th>
-                  <th class="num" data-col="appearances" onclick="sortTable('playoffs', 'appearances')">Apps</th>
-                  <th class="num" data-col="wins" onclick="sortTable('playoffs', 'wins')">Playoff W-L</th>
-                  <th class="num" data-col="avgPf" onclick="sortTable('playoffs', 'avgPf')">Avg PF</th>
-                </tr>
-              </thead>
-              <tbody id="playoffLeaderboardBody"></tbody>
-            </table>
-          </div>
         </div>
 
         <div class="card">
@@ -3055,15 +3029,15 @@
             Tap any manager row to open their full career visualizations (average finishing position, yearly finish trend, W-L-T bars, and PPG vs. league average).
           </p>
           <div class="table-wrap">
-            <table data-sort-table="standings">
+            <table class="frozen-mgr-table" data-sort-table="standings">
               <thead>
                 <tr>
                   <th data-col="rank" onclick="sortTable('standings', 'rank')">#</th>
                   <th data-col="name" onclick="sortTable('standings', 'name')">Manager</th>
-                  <th style="text-align:center;" data-col="titles" onclick="sortTable('standings', 'titles')">🏆</th>
                   <th class="num" data-col="wins" onclick="sortTable('standings', 'wins')">W-L-T</th>
                   <th class="num" data-col="winPct" onclick="sortTable('standings', 'winPct')">Win%</th>
-                  <th style="text-align:center;" data-col="pf" onclick="sortTable('standings', 'pf')">PF</th>
+                  <th class="num" data-col="pf" onclick="sortTable('standings', 'pf')">PF</th>
+                  <th class="num" data-col="pa" onclick="sortTable('standings', 'pa')">PA</th>
                   <th class="num" data-col="maxPf" onclick="sortTable('standings', 'maxPf')">Max PF</th>
                   <th class="num" data-col="benchLeft" onclick="sortTable('standings', 'benchLeft')">Bench</th>
                   <th style="text-align:center;" data-col="efficiencyPct" onclick="sortTable('standings', 'efficiencyPct')">Eff%</th>
@@ -4459,7 +4433,7 @@
     /* ==========================================================================
        1. HARDCODED LEAGUE ID, CACHE KEYS & AUTOMATIC THEME SYNC
        ========================================================================== */
-    const APP_VERSION = "V5.21";
+    const APP_VERSION = "V5.23";
     const CUSTOM_RULES_LEAGUE_ID = "1389754082821947392";
     const SLEEPER_BASE = "https://api.sleeper.app/v1";
     const ESPN_BASE = "https://lm-api-reads.fantasy.espn.com/apis/v3/games/ffl";
@@ -7135,14 +7109,21 @@
             }
 
             if (isRegSeasonWeek && Number(e.points || 0) > 0) {
-              st.effActualPf = (st.effActualPf || 0) + Number(e.points);
               st.weeksLogged += 1;
 
               const hasPlayerPtsMap = e.players_points && Object.keys(e.players_points).length > 0;
-              if (Array.isArray(e.players) && e.players.length > 0 && hasPlayerPtsMap) {
-                const rawOpt = computeOptimalLineupPoints(e.players, slots, e.players_points);
+              const candidateIds = [
+                ...(Array.isArray(e.players) ? e.players : []),
+                ...Object.keys(e.players_points || {})
+              ].filter(pid => !isEmptyLineupSlotPid(pid));
+
+              if (candidateIds.length > 0 && hasPlayerPtsMap) {
+                const rawOpt = computeOptimalLineupPoints(candidateIds, slots, e.players_points);
                 const weekMaxPf = Math.max(e.points, rawOpt);
                 const weekBenchDiff = Math.max(0, weekMaxPf - e.points);
+                st.effActualPf = (st.effActualPf || 0) + Number(e.points);
+                st.effMaxPf = (st.effMaxPf || 0) + weekMaxPf;
+                st.effWeeksLogged = (st.effWeeksLogged || 0) + 1;
                 st.maxPf += weekMaxPf;
                 if (weekBenchDiff < 0.05) {
                   st.perfectWeeks += 1;
@@ -7157,8 +7138,6 @@
                     oppUid: oppEntry ? oppEntry.owner_id : ""
                   };
                 }
-              } else {
-                st.maxPf += Number(e.points);
               }
             }
           }
@@ -7189,15 +7168,19 @@
         const winPct = games ? (r.wins + 0.5 * r.ties) / games : 0;
         const apPct = apGames ? (r.apWins + 0.5 * r.apTies) / apGames : 0;
         const luck = r.wins - (apPct * games);
+        const effWeeks = Number(r.effWeeksLogged || 0);
+        const hasLineupTracking = effWeeks > 0;
         const effActual = Number(r.effActualPf || 0);
-        const effMax = Math.max(effActual, Number(r.maxPf || 0));
-        const benchLeft = Math.max(0, effMax - effActual);
-        const efficiencyPct = effMax > 0 ? Math.min(100, (effActual / effMax) * 100) : 0;
-        const actualPpg = r.weeksLogged > 0 ? effActual / r.weeksLogged : 0;
-        const maxPpg = r.weeksLogged > 0 ? effMax / r.weeksLogged : 0;
-        const avgBenchLeft = r.weeksLogged > 0 ? benchLeft / r.weeksLogged : 0;
+        const effMax = hasLineupTracking ? Math.max(effActual, Number(r.effMaxPf || 0)) : null;
+        const benchLeft = hasLineupTracking ? Math.max(0, effMax - effActual) : null;
+        const efficiencyPct = (hasLineupTracking && effMax > 0) ? Math.min(100, (effActual / effMax) * 100) : null;
+        const actualPpg = hasLineupTracking ? effActual / effWeeks : 0;
+        const maxPpg = hasLineupTracking ? effMax / effWeeks : 0;
+        const avgBenchLeft = hasLineupTracking ? benchLeft / effWeeks : 0;
         return {
           ...r,
+          hasLineupTracking,
+          effWeeksLogged: effWeeks,
           maxPf: effMax,
           games,
           winPct,
@@ -8701,8 +8684,11 @@
             weeksLogged: 0,
             avgWeeklyScore: 0,
             efficiencyPct: 0,
+            luck: 0,
             closeWins: 0,
             comebackWins: 0,
+            bestSeasonPts: null,
+            bestSeasonWins: null,
             accolades: []
           };
         }
@@ -8718,6 +8704,7 @@
         m.weeksLogged = Number(r.weeksLogged || 0);
         m.avgWeeklyScore = m.weeksLogged > 0 ? m.pf / m.weeksLogged : 0;
         m.efficiencyPct = Number(r.efficiencyPct || 0);
+        m.luck = Number(r.luck || 0);
       }
 
       for (const p of playoffRows) {
@@ -8754,21 +8741,38 @@
         for (const r of yrRows) {
           if (r.weeksLogged === 0) continue;
           const m = ensure(r.user_id);
-          if (r.pf > 0 && (!bestSingleSeasonPts || r.pf > bestSingleSeasonPts.val)) {
-            bestSingleSeasonPts = { uid: r.user_id, name: m.name, val: r.pf, season: yr };
+          if (r.pf > 0) {
+            if (!m.bestSeasonPts || r.pf > m.bestSeasonPts.val) {
+              m.bestSeasonPts = { val: r.pf, season: yr };
+            }
+            if (!bestSingleSeasonPts || r.pf > bestSingleSeasonPts.val) {
+              bestSingleSeasonPts = { uid: r.user_id, name: m.name, val: r.pf, season: yr };
+            }
           }
           const effW = r.wins + 0.5 * r.ties;
-          if ((r.wins > 0 || r.ties > 0) && (!bestSingleSeasonWins || effW > bestSingleSeasonWins.effW || (effW === bestSingleSeasonWins.effW && r.pf > bestSingleSeasonWins.pf))) {
-            bestSingleSeasonWins = {
-              uid: r.user_id,
-              name: m.name,
-              wins: r.wins,
-              losses: r.losses,
-              ties: r.ties,
-              effW,
-              pf: r.pf,
-              season: yr
-            };
+          if (r.wins > 0 || r.ties > 0) {
+            if (!m.bestSeasonWins || effW > m.bestSeasonWins.effW || (effW === m.bestSeasonWins.effW && r.pf > m.bestSeasonWins.pf)) {
+              m.bestSeasonWins = {
+                wins: r.wins,
+                losses: r.losses,
+                ties: r.ties,
+                effW,
+                pf: r.pf,
+                season: yr
+              };
+            }
+            if (!bestSingleSeasonWins || effW > bestSingleSeasonWins.effW || (effW === bestSingleSeasonWins.effW && r.pf > bestSingleSeasonWins.pf)) {
+              bestSingleSeasonWins = {
+                uid: r.user_id,
+                name: m.name,
+                wins: r.wins,
+                losses: r.losses,
+                ties: r.ties,
+                effW,
+                pf: r.pf,
+                season: yr
+              };
+            }
           }
         }
       }
@@ -8979,8 +8983,21 @@
         addAccolade(m.user_id, `Most Efficient Manager (${m.efficiencyPct.toFixed(1)}%)`, "blue", 13);
       }
 
-      const podiumMedalRows = allList
-        .filter(m => m.podiums > 0)
+      // 14. Luckiest Manager (full history Luck Index = Actual Wins - All-Play Expected Wins)
+      for (const m of getLeaders(allList.filter(x => x.weeksLogged > 0), x => x.luck, 0.05)) {
+        addAccolade(m.user_id, `Luckiest Manager (+${m.luck.toFixed(1)} Wins vs All-Play)`, "win", 14);
+      }
+
+      // 15. Unluckiest Manager (lowest negative Luck Index across full history)
+      const unluckEligible = allList.filter(x => x.weeksLogged > 0 && x.luck < -0.05);
+      if (unluckEligible.length > 0) {
+        const minLuck = Math.min(...unluckEligible.map(x => x.luck));
+        for (const m of unluckEligible.filter(x => Math.abs(x.luck - minLuck) < 0.0001)) {
+          addAccolade(m.user_id, `Unluckiest Manager (${m.luck.toFixed(1)} Wins vs All-Play)`, "loss", 15);
+        }
+      }
+
+      const podiumMedalRows = [...allList]
         .sort((a, b) =>
           b.titles - a.titles ||
           b.runnerUps - a.runnerUps ||
@@ -9021,11 +9038,10 @@
     function renderLeagueOverviewCard() {
       const spotEl = document.getElementById("leagueOverviewSpotlights");
       const medalGraphEl = document.getElementById("podiumMedalBarGraphWrap");
-      const listEl = document.getElementById("leagueAccoladesCombinedList");
       const badgeEl = document.getElementById("leagueOverviewSpanBadge");
-      if (!spotEl || !listEl) return;
+      if (!spotEl) return;
 
-      const { spotlights, podiumMedalRows, groupedManagers, spanLabel } = computeLeagueOverviewAndAccolades();
+      const { spotlights, podiumMedalRows, spanLabel } = computeLeagueOverviewAndAccolades();
       if (badgeEl && spanLabel) {
         badgeEl.textContent = spanLabel;
       }
@@ -9078,21 +9094,24 @@
               const yrTip = m.thirdYears[i] ? ` (${m.thirdYears[i]})` : "";
               medals.push(`<span class="podium-medal-icon" title="3rd Place Bronze${yrTip}">🥉</span>`);
             }
+            const trackContent = medals.length > 0
+              ? medals.join("")
+              : `<span style="font-size:11.5px; color:var(--text-muted); font-style:italic;">None</span>`;
             return `
               <div class="podium-medal-row" onclick="openTeamProfileModal('${m.user_id}')" title="Open ${m.name} team details">
                 <div class="manager-cell" style="max-width:118px; min-width:0;">
                   ${renderAvatar(m)}
                   <span class="manager-name" style="font-size:12px;">${m.name}</span>
                 </div>
-                <div class="podium-medal-track" aria-label="${m.titles} Gold, ${m.runnerUps} Silver, ${m.thirds} Bronze">
-                  ${medals.join("")}
+                <div class="podium-medal-track" aria-label="${m.podiums > 0 ? `${m.titles} Gold, ${m.runnerUps} Silver, ${m.thirds} Bronze` : "None"}">
+                  ${trackContent}
                 </div>
               </div>
             `;
           }).join("");
 
           medalGraphEl.innerHTML = `
-            <div class="podium-medal-chart">
+            <div class="podium-medal-chart" style="margin-bottom:0;">
               <div class="podium-medal-chart-head">
                 <span style="font-size:11px; font-weight:800; text-transform:uppercase; letter-spacing:0.04em; color:var(--text-secondary);">All-Time Podium Finishers</span>
               </div>
@@ -9101,32 +9120,6 @@
           `;
         }
       }
-
-      if (groupedManagers.length === 0) {
-        listEl.innerHTML = `<p style="font-size:12.5px; color:var(--text-secondary);">No accolades recorded yet.</p>`;
-        return;
-      }
-
-      listEl.innerHTML = groupedManagers.map(m => {
-        const badgesHtml = m.accolades.map(acc => {
-          const cls = acc.tone === "gold" ? "gold" : acc.tone === "win" ? "win" : acc.tone === "blue" ? "blue" : "";
-          return `<span class="accolade-chip ${cls}">${acc.text}</span>`;
-        }).join("");
-
-        return `
-          <div class="accolade-manager-card ${m.titles > 0 ? "top-champ" : ""}" onclick="openTeamProfileModal('${m.user_id}')" title="Open ${m.name} visualizations">
-            <div class="accolade-manager-head">
-              <div class="manager-cell" style="max-width:none;">
-                ${renderAvatar(m)}
-                <span class="manager-name" style="color:var(--accent); text-decoration:underline; font-size:13px;">${m.name}</span>
-              </div>
-            </div>
-            <div class="accolade-badges-wrap">
-              ${badgesHtml}
-            </div>
-          </div>
-        `;
-      }).join("");
     }
 
     function renderAll() {
@@ -9949,27 +9942,37 @@
       });
 
       document.getElementById("standingsBody").innerHTML = sortedRows.map(r => {
-        const effBadge = r.efficiencyPct >= 88
-          ? "badge-win"
-          : r.efficiencyPct < 80
-            ? "badge-loss"
-            : "badge-neutral";
+        const hasEff = r.hasLineupTracking && r.efficiencyPct !== null && r.efficiencyPct !== undefined;
+        const effBadge = !hasEff
+          ? "badge-neutral"
+          : r.efficiencyPct >= 88
+            ? "badge-win"
+            : r.efficiencyPct < 80
+              ? "badge-loss"
+              : "badge-neutral";
+        const effCell = hasEff
+          ? `<span class="badge ${effBadge}">${r.efficiencyPct.toFixed(1)}%</span>`
+          : `<span style="color:var(--text-muted);">-</span>`;
+        const maxPfCell = (hasEff && r.maxPf !== null) ? r.maxPf.toFixed(1) : `<span style="color:var(--text-muted);">-</span>`;
+        const benchCell = (hasEff && r.benchLeft !== null)
+          ? `<span style="color:var(--loss);">${r.benchLeft.toFixed(1)}</span>`
+          : `<span style="color:var(--text-muted);">-</span>`;
         return `
           <tr class="clickable-row" onclick="openTeamProfileModal('${r.user_id}')" title="Open ${r.name} visualizations">
             <td>${r.rank}</td>
-            <td>
+            <td title="${r.name}">
               <div class="manager-cell">
                 ${renderAvatar(r)}
-                <span class="manager-name" style="color:var(--accent); text-decoration:underline;">${r.name}</span>
+                <span class="manager-name" style="color:var(--accent); text-decoration:underline;">${formatManagerShortName(r.name)}</span>
               </div>
             </td>
-            <td style="text-align:center;">${r.titles > 0 ? `<span class="badge badge-gold">🏆 ${r.titles}</span>` : "-"}</td>
             <td class="num"><strong>${r.wins}-${r.losses}${r.ties ? `-${r.ties}` : ""}</strong></td>
             <td class="num">${(r.winPct * 100).toFixed(1)}%</td>
-            <td style="text-align:center;">${r.pf.toFixed(1)}</td>
-            <td class="num">${r.maxPf.toFixed(1)}</td>
-            <td class="num" style="color:var(--loss);">${r.benchLeft.toFixed(1)}</td>
-            <td style="text-align:center;"><span class="badge ${effBadge}">${r.efficiencyPct.toFixed(1)}%</span></td>
+            <td class="num">${r.pf.toFixed(1)}</td>
+            <td class="num" style="color:var(--text-secondary);">${r.pa.toFixed(1)}</td>
+            <td class="num">${maxPfCell}</td>
+            <td class="num">${benchCell}</td>
+            <td style="text-align:center;">${effCell}</td>
           </tr>
         `;
       }).join("");
@@ -10916,11 +10919,14 @@
       document.getElementById("effHighlightStrip").innerHTML = "";
 
       document.getElementById("efficiencyBody").innerHTML = rows.map(r => {
-        const effBadge = r.efficiencyPct >= 88
-          ? "badge-win"
-          : r.efficiencyPct < 80
-            ? "badge-loss"
-            : "badge-neutral";
+        const hasEff = r.hasLineupTracking && r.efficiencyPct !== null && r.efficiencyPct !== undefined;
+        const effBadge = !hasEff
+          ? "badge-neutral"
+          : r.efficiencyPct >= 88
+            ? "badge-win"
+            : r.efficiencyPct < 80
+              ? "badge-loss"
+              : "badge-neutral";
         const worstText = r.worstBench.diff > 0
           ? `-${r.worstBench.diff.toFixed(1)} (${r.worstBench.season} W${r.worstBench.week})`
           : "-";
@@ -10937,11 +10943,11 @@
                 <span class="manager-name">${formatManagerShortName(r.name)}</span>
               </div>
             </td>
-            <td class="num"><span class="badge ${effBadge}">${r.efficiencyPct.toFixed(1)}%</span></td>
-            <td class="grp-divider" style="text-align:center;">${r.actualPpg.toFixed(1)}</td>
-            <td style="text-align:center;">${r.maxPpg.toFixed(1)}</td>
-            <td style="text-align:center;"><strong style="color:var(--loss);">${r.avgBenchLeft.toFixed(1)}</strong></td>
-            <td class="grp-divider" style="text-align:center;">${r.perfectWeeks}</td>
+            <td class="num">${hasEff ? `<span class="badge ${effBadge}">${r.efficiencyPct.toFixed(1)}%</span>` : "-"}</td>
+            <td class="grp-divider" style="text-align:center;">${hasEff ? r.actualPpg.toFixed(1) : "-"}</td>
+            <td style="text-align:center;">${hasEff ? r.maxPpg.toFixed(1) : "-"}</td>
+            <td style="text-align:center;">${hasEff ? `<strong style="color:var(--loss);">${r.avgBenchLeft.toFixed(1)}</strong>` : "-"}</td>
+            <td class="grp-divider" style="text-align:center;">${hasEff ? r.perfectWeeks : "-"}</td>
             <td style="text-align:center; font-size:12px; color:var(--text-secondary);">${worstCellHtml}</td>
           </tr>
         `;
@@ -10949,27 +10955,6 @@
     }
 
     function renderPlayoffHistory() {
-      const rawRows = computePlayoffHistory();
-      const rows = sortRowsGeneric(rawRows.filter(r => isIncludedTeam(r.user_id)), "playoffs", {
-        wins: r => r.wins + ((r.wins + r.losses) > 0 ? (r.wins / (r.wins + r.losses)) * 0.001 : 0)
-      });
-      document.getElementById("playoffLeaderboardBody").innerHTML = rows.map(r => `
-        <tr class="clickable-row" onclick="openTeamProfileModal('${r.user_id}')" title="Open ${r.name} visualizations">
-          <td title="${r.name}">
-            <div class="manager-cell">
-              ${renderAvatar(r)}
-              <span class="manager-name" style="color:var(--accent); text-decoration:underline;">${formatManagerShortName(r.name)}</span>
-            </div>
-          </td>
-          <td class="num">${r.titles > 0 ? `<span class="badge badge-gold">🏆 ${r.titles}</span>` : "0"}</td>
-          <td class="num">${r.runnerUps}</td>
-          <td class="num">${r.thirds}</td>
-          <td class="num">${r.appearances}</td>
-          <td class="num"><strong>${r.wins}-${r.losses}</strong></td>
-          <td class="num">${r.games > 0 ? r.avgPf.toFixed(1) : "-"}</td>
-        </tr>
-      `).join("");
-
       renderSeasonBracket();
     }
 
