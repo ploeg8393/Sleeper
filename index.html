@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="League Ledger" />
-  <title>League Ledger V5.14 — Multi-Season Analytics</title>
+  <title>League Ledger V5.15 — Multi-Season Analytics</title>
   <style>
     :root {
       color-scheme: dark;
@@ -2693,7 +2693,7 @@
 
   <div class="app-top-banner" id="topAppBanner">
     <span>League Ledger</span>
-    <span class="version-pill" id="appVersionBadge">V5.14</span>
+    <span class="version-pill" id="appVersionBadge">V5.15</span>
   </div>
 
   <div id="loadingSplashScreen" class="loading-splash hidden" role="status" aria-live="polite">
@@ -4195,7 +4195,7 @@
     /* ==========================================================================
        1. HARDCODED LEAGUE ID, CACHE KEYS & AUTOMATIC THEME SYNC
        ========================================================================== */
-    const APP_VERSION = "V5.14";
+    const APP_VERSION = "V5.15";
     const CUSTOM_RULES_LEAGUE_ID = "1389754082821947392";
     const SLEEPER_BASE = "https://api.sleeper.app/v1";
     const ESPN_BASE = "https://lm-api-reads.fantasy.espn.com/apis/v3/games/ffl";
@@ -6751,10 +6751,11 @@
         const playoffWeekStart = Number(s.playoff_week_start || 15);
         for (const [weekStr, entries] of Object.entries(s.matchups_by_week)) {
           const wkNum = Number(weekStr);
+          const isRegSeasonWeek = wkNum < playoffWeekStart;
           const activeEntries = entries.filter(e => e.matchup_id !== null && e.matchup_id !== undefined);
 
           let leagueMedian = null;
-          if (s.has_median_game && wkNum < playoffWeekStart && activeEntries.length > 0 && activeEntries.some(e => Number(e.points || 0) > 0)) {
+          if (s.has_median_game && isRegSeasonWeek && activeEntries.length > 0 && activeEntries.some(e => Number(e.points || 0) > 0)) {
             const sortedPts = activeEntries.map(e => Number(e.points || 0)).sort((a, b) => b - a);
             const n = sortedPts.length;
             const mid = Math.floor(n / 2);
@@ -6770,60 +6771,68 @@
             byMatchup[e.matchup_id].push(e);
 
             const st = ensure(e.owner_id);
-            st.apWins += e.all_play.wins;
-            st.apLosses += e.all_play.losses;
-            st.apTies += e.all_play.ties;
+            if (isRegSeasonWeek) {
+              st.apWins += e.all_play.wins;
+              st.apLosses += e.all_play.losses;
+              st.apTies += e.all_play.ties;
 
-            if (leagueMedian !== null && Number(e.points || 0) > 0) {
-              if (Number(e.points) > leagueMedian) st.wins++;
-              else if (Number(e.points) < leagueMedian) st.losses++;
-              else st.ties++;
-              totalGames++;
+              if (leagueMedian !== null && Number(e.points || 0) > 0) {
+                if (Number(e.points) > leagueMedian) st.wins++;
+                else if (Number(e.points) < leagueMedian) st.losses++;
+                else st.ties++;
+                totalGames++;
+              }
             }
 
             if (e.points > highestScore.pts) {
               highestScore = { pts: e.points, manager: st.name, season: s.season, week: weekStr };
             }
 
-            const hasPlayerPtsMap = e.players_points && Object.keys(e.players_points).length > 0;
-            if (e.points > 0 && Array.isArray(e.players) && e.players.length > 0 && hasPlayerPtsMap) {
-              const rawOpt = computeOptimalLineupPoints(e.players, slots, e.players_points);
-              const weekMaxPf = Math.max(e.points, rawOpt);
-              const weekBenchDiff = Math.max(0, weekMaxPf - e.points);
-
-              st.effActualPf = (st.effActualPf || 0) + e.points;
-              st.maxPf += weekMaxPf;
+            if (isRegSeasonWeek && Number(e.points || 0) > 0) {
+              st.effActualPf = (st.effActualPf || 0) + Number(e.points);
               st.weeksLogged += 1;
-              if (weekBenchDiff < 0.05) {
-                st.perfectWeeks += 1;
-              }
-              if (weekBenchDiff > st.worstBench.diff) {
-                const pair = byMatchup[e.matchup_id] || [];
-                const oppEntry = pair.find(p => p.owner_id !== e.owner_id);
-                st.worstBench = {
-                  diff: weekBenchDiff,
-                  season: s.season,
-                  week: weekStr,
-                  oppUid: oppEntry ? oppEntry.owner_id : ""
-                };
+
+              const hasPlayerPtsMap = e.players_points && Object.keys(e.players_points).length > 0;
+              if (Array.isArray(e.players) && e.players.length > 0 && hasPlayerPtsMap) {
+                const rawOpt = computeOptimalLineupPoints(e.players, slots, e.players_points);
+                const weekMaxPf = Math.max(e.points, rawOpt);
+                const weekBenchDiff = Math.max(0, weekMaxPf - e.points);
+                st.maxPf += weekMaxPf;
+                if (weekBenchDiff < 0.05) {
+                  st.perfectWeeks += 1;
+                }
+                if (weekBenchDiff > st.worstBench.diff) {
+                  const pair = byMatchup[e.matchup_id] || [];
+                  const oppEntry = pair.find(p => p.owner_id !== e.owner_id);
+                  st.worstBench = {
+                    diff: weekBenchDiff,
+                    season: s.season,
+                    week: weekStr,
+                    oppUid: oppEntry ? oppEntry.owner_id : ""
+                  };
+                }
+              } else {
+                st.maxPf += Number(e.points);
               }
             }
           }
 
-          for (const pair of Object.values(byMatchup)) {
-            if (pair.length !== 2) continue;
-            const [a, b] = pair;
-            if (a.points === 0 && b.points === 0) continue;
+          if (isRegSeasonWeek) {
+            for (const pair of Object.values(byMatchup)) {
+              if (pair.length !== 2) continue;
+              const [a, b] = pair;
+              if (a.points === 0 && b.points === 0) continue;
 
-            const stA = ensure(a.owner_id);
-            const stB = ensure(b.owner_id);
-            stA.pf += a.points; stA.pa += b.points;
-            stB.pf += b.points; stB.pa += a.points;
+              const stA = ensure(a.owner_id);
+              const stB = ensure(b.owner_id);
+              stA.pf += a.points; stA.pa += b.points;
+              stB.pf += b.points; stB.pa += a.points;
 
-            if (a.points > b.points) { stA.wins++; stB.losses++; }
-            else if (b.points > a.points) { stB.wins++; stA.losses++; }
-            else { stA.ties++; stB.ties++; }
-            totalGames++;
+              if (a.points > b.points) { stA.wins++; stB.losses++; }
+              else if (b.points > a.points) { stB.wins++; stA.losses++; }
+              else { stA.ties++; stB.ties++; }
+              totalGames++;
+            }
           }
         }
       }
