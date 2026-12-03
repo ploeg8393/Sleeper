@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="League Ledger" />
-  <title>League Ledger V5.23 — Multi-Season Analytics</title>
+  <title>League Ledger V5.24 — Multi-Season Analytics</title>
   <style>
     :root {
       color-scheme: dark;
@@ -2945,7 +2945,7 @@
 
   <div class="app-top-banner" id="topAppBanner">
     <span>League Ledger</span>
-    <span class="version-pill" id="appVersionBadge">V5.23</span>
+    <span class="version-pill" id="appVersionBadge">V5.24</span>
   </div>
 
   <div id="loadingSplashScreen" class="loading-splash hidden" role="status" aria-live="polite">
@@ -4433,7 +4433,7 @@
     /* ==========================================================================
        1. HARDCODED LEAGUE ID, CACHE KEYS & AUTOMATIC THEME SYNC
        ========================================================================== */
-    const APP_VERSION = "V5.23";
+    const APP_VERSION = "V5.24";
     const CUSTOM_RULES_LEAGUE_ID = "1389754082821947392";
     const SLEEPER_BASE = "https://api.sleeper.app/v1";
     const ESPN_BASE = "https://lm-api-reads.fantasy.espn.com/apis/v3/games/ffl";
@@ -7119,9 +7119,9 @@
 
               if (candidateIds.length > 0 && hasPlayerPtsMap) {
                 const rawOpt = computeOptimalLineupPoints(candidateIds, slots, e.players_points);
-                const weekMaxPf = Math.max(e.points, rawOpt);
-                const weekBenchDiff = Math.max(0, weekMaxPf - e.points);
-                st.effActualPf = (st.effActualPf || 0) + Number(e.points);
+                const weekMaxPf = Math.max(Number(e.points || 0), rawOpt);
+                const weekBenchDiff = Math.max(0, weekMaxPf - Number(e.points || 0));
+                st.effActualPf = (st.effActualPf || 0) + Number(e.points || 0);
                 st.effMaxPf = (st.effMaxPf || 0) + weekMaxPf;
                 st.effWeeksLogged = (st.effWeeksLogged || 0) + 1;
                 st.maxPf += weekMaxPf;
@@ -7138,6 +7138,8 @@
                     oppUid: oppEntry ? oppEntry.owner_id : ""
                   };
                 }
+              } else {
+                st.maxPf += Number(e.points || 0);
               }
             }
           }
@@ -7171,12 +7173,12 @@
         const effWeeks = Number(r.effWeeksLogged || 0);
         const hasLineupTracking = effWeeks > 0;
         const effActual = Number(r.effActualPf || 0);
-        const effMax = hasLineupTracking ? Math.max(effActual, Number(r.effMaxPf || 0)) : null;
-        const benchLeft = hasLineupTracking ? Math.max(0, effMax - effActual) : null;
+        const effMax = hasLineupTracking ? Math.max(effActual, Number(r.effMaxPf || 0)) : Math.max(Number(r.pf || 0), Number(r.maxPf || 0));
+        const benchLeft = hasLineupTracking ? Math.max(0, effMax - effActual) : Math.max(0, effMax - Number(r.pf || 0));
         const efficiencyPct = (hasLineupTracking && effMax > 0) ? Math.min(100, (effActual / effMax) * 100) : null;
-        const actualPpg = hasLineupTracking ? effActual / effWeeks : 0;
-        const maxPpg = hasLineupTracking ? effMax / effWeeks : 0;
-        const avgBenchLeft = hasLineupTracking ? benchLeft / effWeeks : 0;
+        const actualPpg = hasLineupTracking ? effActual / effWeeks : (r.weeksLogged > 0 ? Number(r.pf || 0) / r.weeksLogged : 0);
+        const maxPpg = hasLineupTracking ? effMax / effWeeks : (r.weeksLogged > 0 ? effMax / r.weeksLogged : 0);
+        const avgBenchLeft = hasLineupTracking ? benchLeft / effWeeks : (r.weeksLogged > 0 ? benchLeft / r.weeksLogged : 0);
         return {
           ...r,
           hasLineupTracking,
@@ -7651,12 +7653,16 @@
           const leagueWeeklyPts = {};
           const actualPfByOwner = {};
 
+          const playoffStart = Number(s.playoff_week_start || 15);
+          const regPlayedWeeks = playedWeekNums.filter(w => w < playoffStart);
+          const simWeeks = regPlayedWeeks.length > 0 ? regPlayedWeeks : playedWeekNums;
+
           for (const wk of playedWeekNums) {
             const wkStr = String(wk);
             leagueWeeklyPts[wk] = {};
             for (const e of (s.matchups_by_week[wkStr] || [])) {
               if (e.matchup_id === null || e.matchup_id === undefined) continue;
-              if (e.points > 0 && collectIntoMain) {
+              if (e.points > 0 && collectIntoMain && simWeeks.includes(wk)) {
                 actualPfByOwner[e.owner_id] = (actualPfByOwner[e.owner_id] || 0) + e.points;
               }
               for (const [pid, pts] of Object.entries(e.players_points || {})) {
@@ -7758,11 +7764,36 @@
                 }
               }
 
-              for (const wk of playedWeekNums) {
+              // Track when each drafted player was dropped or traded away by this owner
+              const ownerObj = (s.rosters_final || []).find(rf => rf.owner_id === uid);
+              const ownerRid = ownerObj ? Number(ownerObj.roster_id) : null;
+              const dropWeekByPid = {};
+              for (const wtx of (s.wire_transactions || [])) {
+                const wNum = Number(wtx.week || 99);
+                for (const [dpid, drid] of Object.entries(wtx.drops || {})) {
+                  if (ownerRid && Number(drid) === ownerRid && draftedIds.includes(dpid)) {
+                    if (!dropWeekByPid[dpid] || wNum < dropWeekByPid[dpid]) dropWeekByPid[dpid] = wNum;
+                  }
+                }
+              }
+              for (const tx of (s.trades || [])) {
+                const tNum = Number(tx.week || 99);
+                for (const [dpid, fromRid] of Object.entries(tx.drops || {})) {
+                  if (ownerRid && Number(fromRid) === ownerRid && draftedIds.includes(dpid)) {
+                    if (!dropWeekByPid[dpid] || tNum < dropWeekByPid[dpid]) dropWeekByPid[dpid] = tNum;
+                  }
+                }
+              }
+
+              for (const wk of simWeeks) {
                 const entries = s.matchups_by_week[String(wk)] || [];
                 const playedThisWeek = entries.some(e => e.owner_id === uid && e.points > 0);
                 if (!playedThisWeek) continue;
-                rec.draftOnlyPf += computeOptimalLineupPoints(draftedIds, s.roster_positions || [], leagueWeeklyPts[wk]);
+                const availableDraftedIds = draftedIds.filter(dpid => {
+                  const dWk = dropWeekByPid[dpid];
+                  return dWk === undefined || wk < dWk;
+                });
+                rec.draftOnlyPf += computeOptimalLineupPoints(availableDraftedIds, s.roster_positions || [], leagueWeeklyPts[wk]);
               }
             }
           }
@@ -8995,6 +9026,78 @@
         for (const m of unluckEligible.filter(x => Math.abs(x.luck - minLuck) < 0.0001)) {
           addAccolade(m.user_id, `Unluckiest Manager (${m.luck.toFixed(1)} Wins vs All-Play)`, "loss", 15);
         }
+      }
+
+      // Compute per-manager total adds, seasons played, draft retention %, and IR/Out weeks lost
+      const { rows: fullActRows } = computePositionsAndActivity("ALL");
+      const { managerRows: fullDraftRows } = computeDraftAnalysis("ALL");
+      const { rows: fullInjRows } = computeInjuryAnalysis("ALL");
+
+      const actByUid = Object.fromEntries((fullActRows || []).map(r => [r.user_id, r]));
+      const draftByUid = Object.fromEntries((fullDraftRows || []).map(r => [r.user_id, r]));
+      const injByUid = Object.fromEntries((fullInjRows || []).map(r => [r.user_id, r]));
+
+      const seasonCountByUid = {};
+      for (const s of seasons) {
+        const uidsInSeason = new Set([
+          ...(s.users || []).map(u => u.user_id).filter(Boolean),
+          ...Object.values(s.roster_owner_map || {}).filter(Boolean)
+        ]);
+        for (const u of uidsInSeason) {
+          seasonCountByUid[u] = (seasonCountByUid[u] || 0) + 1;
+        }
+      }
+
+      const activityPerYrList = allList.map(m => {
+        const yrsPlayed = Math.max(1, Number(draftByUid[m.user_id]?.seasonsCount || seasonCountByUid[m.user_id] || 1));
+        const totalAdds = Number(actByUid[m.user_id]?.totalWire || 0);
+        return {
+          uid: m.user_id,
+          totalAdds,
+          yrsPlayed,
+          addsPerYr: totalAdds / yrsPlayed
+        };
+      });
+
+      // 16. Most Active Manager (highest total adds per year played)
+      for (const item of getLeaders(activityPerYrList, x => x.addsPerYr, 0.01)) {
+        addAccolade(item.uid, `Most Active Manager (${item.addsPerYr.toFixed(1)} Adds/Yr • ${item.totalAdds} Tot)`, "win", 16);
+      }
+
+      // 17. Least Active Manager (lowest total adds per year played across managers with recorded seasons)
+      if (activityPerYrList.length > 1) {
+        const minAddsPerYr = Math.min(...activityPerYrList.map(x => x.addsPerYr));
+        for (const item of activityPerYrList.filter(x => Math.abs(x.addsPerYr - minAddsPerYr) < 0.0001)) {
+          addAccolade(item.uid, `Least Active Manager (${item.addsPerYr.toFixed(1)} Adds/Yr • ${item.totalAdds} Tot)`, "neutral", 17);
+        }
+      }
+
+      // 18. Mr. Set it and Forget it (highest draft retention %)
+      const retentionList = allList
+        .map(m => ({
+          uid: m.user_id,
+          retainedPct: Number(draftByUid[m.user_id]?.retainedPct || 0),
+          retainedCount: Number(draftByUid[m.user_id]?.retainedCount || 0),
+          draftedCount: Number(draftByUid[m.user_id]?.draftedCount || 0)
+        }))
+        .filter(x => x.draftedCount > 0);
+      for (const item of getLeaders(retentionList, x => x.retainedPct, 0.01)) {
+        addAccolade(item.uid, `Mr. Set it and Forget it (${item.retainedPct.toFixed(1)}% Kept • ${item.retainedCount}/${item.draftedCount})`, "gold", 18);
+      }
+
+      // 19. Mr. IR (most weeks lost to IR or Out players averaged per year played)
+      const mrIrList = allList.map(m => {
+        const yrsPlayed = Math.max(1, Number(draftByUid[m.user_id]?.seasonsCount || seasonCountByUid[m.user_id] || 1));
+        const weeksLost = Number(injByUid[m.user_id]?.weeksMissed || 0);
+        return {
+          uid: m.user_id,
+          weeksLost,
+          yrsPlayed,
+          weeksLostPerYr: weeksLost / yrsPlayed
+        };
+      });
+      for (const item of getLeaders(mrIrList, x => x.weeksLostPerYr, 0.01)) {
+        addAccolade(item.uid, `Mr. IR (${item.weeksLostPerYr.toFixed(1)} Wks Lost/Yr • ${item.weeksLost} Wks)`, "loss", 19);
       }
 
       const podiumMedalRows = [...allList]
@@ -12604,8 +12707,11 @@
           `;
         }
 
-        const hasActual = t.actualPts !== null && (t.hasRealStatActivity || t.status === "STARTED" || t.status === "BENCHED");
+        const hasActual = t.actualPts !== null && t.actualPts !== undefined && (t.hasRealStatActivity || t.status === "STARTED" || t.status === "BENCHED");
         const hasProj = t.projPts !== null && t.projPts > 0;
+        const effectiveRow = (!t.rawActualStats && hasActual)
+          ? { ...t, rawActualStats: { pts_ppr: Number(t.actualPts || 0), pts_half_ppr: Number(t.actualPts || 0), pts_std: Number(t.actualPts || 0) } }
+          : t;
 
         const cellsHtml = flatCols.map(col => {
           const startCls = col.isGroupStart ? "gl-group-start" : "";
@@ -12623,11 +12729,11 @@
             return `<td class="${startCls}" style="${colorStyle}">${val.toFixed(1)}</td>`;
           }
 
-          if (!t.rawActualStats && !hasActual) {
+          if (!effectiveRow.rawActualStats && !hasActual) {
             return `<td class="${startCls}" style="color:var(--text-muted);">-</td>`;
           }
 
-          const rawVal = col.getVal(t);
+          const rawVal = col.getVal(effectiveRow);
           if (col.key === "snapPct") {
             if (rawVal === null || rawVal === undefined) {
               return `<td class="${startCls}" style="color:var(--text-muted);">-</td>`;
