@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="League Ledger" />
-  <title>League Ledger V5.30 — Multi-Season Analytics</title>
+  <title>League Ledger V5.31 — Multi-Season Analytics</title>
   <style>
     :root {
       color-scheme: dark;
@@ -3086,7 +3086,7 @@
 
   <div class="app-top-banner" id="topAppBanner">
     <span>League Ledger</span>
-    <span class="version-pill" id="appVersionBadge">V5.30</span>
+    <span class="version-pill" id="appVersionBadge">V5.31</span>
   </div>
 
   <div id="loadingSplashScreen" class="loading-splash hidden" role="status" aria-live="polite">
@@ -4613,7 +4613,7 @@
     /* ==========================================================================
        1. HARDCODED LEAGUE ID, CACHE KEYS & AUTOMATIC THEME SYNC
        ========================================================================== */
-    const APP_VERSION = "V5.30";
+    const APP_VERSION = "V5.31";
     const CUSTOM_RULES_LEAGUE_ID = "1389754082821947392";
     const SLEEPER_BASE = "https://api.sleeper.app/v1";
     const ESPN_BASE = "https://lm-api-reads.fantasy.espn.com/apis/v3/games/ffl";
@@ -5374,7 +5374,8 @@
       const cachedRaw = localStorage.getItem(PLAYERS_CACHE_KEY);
 
       if (!force && cachedRaw && (Date.now() - lastTs < sevenDaysMs)) {
-        appData.players = JSON.parse(cachedRaw);
+        Object.assign(appData.players, JSON.parse(cachedRaw));
+        hydratePlayersFromSeasons(appData.seasons);
         return;
       }
 
@@ -5392,7 +5393,8 @@
             eid: p.espn_id ? String(p.espn_id) : null
           };
         }
-        appData.players = compact;
+        Object.assign(appData.players, compact);
+        hydratePlayersFromSeasons(appData.seasons);
         try {
           localStorage.setItem(PLAYERS_CACHE_KEY, JSON.stringify(compact));
           localStorage.setItem(PLAYERS_TS_KEY, String(Date.now()));
@@ -7278,6 +7280,7 @@
               seasons = res.seasons;
               cachedCount = res.cachedCount;
             } else {
+              await ensurePlayerDirectory(forceFull);
               const res = await fetchAllEspnSeasons(activeId, nflState, cached, forceFull);
               seasons = res.seasons;
               cachedCount = res.cachedCount;
@@ -12515,22 +12518,51 @@
       return nameOnlyFallback;
     }
 
-    function parseEspnAthleteGamelogPayload(data) {
+    function parseEspnAthleteGamelogPayload(data, posHint = "") {
       const actualByWeek = {};
       if (!data || typeof data !== "object") return actualByWeek;
 
-      const eventsMeta = data.events || {};
+      const rawEvents = data.events || {};
+      const eventsMeta = Array.isArray(rawEvents)
+        ? Object.fromEntries(rawEvents.map(ev => [String(ev.id || ev.eventId || ""), ev]))
+        : rawEvents;
+
       const seasonTypes = Array.isArray(data.seasonTypes) ? data.seasonTypes : [];
-      const regSeason = seasonTypes.find(st => String(st.id || "").includes("2") || /regular/i.test(String(st.displayName || ""))) || seasonTypes[0];
-      const categories = Array.isArray(regSeason?.categories) ? regSeason.categories : [];
+      const regSeason = seasonTypes.find(st =>
+        String(st.id || "").endsWith("2") ||
+        String(st.type || "") === "2" ||
+        /regular/i.test(String(st.displayName || st.name || ""))
+      ) || seasonTypes[0];
+
+      const categories = Array.isArray(regSeason?.categories)
+        ? regSeason.categories
+        : (Array.isArray(data.categories) ? data.categories : []);
 
       const globalNames = Array.isArray(data.names) ? data.names : [];
       const globalLabels = Array.isArray(data.labels) ? data.labels : [];
+      const posUpper = String(posHint || "").toUpperCase();
+
+      const inferCatBucket = (catName, statKey, statLabel) => {
+        const cat = String(catName || "").toLowerCase();
+        const key = String(statKey || "").toLowerCase();
+        const lbl = String(statLabel || "").toUpperCase();
+        if (cat.includes("pass") || key.startsWith("passing") || lbl === "C/A" || lbl === "CMP" || lbl === "QBR" || lbl === "RTG") return "pass";
+        if (cat.includes("rush") || key.startsWith("rushing") || lbl === "CAR") return "rush";
+        if (cat.includes("receiv") || key.startsWith("receiving") || lbl === "REC" || lbl === "TGTS" || lbl === "TAR") return "rec";
+        if (cat.includes("fum") || key.includes("fumble") || lbl === "FUM" || lbl === "LST") return "fum";
+        if (cat.includes("return") || key.includes("return")) return "ret";
+        if (cat.includes("kick") || key.includes("fieldgoal") || key.includes("extrapoint") || lbl.includes("FG") || lbl.includes("XP") || lbl.includes("PAT")) return "kick";
+        if (posUpper === "QB") return "pass";
+        if (posUpper === "RB") return "rush";
+        if (posUpper === "WR" || posUpper === "TE") return "rec";
+        if (posUpper === "K") return "kick";
+        return cat;
+      };
 
       const mapEspnStatVal = (targetStats, catName, statKey, statLabel, rawStr) => {
         const s = String(rawStr ?? "").trim();
         if (!s || s === "-" || s === "--") return;
-        const cat = String(catName || "").toLowerCase();
+        const bucket = inferCatBucket(catName, statKey, statLabel);
         const key = String(statKey || "").toLowerCase();
         const lbl = String(statLabel || "").toUpperCase();
 
@@ -12540,7 +12572,7 @@
           const aNum = Number(aStr);
           const bNum = Number(bStr);
           if (!Number.isNaN(aNum) && !Number.isNaN(bNum)) {
-            if (cat.includes("pass") || lbl.includes("C/A") || key.includes("completions")) {
+            if (bucket === "pass" || lbl.includes("C/A") || key.includes("completions")) {
               targetStats.pass_cmp = aNum;
               targetStats.pass_att = bNum;
             } else if (lbl.includes("FG") || key.includes("fieldgoal")) {
@@ -12557,77 +12589,99 @@
         const num = Number(s.replace(/,/g, ""));
         if (Number.isNaN(num)) return;
 
-        if (cat.includes("pass")) {
+        if (bucket === "pass") {
           if (lbl === "CMP" || key === "completions") targetStats.pass_cmp = num;
           else if (lbl === "ATT" || key === "passingattempts") targetStats.pass_att = num;
           else if (lbl === "YDS" || key === "passingyards") targetStats.pass_yd = num;
           else if (lbl === "TD" || key === "passingtouchdowns") targetStats.pass_td = num;
           else if (lbl === "INT" || key === "interceptions") targetStats.pass_int = num;
           else if (lbl === "SCK" || lbl === "SACK" || key.includes("sack")) targetStats.pass_sack = num;
-        } else if (cat.includes("rush")) {
+        } else if (bucket === "rush") {
           if (lbl === "CAR" || lbl === "ATT" || key === "rushingattempts") targetStats.rush_att = num;
           else if (lbl === "YDS" || key === "rushingyards") targetStats.rush_yd = num;
           else if (lbl === "TD" || key === "rushingtouchdowns") targetStats.rush_td = num;
-        } else if (cat.includes("receiv")) {
+        } else if (bucket === "rec") {
           if (lbl === "REC" || key === "receptions") targetStats.rec = num;
           else if (lbl === "YDS" || key === "receivingyards") targetStats.rec_yd = num;
           else if (lbl === "TD" || key === "receivingtouchdowns") targetStats.rec_td = num;
           else if (lbl === "TGTS" || lbl === "TAR" || key === "receivingtargets") targetStats.rec_tgt = num;
-        } else if (cat.includes("fum")) {
+        } else if (bucket === "fum") {
           if (lbl === "FUM" || key === "fumbles") targetStats.fum = num;
           else if (lbl === "LST" || lbl === "LOST" || key === "fumbleslost") targetStats.fum_lost = num;
-        } else if (cat.includes("kick") && !cat.includes("return")) {
+        } else if (bucket === "kick") {
           if (lbl === "FGM" || key === "fieldgoalsmade") targetStats.fgm = num;
           else if (lbl === "FGA" || key === "fieldgoalsattempted") targetStats.fga = num;
           else if (lbl === "XPM" || key === "extrapointsmade") targetStats.xpm = num;
           else if (lbl === "XPA" || key === "extrapointsattempted") targetStats.xpa = num;
-        } else if (cat.includes("return")) {
-          if (lbl === "YDS" && cat.includes("kick")) targetStats.kr_yd = (targetStats.kr_yd || 0) + num;
-          else if (lbl === "YDS" && cat.includes("punt")) targetStats.pr_yd = (targetStats.pr_yd || 0) + num;
+        } else if (bucket === "ret") {
+          const catLower = String(catName || "").toLowerCase();
+          if (lbl === "YDS" && (catLower.includes("kick") || key.includes("kick"))) targetStats.kr_yd = (targetStats.kr_yd || 0) + num;
+          else if (lbl === "YDS" && (catLower.includes("punt") || key.includes("punt"))) targetStats.pr_yd = (targetStats.pr_yd || 0) + num;
           else if (lbl === "TD") targetStats.st_td = (targetStats.st_td || 0) + num;
         }
       };
 
-      for (const cat of categories) {
-        const catName = cat.displayName || cat.name || "";
-        const names = Array.isArray(cat.names) && cat.names.length ? cat.names : globalNames;
-        const labels = Array.isArray(cat.labels) && cat.labels.length ? cat.labels : globalLabels;
-        for (const ev of (cat.events || [])) {
-          const evId = String(ev.eventId || "");
-          const meta = eventsMeta[evId] || {};
-          const wk = Number(meta.week || ev.week || 0);
-          if (!wk || wk < 1 || wk > 18) continue;
-          const wkStr = String(wk);
-          if (!actualByWeek[wkStr]) {
-            const oppAbbr = normalizeNflTeamAbbr(meta.opponent?.abbreviation || "");
-            const atVs = meta.atVs || "";
-            actualByWeek[wkStr] = {
-              opponent: oppAbbr ? `${atVs}${oppAbbr}` : "",
-              team: normalizeNflTeamAbbr(meta.team?.abbreviation || ""),
-              stats: { gms_active: 1 }
-            };
+      const processCategoryList = (catList) => {
+        for (const cat of catList) {
+          const catName = cat.displayName || cat.name || "";
+          const names = Array.isArray(cat.names) && cat.names.length ? cat.names : globalNames;
+          const labels = Array.isArray(cat.labels) && cat.labels.length ? cat.labels : globalLabels;
+          for (const ev of (cat.events || [])) {
+            const evId = String(ev.eventId || ev.id || "");
+            const meta = eventsMeta[evId] || {};
+            const wk = Number(meta.week || ev.week || 0);
+            if (!wk || wk < 1 || wk > 18) continue;
+            const wkStr = String(wk);
+            if (!actualByWeek[wkStr]) {
+              const oppAbbr = normalizeNflTeamAbbr(meta.opponent?.abbreviation || "");
+              const atVs = meta.atVs || "";
+              actualByWeek[wkStr] = {
+                opponent: oppAbbr ? `${atVs}${oppAbbr}` : "",
+                team: normalizeNflTeamAbbr(meta.team?.abbreviation || ""),
+                stats: { gms_active: 1 }
+              };
+            }
+            const stArr = Array.isArray(ev.stats) ? ev.stats : [];
+            stArr.forEach((valStr, idx) => {
+              mapEspnStatVal(actualByWeek[wkStr].stats, catName, names[idx], labels[idx], valStr);
+            });
           }
-          const stArr = Array.isArray(ev.stats) ? ev.stats : [];
-          stArr.forEach((valStr, idx) => {
-            mapEspnStatVal(actualByWeek[wkStr].stats, catName, names[idx], labels[idx], valStr);
-          });
         }
+      };
+
+      processCategoryList(categories);
+
+      // Some ESPN athlete gamelog responses place events directly on regSeason without nested categories
+      if (Object.keys(actualByWeek).length === 0 && Array.isArray(regSeason?.events)) {
+        processCategoryList([{
+          name: regSeason.name || "",
+          displayName: regSeason.displayName || "",
+          names: regSeason.names || globalNames,
+          labels: regSeason.labels || globalLabels,
+          events: regSeason.events
+        }]);
       }
+
       return actualByWeek;
     }
 
-    async function fetchEspnAthleteSeasonGamelog(espnNumericId, seasonYr) {
+    async function fetchEspnAthleteSeasonGamelog(espnNumericId, seasonYr, posHint = "") {
       const cleanId = String(espnNumericId || "").replace(/^espn_/, "").trim();
       if (!cleanId || Number(cleanId) <= 0) return {};
-      try {
-        const url = `https://site.web.api.espn.com/apis/common/v3/sports/football/nfl/athletes/${encodeURIComponent(cleanId)}/gamelog?season=${encodeURIComponent(seasonYr)}&seasontypes=2`;
-        const res = await fetch(url, { credentials: "omit" });
-        if (!res.ok) return {};
-        const data = await res.json();
-        return parseEspnAthleteGamelogPayload(data);
-      } catch (e) {
-        return {};
+      const urls = [
+        `https://site.web.api.espn.com/apis/common/v3/sports/football/nfl/athletes/${encodeURIComponent(cleanId)}/gamelog?season=${encodeURIComponent(seasonYr)}&seasontypes=2`,
+        `https://site.web.api.espn.com/apis/common/v3/sports/football/nfl/athletes/${encodeURIComponent(cleanId)}/gamelog?season=${encodeURIComponent(seasonYr)}`
+      ];
+      for (const url of urls) {
+        try {
+          const res = await fetch(url, { credentials: "omit" });
+          if (!res.ok) continue;
+          const data = await res.json();
+          const parsed = parseEspnAthleteGamelogPayload(data, posHint);
+          if (Object.keys(parsed).length > 0) return parsed;
+        } catch (e) {}
       }
+      return {};
     }
 
     async function fetchPlayerSeasonExternalLogs(pid, seasonObj) {
@@ -12671,7 +12725,7 @@
           ? String(pid).replace(/^espn_/, "")
           : String(meta.eid || "");
         if (rawEspnId && Number(rawEspnId) > 0) {
-          const espnActual = await fetchEspnAthleteSeasonGamelog(rawEspnId, seasonYr);
+          const espnActual = await fetchEspnAthleteSeasonGamelog(rawEspnId, seasonYr, getPlayerPos(pid));
           if (Object.keys(espnActual).length > 0) {
             actualByWeek = espnActual;
           }
@@ -13407,7 +13461,12 @@
             return `<td class="${startCls}" style="${colorStyle}">${val.toFixed(1)}</td>`;
           }
 
-          if (!effectiveRow.rawActualStats && !hasActual) {
+          const hasDetailedBoxStats = Boolean(
+            effectiveRow.rawActualStats &&
+            Object.keys(effectiveRow.rawActualStats).some(k => !k.startsWith("pts_") && k !== "gms_active")
+          );
+
+          if (!hasDetailedBoxStats) {
             return `<td class="${startCls}" style="color:var(--text-muted);">-</td>`;
           }
 
