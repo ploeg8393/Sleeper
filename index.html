@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="League Ledger" />
-  <title>League Ledger V5.36 — Multi-Season Analytics</title>
+  <title>League Ledger V5.37 — Multi-Season Analytics</title>
   <style>
     :root {
       color-scheme: dark;
@@ -3086,7 +3086,7 @@
 
   <div class="app-top-banner" id="topAppBanner">
     <span>League Ledger</span>
-    <span class="version-pill" id="appVersionBadge">V5.36</span>
+    <span class="version-pill" id="appVersionBadge">V5.37</span>
   </div>
 
   <div id="loadingSplashScreen" class="loading-splash hidden" role="status" aria-live="polite">
@@ -4618,7 +4618,7 @@
     /* ==========================================================================
        1. HARDCODED LEAGUE ID, CACHE KEYS & AUTOMATIC THEME SYNC
        ========================================================================== */
-    const APP_VERSION = "V5.36";
+    const APP_VERSION = "V5.37";
     const CUSTOM_RULES_LEAGUE_ID = "1389754082821947392";
     const SLEEPER_BASE = "https://api.sleeper.app/v1";
     const ESPN_BASE = "https://lm-api-reads.fantasy.espn.com/apis/v3/games/ffl";
@@ -9521,9 +9521,23 @@
         addAccolade(item.uid, `Mr. Set it and Forget it (${item.retainedPct.toFixed(1)}% Kept • ${item.retainedCount}/${item.draftedCount})`, "gold", 18);
       }
 
-      // 19. Mr. IR (most weeks lost to IR or Out players averaged per year played)
-      const mrIrList = allList.map(m => {
-        const yrsPlayed = Math.max(1, Number(draftByUid[m.user_id]?.seasonsCount || seasonCountByUid[m.user_id] || 1));
+      // 19. Most Injured Team (total weeks lost divided by seasons played)
+      const boxscoreSeasonCountByUid = {};
+      for (const s of seasons) {
+        const hasBox = Object.values(s.matchups_by_week || {}).some(ents =>
+          Array.isArray(ents) && ents.some(e => Number(e.points || 0) > 0 && Object.keys(e.players_points || {}).length > 0)
+        );
+        if (!hasBox) continue;
+        const uidsInSeason = new Set([
+          ...(s.users || []).map(u => u.user_id).filter(Boolean),
+          ...Object.values(s.roster_owner_map || {}).filter(Boolean)
+        ]);
+        for (const u of uidsInSeason) {
+          boxscoreSeasonCountByUid[u] = (boxscoreSeasonCountByUid[u] || 0) + 1;
+        }
+      }
+      const mostInjuredList = allList.map(m => {
+        const yrsPlayed = Math.max(1, Number(boxscoreSeasonCountByUid[m.user_id] || seasonCountByUid[m.user_id] || 1));
         const weeksLost = Number(injByUid[m.user_id]?.weeksMissed || 0);
         return {
           uid: m.user_id,
@@ -9532,8 +9546,8 @@
           weeksLostPerYr: weeksLost / yrsPlayed
         };
       });
-      for (const item of getLeaders(mrIrList, x => x.weeksLostPerYr, 0.01)) {
-        addAccolade(item.uid, `Mr. IR (${item.weeksLostPerYr.toFixed(1)} Wks Lost/Yr • ${item.weeksLost} Wks)`, "loss", 19);
+      for (const item of getLeaders(mostInjuredList, x => x.weeksLostPerYr, 0.01)) {
+        addAccolade(item.uid, `Most Injured Team (${item.weeksLostPerYr.toFixed(1)} Wks Lost/Yr • ${item.weeksLost} Wks / ${item.yrsPlayed} Yrs)`, "loss", 19);
       }
 
       // 20. Most All-Time Playoff Appearances
