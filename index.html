@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="League Ledger" />
-  <title>League Ledger V5.29 — Multi-Season Analytics</title>
+  <title>League Ledger V5.30 — Multi-Season Analytics</title>
   <style>
     :root {
       color-scheme: dark;
@@ -3086,7 +3086,7 @@
 
   <div class="app-top-banner" id="topAppBanner">
     <span>League Ledger</span>
-    <span class="version-pill" id="appVersionBadge">V5.29</span>
+    <span class="version-pill" id="appVersionBadge">V5.30</span>
   </div>
 
   <div id="loadingSplashScreen" class="loading-splash hidden" role="status" aria-live="polite">
@@ -4613,7 +4613,7 @@
     /* ==========================================================================
        1. HARDCODED LEAGUE ID, CACHE KEYS & AUTOMATIC THEME SYNC
        ========================================================================== */
-    const APP_VERSION = "V5.29";
+    const APP_VERSION = "V5.30";
     const CUSTOM_RULES_LEAGUE_ID = "1389754082821947392";
     const SLEEPER_BASE = "https://api.sleeper.app/v1";
     const ESPN_BASE = "https://lm-api-reads.fantasy.espn.com/apis/v3/games/ffl";
@@ -12436,9 +12436,21 @@
         }
         if (matchedAny) return sum;
       }
-      if (statsObj.pts_half_ppr !== undefined) return Number(statsObj.pts_half_ppr || 0);
       if (statsObj.pts_ppr !== undefined) return Number(statsObj.pts_ppr || 0);
+      if (statsObj.pts_half_ppr !== undefined) return Number(statsObj.pts_half_ppr || 0);
       if (statsObj.pts_std !== undefined) return Number(statsObj.pts_std || 0);
+      if (Array.isArray(SLEEPER_STAT_DEFS)) {
+        let fallbackSum = 0;
+        let matchedDef = false;
+        for (const def of SLEEPER_STAT_DEFS) {
+          const val = Number(statsObj[def.key] || 0);
+          if (val !== 0 && typeof def.defaultWt === "number") {
+            fallbackSum += val * def.defaultWt;
+            matchedDef = true;
+          }
+        }
+        if (matchedDef) return fallbackSum;
+      }
       return 0;
     }
 
@@ -12503,6 +12515,121 @@
       return nameOnlyFallback;
     }
 
+    function parseEspnAthleteGamelogPayload(data) {
+      const actualByWeek = {};
+      if (!data || typeof data !== "object") return actualByWeek;
+
+      const eventsMeta = data.events || {};
+      const seasonTypes = Array.isArray(data.seasonTypes) ? data.seasonTypes : [];
+      const regSeason = seasonTypes.find(st => String(st.id || "").includes("2") || /regular/i.test(String(st.displayName || ""))) || seasonTypes[0];
+      const categories = Array.isArray(regSeason?.categories) ? regSeason.categories : [];
+
+      const globalNames = Array.isArray(data.names) ? data.names : [];
+      const globalLabels = Array.isArray(data.labels) ? data.labels : [];
+
+      const mapEspnStatVal = (targetStats, catName, statKey, statLabel, rawStr) => {
+        const s = String(rawStr ?? "").trim();
+        if (!s || s === "-" || s === "--") return;
+        const cat = String(catName || "").toLowerCase();
+        const key = String(statKey || "").toLowerCase();
+        const lbl = String(statLabel || "").toUpperCase();
+
+        // Handle "CMP/ATT" or "FGM/FGA" or "XPM/XPA" slash pairs
+        if (s.includes("/")) {
+          const [aStr, bStr] = s.split("/");
+          const aNum = Number(aStr);
+          const bNum = Number(bStr);
+          if (!Number.isNaN(aNum) && !Number.isNaN(bNum)) {
+            if (cat.includes("pass") || lbl.includes("C/A") || key.includes("completions")) {
+              targetStats.pass_cmp = aNum;
+              targetStats.pass_att = bNum;
+            } else if (lbl.includes("FG") || key.includes("fieldgoal")) {
+              targetStats.fgm = aNum;
+              targetStats.fga = bNum;
+            } else if (lbl.includes("XP") || lbl.includes("PAT") || key.includes("extrapoint")) {
+              targetStats.xpm = aNum;
+              targetStats.xpa = bNum;
+            }
+          }
+          return;
+        }
+
+        const num = Number(s.replace(/,/g, ""));
+        if (Number.isNaN(num)) return;
+
+        if (cat.includes("pass")) {
+          if (lbl === "CMP" || key === "completions") targetStats.pass_cmp = num;
+          else if (lbl === "ATT" || key === "passingattempts") targetStats.pass_att = num;
+          else if (lbl === "YDS" || key === "passingyards") targetStats.pass_yd = num;
+          else if (lbl === "TD" || key === "passingtouchdowns") targetStats.pass_td = num;
+          else if (lbl === "INT" || key === "interceptions") targetStats.pass_int = num;
+          else if (lbl === "SCK" || lbl === "SACK" || key.includes("sack")) targetStats.pass_sack = num;
+        } else if (cat.includes("rush")) {
+          if (lbl === "CAR" || lbl === "ATT" || key === "rushingattempts") targetStats.rush_att = num;
+          else if (lbl === "YDS" || key === "rushingyards") targetStats.rush_yd = num;
+          else if (lbl === "TD" || key === "rushingtouchdowns") targetStats.rush_td = num;
+        } else if (cat.includes("receiv")) {
+          if (lbl === "REC" || key === "receptions") targetStats.rec = num;
+          else if (lbl === "YDS" || key === "receivingyards") targetStats.rec_yd = num;
+          else if (lbl === "TD" || key === "receivingtouchdowns") targetStats.rec_td = num;
+          else if (lbl === "TGTS" || lbl === "TAR" || key === "receivingtargets") targetStats.rec_tgt = num;
+        } else if (cat.includes("fum")) {
+          if (lbl === "FUM" || key === "fumbles") targetStats.fum = num;
+          else if (lbl === "LST" || lbl === "LOST" || key === "fumbleslost") targetStats.fum_lost = num;
+        } else if (cat.includes("kick") && !cat.includes("return")) {
+          if (lbl === "FGM" || key === "fieldgoalsmade") targetStats.fgm = num;
+          else if (lbl === "FGA" || key === "fieldgoalsattempted") targetStats.fga = num;
+          else if (lbl === "XPM" || key === "extrapointsmade") targetStats.xpm = num;
+          else if (lbl === "XPA" || key === "extrapointsattempted") targetStats.xpa = num;
+        } else if (cat.includes("return")) {
+          if (lbl === "YDS" && cat.includes("kick")) targetStats.kr_yd = (targetStats.kr_yd || 0) + num;
+          else if (lbl === "YDS" && cat.includes("punt")) targetStats.pr_yd = (targetStats.pr_yd || 0) + num;
+          else if (lbl === "TD") targetStats.st_td = (targetStats.st_td || 0) + num;
+        }
+      };
+
+      for (const cat of categories) {
+        const catName = cat.displayName || cat.name || "";
+        const names = Array.isArray(cat.names) && cat.names.length ? cat.names : globalNames;
+        const labels = Array.isArray(cat.labels) && cat.labels.length ? cat.labels : globalLabels;
+        for (const ev of (cat.events || [])) {
+          const evId = String(ev.eventId || "");
+          const meta = eventsMeta[evId] || {};
+          const wk = Number(meta.week || ev.week || 0);
+          if (!wk || wk < 1 || wk > 18) continue;
+          const wkStr = String(wk);
+          if (!actualByWeek[wkStr]) {
+            const oppAbbr = normalizeNflTeamAbbr(meta.opponent?.abbreviation || "");
+            const atVs = meta.atVs || "";
+            actualByWeek[wkStr] = {
+              opponent: oppAbbr ? `${atVs}${oppAbbr}` : "",
+              team: normalizeNflTeamAbbr(meta.team?.abbreviation || ""),
+              stats: { gms_active: 1 }
+            };
+          }
+          const stArr = Array.isArray(ev.stats) ? ev.stats : [];
+          stArr.forEach((valStr, idx) => {
+            mapEspnStatVal(actualByWeek[wkStr].stats, catName, names[idx], labels[idx], valStr);
+          });
+        }
+      }
+      return actualByWeek;
+    }
+
+    async function fetchEspnAthleteSeasonGamelog(espnNumericId, seasonYr) {
+      const cleanId = String(espnNumericId || "").replace(/^espn_/, "").trim();
+      if (!cleanId || Number(cleanId) <= 0) return {};
+      try {
+        const url = `https://site.web.api.espn.com/apis/common/v3/sports/football/nfl/athletes/${encodeURIComponent(cleanId)}/gamelog?season=${encodeURIComponent(seasonYr)}&seasontypes=2`;
+        const res = await fetch(url, { credentials: "omit" });
+        if (!res.ok) return {};
+        const data = await res.json();
+        return parseEspnAthleteGamelogPayload(data);
+      } catch (e) {
+        return {};
+      }
+    }
+
     async function fetchPlayerSeasonExternalLogs(pid, seasonObj) {
       const seasonYr = String(seasonObj.season);
       const cacheKey = `${pid}_${seasonYr}`;
@@ -12534,6 +12661,21 @@
         ]);
         if (rawActual && typeof rawActual === "object") actualByWeek = rawActual;
         if (rawProj && typeof rawProj === "object") projByWeek = rawProj;
+      }
+
+      // Direct ESPN athlete gamelog fallback for historical/retired ESPN athletes or seasons missing Sleeper week logs
+      const hasAnyActualStats = Object.values(actualByWeek).some(w => w && w.stats && Object.keys(w.stats).length > 0);
+      if (!hasAnyActualStats) {
+        const meta = appData.players[pid] || {};
+        const rawEspnId = String(pid || "").startsWith("espn_")
+          ? String(pid).replace(/^espn_/, "")
+          : String(meta.eid || "");
+        if (rawEspnId && Number(rawEspnId) > 0) {
+          const espnActual = await fetchEspnAthleteSeasonGamelog(rawEspnId, seasonYr);
+          if (Object.keys(espnActual).length > 0) {
+            actualByWeek = espnActual;
+          }
+        }
       }
 
       const result = { actualByWeek, projByWeek, sleeperPid };
@@ -14004,8 +14146,8 @@
         scoring
       };
 
-      // 2. Ultra-Compact 2-Level Header Game Log (shown only when opened from the Players tab)
-      const gameLogSectionHtml = activePlayerModalSource === "PLAYERS"
+      // 2. Ultra-Compact 2-Level Header Game Log (shown when opened from Players, Starter Breakdown, or any ESPN season)
+      const gameLogSectionHtml = (activePlayerModalSource === "PLAYERS" || seasonObj.source === "ESPN")
         ? buildUltraCompactPlayerGameLogHtml(timeline, pPos, seasonObj.season, avgActual, avgProj)
         : "";
 
