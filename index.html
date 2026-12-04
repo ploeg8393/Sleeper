@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="League Ledger" />
-  <title>League Ledger V5.26 — Multi-Season Analytics</title>
+  <title>League Ledger V5.27 — Multi-Season Analytics</title>
   <style>
     :root {
       color-scheme: dark;
@@ -3086,7 +3086,7 @@
 
   <div class="app-top-banner" id="topAppBanner">
     <span>League Ledger</span>
-    <span class="version-pill" id="appVersionBadge">V5.26</span>
+    <span class="version-pill" id="appVersionBadge">V5.27</span>
   </div>
 
   <div id="loadingSplashScreen" class="loading-splash hidden" role="status" aria-live="polite">
@@ -4613,7 +4613,7 @@
     /* ==========================================================================
        1. HARDCODED LEAGUE ID, CACHE KEYS & AUTOMATIC THEME SYNC
        ========================================================================== */
-    const APP_VERSION = "V5.26";
+    const APP_VERSION = "V5.27";
     const CUSTOM_RULES_LEAGUE_ID = "1389754082821947392";
     const SLEEPER_BASE = "https://api.sleeper.app/v1";
     const ESPN_BASE = "https://lm-api-reads.fantasy.espn.com/apis/v3/games/ffl";
@@ -11197,11 +11197,7 @@
           `;
         }).join("");
 
-        // Per-season dashed league average markers + connecting dashed polyline
-        const avgPolyline = seasonAvgPts.length > 1
-          ? `<polyline fill="none" stroke="#e0b354" stroke-width="2" stroke-dasharray="5 3" opacity="0.9" points="${seasonAvgPts.map(p => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(" ")}" />`
-          : "";
-
+        // Per-season league average markers (connecting dashed polyline removed)
         const avgMarkersHtml = seasonAvgPts.map(p => {
           const segHalf = Math.max(p.barW * 0.62, 16);
           const lblBelow = p.teamY < p.y + 12 && p.teamY > p.y - 16;
@@ -11217,13 +11213,12 @@
           <div class="team-viz-card">
             <div class="team-viz-card-head">
               <span class="team-viz-card-title">Average Weekly Points per Year</span>
-              <span class="badge badge-gold">--- Season League Avg</span>
+              <span class="badge badge-gold">— Season League Avg</span>
             </div>
             <div class="trade-viz-svg-wrap">
               <svg class="trade-viz-svg" viewBox="0 0 ${W} ${H}">
                 ${grid}
                 ${barsHtml}
-                ${avgPolyline}
                 ${avgMarkersHtml}
               </svg>
             </div>
@@ -11319,49 +11314,34 @@
 
           if (Array.isArray(mgrEntry.mostPtsSeasons) && mgrEntry.mostPtsSeasons.length > 0) {
             const sortedPtsYrs = [...mgrEntry.mostPtsSeasons].sort((a, b) => Number(b.season) - Number(a.season));
-            const topPtsEntry = [...sortedPtsYrs].sort((a, b) => b.pf - a.pf)[0];
+            const cnt = sortedPtsYrs.length;
             const yrListStr = sortedPtsYrs.map(x => x.season).join(", ");
             items.push({
-              text: `Most Single-Season Points: ${yrListStr} (${topPtsEntry.pf.toFixed(1)} PF best in ${topPtsEntry.season})`,
+              text: `${cnt}x Most Points - Single Season (${yrListStr})`,
               tone: "blue"
             });
           }
 
           if (Array.isArray(mgrEntry.mostWinsSeasons) && mgrEntry.mostWinsSeasons.length > 0) {
             const sortedWinsYrs = [...mgrEntry.mostWinsSeasons].sort((a, b) => Number(b.season) - Number(a.season));
-            const topWinsEntry = [...sortedWinsYrs].sort((a, b) => b.effW - a.effW)[0];
+            const cnt = sortedWinsYrs.length;
             const yrListStr = sortedWinsYrs.map(x => x.season).join(", ");
-            const recStr = `${topWinsEntry.wins}-${topWinsEntry.losses}${topWinsEntry.ties ? `-${topWinsEntry.ties}` : ""}`;
             items.push({
-              text: `Most Single-Season Wins: ${yrListStr} (${recStr} best in ${topWinsEntry.season})`,
+              text: `${cnt}x Wins Points - Single Season (${yrListStr})`,
               tone: "win"
             });
           }
         }
 
-        const { easiest, hardest } = computeTeamHeadToHeadRivals(uid);
-        if (easiest) {
-          const eRec = `${easiest.wins}-${easiest.losses}${easiest.ties ? `-${easiest.ties}` : ""}`;
-          const eWinDiffStr = `${easiest.winDiff >= 0 ? "+" : ""}${easiest.winDiff}`;
-          const ePtDiffStr = `${easiest.ptDiff >= 0 ? "+" : ""}${easiest.ptDiff.toFixed(1)} pts`;
-          items.push({
-            text: `Biggest Rival (Easiest Opponent): ${easiest.oppName} (${eRec}, ${eWinDiffStr} W-L, ${ePtDiffStr})`,
-            tone: "win"
-          });
-        }
-        if (hardest) {
-          const hRec = `${hardest.wins}-${hardest.losses}${hardest.ties ? `-${hardest.ties}` : ""}`;
-          const hWinDiffStr = `${hardest.winDiff >= 0 ? "+" : ""}${hardest.winDiff}`;
-          const hPtDiffStr = `${hardest.ptDiff >= 0 ? "+" : ""}${hardest.ptDiff.toFixed(1)} pts`;
-          items.push({
-            text: `Biggest Rival (Hardest Opponent): ${hardest.oppName} (${hRec}, ${hWinDiffStr} W-L, ${hPtDiffStr})`,
-            tone: "loss"
-          });
-        }
-
         for (const acc of rawAccolades) {
           if (/^Single-Season (Champion|2nd|3rd|Most Points|Most Wins)\b/.test(acc.text)) continue;
-          items.push({ text: acc.text, tone: acc.tone || "neutral" });
+          let displayTxt = acc.text;
+          if (/^Most Points All-Time\b/.test(displayTxt)) {
+            displayTxt = displayTxt.replace(/^Most Points All-Time/, "Most Points - All Time");
+          } else if (/^Most Wins All-Time\b/.test(displayTxt)) {
+            displayTxt = displayTxt.replace(/^Most Wins All-Time/, "Most Wins - All Time");
+          }
+          items.push({ text: displayTxt, tone: acc.tone || "neutral" });
         }
 
         const podiumBadge = mgrEntry && mgrEntry.podiums > 0
@@ -11398,7 +11378,50 @@
         `;
       };
 
-      body.innerHTML = kpiHtml + buildTeamAccoladesSection() + buildFinishByYearSvg() + buildRecordBarsSvg() + buildPpgBarsSvg();
+      const buildTeamRivalsSection = () => {
+        const { easiest, hardest } = computeTeamHeadToHeadRivals(uid);
+        if (!easiest && !hardest) return "";
+
+        const rivalRows = [];
+        if (easiest) {
+          const eRec = `${easiest.wins}-${easiest.losses}${easiest.ties ? `-${easiest.ties}` : ""}`;
+          const eWinDiffStr = `${easiest.winDiff >= 0 ? "+" : ""}${easiest.winDiff}`;
+          const eAvgMyPpg = (easiest.pf / Math.max(1, easiest.games)).toFixed(1);
+          const eAvgOppPpg = (easiest.pa / Math.max(1, easiest.games)).toFixed(1);
+          const eAvgDiffStr = `${easiest.avgPtDiff >= 0 ? "+" : ""}${easiest.avgPtDiff.toFixed(1)} PPG`;
+          rivalRows.push(`
+            <li class="team-profile-accolade-item win">
+              <span>Easiest Opponent: ${easiest.oppName} (${eRec}, ${eWinDiffStr} W-L • ${eAvgMyPpg}–${eAvgOppPpg} PPG, ${eAvgDiffStr})</span>
+            </li>
+          `);
+        }
+        if (hardest) {
+          const hRec = `${hardest.wins}-${hardest.losses}${hardest.ties ? `-${hardest.ties}` : ""}`;
+          const hWinDiffStr = `${hardest.winDiff >= 0 ? "+" : ""}${hardest.winDiff}`;
+          const hAvgMyPpg = (hardest.pf / Math.max(1, hardest.games)).toFixed(1);
+          const hAvgOppPpg = (hardest.pa / Math.max(1, hardest.games)).toFixed(1);
+          const hAvgDiffStr = `${hardest.avgPtDiff >= 0 ? "+" : ""}${hardest.avgPtDiff.toFixed(1)} PPG`;
+          rivalRows.push(`
+            <li class="team-profile-accolade-item loss">
+              <span>Hardest Opponent: ${hardest.oppName} (${hRec}, ${hWinDiffStr} W-L • ${hAvgMyPpg}–${hAvgOppPpg} PPG, ${hAvgDiffStr})</span>
+            </li>
+          `);
+        }
+
+        return `
+          <div class="team-profile-accolades-card">
+            <div class="team-viz-card-head" style="margin-bottom:4px;">
+              <span class="team-viz-card-title">⚔️ Biggest Rivals</span>
+              <span class="badge badge-neutral">All-Time H2H</span>
+            </div>
+            <ul class="team-profile-accolade-items">
+              ${rivalRows.join("")}
+            </ul>
+          </div>
+        `;
+      };
+
+      body.innerHTML = kpiHtml + buildTeamAccoladesSection() + buildTeamRivalsSection() + buildFinishByYearSvg() + buildRecordBarsSvg() + buildPpgBarsSvg();
     }
 
     function renderEfficiencyCard() {
