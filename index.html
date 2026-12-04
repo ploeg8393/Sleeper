@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="League Ledger" />
-  <title>League Ledger V5.31 — Multi-Season Analytics</title>
+  <title>League Ledger V5.32 — Multi-Season Analytics</title>
   <style>
     :root {
       color-scheme: dark;
@@ -3086,7 +3086,7 @@
 
   <div class="app-top-banner" id="topAppBanner">
     <span>League Ledger</span>
-    <span class="version-pill" id="appVersionBadge">V5.31</span>
+    <span class="version-pill" id="appVersionBadge">V5.32</span>
   </div>
 
   <div id="loadingSplashScreen" class="loading-splash hidden" role="status" aria-live="polite">
@@ -3113,6 +3113,10 @@
         <option value="CURRENT" selected>Current Teams</option>
         <option value="ALL">All-Time Teams</option>
       </select>
+      <button type="button" class="btn-icon" id="topbarHomeBtn" onclick="goToMainHomePage()" title="Return to Main Home Page" style="width:100%; justify-content:center; padding:4px 8px; font-size:11.5px; border-radius:7px;">
+        <span>🏠</span>
+        <span>Home</span>
+      </button>
       <select id="globalSeasonFilter" class="hidden" onchange="onGlobalSeasonChange()" aria-label="Season Year Filter">
         <option value="ALL">All-Time</option>
       </select>
@@ -4613,7 +4617,7 @@
     /* ==========================================================================
        1. HARDCODED LEAGUE ID, CACHE KEYS & AUTOMATIC THEME SYNC
        ========================================================================== */
-    const APP_VERSION = "V5.31";
+    const APP_VERSION = "V5.32";
     const CUSTOM_RULES_LEAGUE_ID = "1389754082821947392";
     const SLEEPER_BASE = "https://api.sleeper.app/v1";
     const ESPN_BASE = "https://lm-api-reads.fantasy.espn.com/apis/v3/games/ffl";
@@ -4998,6 +5002,15 @@
       switchTab(targetTab, null, false);
       syncBrowserRouteState(pushHistory);
       window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function goToMainHomePage() {
+      if (getActiveLeagueId()) {
+        openAppSection("landing", "", true);
+      } else {
+        clearActiveLeague();
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      }
     }
 
     /* Font Size Controls */
