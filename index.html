@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="League Ledger" />
-  <title>League Ledger V5.25 — Multi-Season Analytics</title>
+  <title>League Ledger V5.26 — Multi-Season Analytics</title>
   <style>
     :root {
       color-scheme: dark;
@@ -3086,7 +3086,7 @@
 
   <div class="app-top-banner" id="topAppBanner">
     <span>League Ledger</span>
-    <span class="version-pill" id="appVersionBadge">V5.25</span>
+    <span class="version-pill" id="appVersionBadge">V5.26</span>
   </div>
 
   <div id="loadingSplashScreen" class="loading-splash hidden" role="status" aria-live="polite">
@@ -4613,7 +4613,7 @@
     /* ==========================================================================
        1. HARDCODED LEAGUE ID, CACHE KEYS & AUTOMATIC THEME SYNC
        ========================================================================== */
-    const APP_VERSION = "V5.25";
+    const APP_VERSION = "V5.26";
     const CUSTOM_RULES_LEAGUE_ID = "1389754082821947392";
     const SLEEPER_BASE = "https://api.sleeper.app/v1";
     const ESPN_BASE = "https://lm-api-reads.fantasy.espn.com/apis/v3/games/ffl";
@@ -7576,12 +7576,12 @@
         const effWeeks = Number(r.effWeeksLogged || 0);
         const hasLineupTracking = effWeeks > 0;
         const effActual = Number(r.effActualPf || 0);
-        const effMax = hasLineupTracking ? Math.max(effActual, Number(r.effMaxPf || 0)) : Math.max(Number(r.pf || 0), Number(r.maxPf || 0));
-        const benchLeft = hasLineupTracking ? Math.max(0, effMax - effActual) : Math.max(0, effMax - Number(r.pf || 0));
+        const effMax = hasLineupTracking ? Math.max(effActual, Number(r.effMaxPf || 0)) : null;
+        const benchLeft = hasLineupTracking ? Math.max(0, effMax - effActual) : null;
         const efficiencyPct = (hasLineupTracking && effMax > 0) ? Math.min(100, (effActual / effMax) * 100) : null;
-        const actualPpg = hasLineupTracking ? effActual / effWeeks : (r.weeksLogged > 0 ? Number(r.pf || 0) / r.weeksLogged : 0);
-        const maxPpg = hasLineupTracking ? effMax / effWeeks : (r.weeksLogged > 0 ? effMax / r.weeksLogged : 0);
-        const avgBenchLeft = hasLineupTracking ? benchLeft / effWeeks : (r.weeksLogged > 0 ? benchLeft / r.weeksLogged : 0);
+        const actualPpg = hasLineupTracking ? effActual / effWeeks : null;
+        const maxPpg = hasLineupTracking ? effMax / effWeeks : null;
+        const avgBenchLeft = hasLineupTracking ? benchLeft / effWeeks : null;
         return {
           ...r,
           hasLineupTracking,
@@ -9121,8 +9121,8 @@
             luck: 0,
             closeWins: 0,
             comebackWins: 0,
-            bestSeasonPts: null,
-            bestSeasonWins: null,
+            mostPtsSeasons: [],
+            mostWinsSeasons: [],
             accolades: []
           };
         }
@@ -9155,10 +9155,7 @@
         m.comebackWins = Number(c.comebackWins || 0);
       }
 
-      // Single-season accolades & podium years
-      let bestSingleSeasonPts = null;
-      let bestSingleSeasonWins = null;
-
+      // Per-season accolades & podium years (each season evaluates its own points & wins leaders)
       for (const s of seasons) {
         const yr = String(s.season);
         if (s.champion_user_id) {
@@ -9172,41 +9169,27 @@
         }
 
         const { rows: yrRows } = computeStatsForSeasons(yr);
-        for (const r of yrRows) {
-          if (r.weeksLogged === 0) continue;
-          const m = ensure(r.user_id);
-          if (r.pf > 0) {
-            if (!m.bestSeasonPts || r.pf > m.bestSeasonPts.val) {
-              m.bestSeasonPts = { val: r.pf, season: yr };
-            }
-            if (!bestSingleSeasonPts || r.pf > bestSingleSeasonPts.val) {
-              bestSingleSeasonPts = { uid: r.user_id, name: m.name, val: r.pf, season: yr };
-            }
+        const activeYrRows = yrRows.filter(r => r.weeksLogged > 0);
+
+        const ptsCandidates = activeYrRows.filter(r => r.pf > 0);
+        if (ptsCandidates.length > 0) {
+          const maxYrPf = Math.max(...ptsCandidates.map(r => r.pf));
+          for (const r of ptsCandidates.filter(r => Math.abs(r.pf - maxYrPf) < 0.01)) {
+            ensure(r.user_id).mostPtsSeasons.push({ season: yr, pf: r.pf });
           }
-          const effW = r.wins + 0.5 * r.ties;
-          if (r.wins > 0 || r.ties > 0) {
-            if (!m.bestSeasonWins || effW > m.bestSeasonWins.effW || (effW === m.bestSeasonWins.effW && r.pf > m.bestSeasonWins.pf)) {
-              m.bestSeasonWins = {
-                wins: r.wins,
-                losses: r.losses,
-                ties: r.ties,
-                effW,
-                pf: r.pf,
-                season: yr
-              };
-            }
-            if (!bestSingleSeasonWins || effW > bestSingleSeasonWins.effW || (effW === bestSingleSeasonWins.effW && r.pf > bestSingleSeasonWins.pf)) {
-              bestSingleSeasonWins = {
-                uid: r.user_id,
-                name: m.name,
-                wins: r.wins,
-                losses: r.losses,
-                ties: r.ties,
-                effW,
-                pf: r.pf,
-                season: yr
-              };
-            }
+        }
+
+        const winCandidates = activeYrRows.filter(r => (r.wins + 0.5 * r.ties) > 0);
+        if (winCandidates.length > 0) {
+          const maxYrEffW = Math.max(...winCandidates.map(r => r.wins + 0.5 * r.ties));
+          for (const r of winCandidates.filter(r => Math.abs((r.wins + 0.5 * r.ties) - maxYrEffW) < 0.0001)) {
+            ensure(r.user_id).mostWinsSeasons.push({
+              season: yr,
+              wins: r.wins,
+              losses: r.losses,
+              ties: r.ties,
+              effW: r.wins + 0.5 * r.ties
+            });
           }
         }
       }
@@ -11334,20 +11317,23 @@
             });
           }
 
-          if (mgrEntry.bestSeasonPts) {
-            const isLeagueRecPts = rawAccolades.some(a => a.text.startsWith("Single-Season Most Points"));
+          if (Array.isArray(mgrEntry.mostPtsSeasons) && mgrEntry.mostPtsSeasons.length > 0) {
+            const sortedPtsYrs = [...mgrEntry.mostPtsSeasons].sort((a, b) => Number(b.season) - Number(a.season));
+            const topPtsEntry = [...sortedPtsYrs].sort((a, b) => b.pf - a.pf)[0];
+            const yrListStr = sortedPtsYrs.map(x => x.season).join(", ");
             items.push({
-              text: `Most Single-Season Points: ${mgrEntry.bestSeasonPts.val.toFixed(1)} PF (${mgrEntry.bestSeasonPts.season}${isLeagueRecPts ? " • League Record" : ""})`,
+              text: `Most Single-Season Points: ${yrListStr} (${topPtsEntry.pf.toFixed(1)} PF best in ${topPtsEntry.season})`,
               tone: "blue"
             });
           }
 
-          if (mgrEntry.bestSeasonWins) {
-            const bsw = mgrEntry.bestSeasonWins;
-            const recStr = `${bsw.wins}-${bsw.losses}${bsw.ties ? `-${bsw.ties}` : ""}`;
-            const isLeagueRecWins = rawAccolades.some(a => a.text.startsWith("Single-Season Most Wins"));
+          if (Array.isArray(mgrEntry.mostWinsSeasons) && mgrEntry.mostWinsSeasons.length > 0) {
+            const sortedWinsYrs = [...mgrEntry.mostWinsSeasons].sort((a, b) => Number(b.season) - Number(a.season));
+            const topWinsEntry = [...sortedWinsYrs].sort((a, b) => b.effW - a.effW)[0];
+            const yrListStr = sortedWinsYrs.map(x => x.season).join(", ");
+            const recStr = `${topWinsEntry.wins}-${topWinsEntry.losses}${topWinsEntry.ties ? `-${topWinsEntry.ties}` : ""}`;
             items.push({
-              text: `Most Single-Season Wins: ${recStr} (${bsw.season}${isLeagueRecWins ? " • League Record" : ""})`,
+              text: `Most Single-Season Wins: ${yrListStr} (${recStr} best in ${topWinsEntry.season})`,
               tone: "win"
             });
           }
