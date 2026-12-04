@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="League Ledger" />
-  <title>League Ledger V5.28 — Multi-Season Analytics</title>
+  <title>League Ledger V5.29 — Multi-Season Analytics</title>
   <style>
     :root {
       color-scheme: dark;
@@ -3086,7 +3086,7 @@
 
   <div class="app-top-banner" id="topAppBanner">
     <span>League Ledger</span>
-    <span class="version-pill" id="appVersionBadge">V5.28</span>
+    <span class="version-pill" id="appVersionBadge">V5.29</span>
   </div>
 
   <div id="loadingSplashScreen" class="loading-splash hidden" role="status" aria-live="polite">
@@ -4613,7 +4613,7 @@
     /* ==========================================================================
        1. HARDCODED LEAGUE ID, CACHE KEYS & AUTOMATIC THEME SYNC
        ========================================================================== */
-    const APP_VERSION = "V5.28";
+    const APP_VERSION = "V5.29";
     const CUSTOM_RULES_LEAGUE_ID = "1389754082821947392";
     const SLEEPER_BASE = "https://api.sleeper.app/v1";
     const ESPN_BASE = "https://lm-api-reads.fantasy.espn.com/apis/v3/games/ffl";
@@ -9967,7 +9967,7 @@
           ? `<div style="font-size:10px; color:var(--text-muted); overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${r.teamName}</div>`
           : "";
         return `
-          <tr class="clickable-row" onclick="openTeamProfileModal('${r.user_id}')" title="Open ${r.name} visualizations">
+          <tr class="clickable-row" onclick="openStarterBreakdownForManager('${r.user_id}', '${s.season}')" title="Open ${r.name} starter score breakdown">
             <td><strong>${r.rank}</strong></td>
             <td>
               <div class="manager-cell">
@@ -10027,6 +10027,23 @@
       }
 
       renderHomeMatchups();
+    }
+
+    function openStarterBreakdownForManager(uid, seasonYear = "") {
+      if (!uid) return;
+      const targetYr = String(seasonYear || getLatestSeasonYearStr());
+      const posSel = document.getElementById("positionsSeasonSelect");
+      if (posSel && Array.from(posSel.options).some(o => o.value === targetYr)) {
+        posSel.value = targetYr;
+      }
+      selectedPositionsTeamUid = uid;
+      switchTab("positions");
+      setTimeout(() => {
+        const rowEl = document.getElementById("positionsInlineDetailRow");
+        if (rowEl) {
+          rowEl.scrollIntoView({ behavior: "smooth", block: "nearest" });
+        }
+      }, 60);
     }
 
     function renderHomeMatchups() {
@@ -12286,7 +12303,7 @@
                 `;
               }
               return `
-                <button type="button" class="roster-player-btn" onclick="openPlayerProfileModal('${p.pid}', '${rosterData.season}')">
+                <button type="button" class="roster-player-btn" onclick="openPlayerProfileModal('${p.pid}', '${rosterData.season}', 'PLAYERS')">
                   <span style="display:flex; align-items:center; gap:6px; min-width:0;">
                     <span class="boxscore-slot-pill">${p.slot}</span>
                     <span style="font-weight:700; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${p.name}</span>
@@ -12300,7 +12317,7 @@
 
         const benchHtml = rosterData.bench.length > 0
           ? rosterData.bench.map(p => `
-              <button type="button" class="roster-player-btn" onclick="openPlayerProfileModal('${p.pid}', '${rosterData.season}')">
+              <button type="button" class="roster-player-btn" onclick="openPlayerProfileModal('${p.pid}', '${rosterData.season}', 'PLAYERS')">
                 <span style="display:flex; align-items:center; gap:6px; min-width:0;">
                   <span class="badge ${p.status === "IR" ? "badge-loss" : "badge-neutral"}" style="min-width:34px; text-align:center;">${p.status}</span>
                   <span style="font-weight:600; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${p.name}</span>
@@ -12425,6 +12442,15 @@
       return 0;
     }
 
+    function normalizePlayerLookupName(rawName) {
+      return String(rawName || "")
+        .replace(/\s*\([^)]*\)\s*/g, " ")
+        .replace(/(jr|sr|ii|iii|iv|v)\.?$/i, "")
+        .toLowerCase()
+        .replace(/[^a-z0-9]/g, "")
+        .trim();
+    }
+
     async function ensureSleeperPidForPlayer(pid) {
       const sPid = String(pid || "");
       if (!sPid.startsWith("espn_")) return sPid;
@@ -12432,12 +12458,49 @@
       if (Object.keys(appData.players || {}).length < 500) {
         await ensurePlayerDirectory(false);
       }
+
+      // 1. Direct ESPN ID match on Sleeper player entries
       for (const [k, meta] of Object.entries(appData.players || {})) {
         if (!k.startsWith("espn_") && meta && typeof meta === "object" && String(meta.eid) === rawEspnId) {
           return k;
         }
       }
-      return null;
+
+      // 2. Fallback: Match ESPN player by normalized name & position (and DEF team code)
+      const espnMeta = appData.players[sPid];
+      if (!espnMeta || typeof espnMeta !== "object") return null;
+      const targetPos = String(espnMeta.p || "").toUpperCase();
+      const targetTeam = normalizeNflTeamAbbr(espnMeta.t || "");
+      const targetNorm = normalizePlayerLookupName(espnMeta.n || "");
+
+      if (targetPos === "DEF") {
+        if (targetTeam && appData.players[targetTeam]) return targetTeam;
+        const rawTeamGuess = String(espnMeta.n || "").replace(/\s*D\/ST$/i, "").trim();
+        for (const [k, meta] of Object.entries(appData.players || {})) {
+          if (k.startsWith("espn_") || !meta || typeof meta !== "object") continue;
+          if (String(meta.p || "").toUpperCase() === "DEF") {
+            const mNorm = normalizePlayerLookupName(meta.n || "");
+            if (mNorm && targetNorm && (mNorm.includes(targetNorm) || targetNorm.includes(mNorm))) {
+              return k;
+            }
+          }
+        }
+        return null;
+      }
+
+      if (!targetNorm) return null;
+      let nameOnlyFallback = null;
+      for (const [k, meta] of Object.entries(appData.players || {})) {
+        if (k.startsWith("espn_") || !meta || typeof meta !== "object") continue;
+        const mNorm = normalizePlayerLookupName(meta.n || "");
+        if (!mNorm || mNorm !== targetNorm) continue;
+        const mPos = String(meta.p || "").toUpperCase();
+        if (targetPos && targetPos !== "OTHER" && mPos === targetPos) {
+          return k;
+        }
+        if (!nameOnlyFallback) nameOnlyFallback = k;
+      }
+      return nameOnlyFallback;
     }
 
     async function fetchPlayerSeasonExternalLogs(pid, seasonObj) {
@@ -13947,15 +14010,6 @@
         : "";
 
       body.innerHTML = `
-        <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:10px;">
-          <span class="badge badge-win">Started: ${startedCnt}</span>
-          <span class="badge badge-gold">Benched: ${benchedCnt}</span>
-          ${outCnt > 0 ? `<span class="badge badge-loss">Out: ${outCnt}</span>` : ""}
-          ${irCnt > 0 ? `<span class="badge badge-loss">IR: ${irCnt}</span>` : ""}
-          ${byeCnt > 0 ? `<span class="badge badge-bye">Bye: ${byeCnt}</span>` : ""}
-          <span class="badge badge-neutral">Avg Actual: ${avgActual.toFixed(1)} PPG</span>
-          <span class="badge badge-neutral">Avg Proj: ${avgProj.toFixed(1)} PPG</span>
-        </div>
         ${buildUnifiedPlayerChartSvg()}
         ${gameLogSectionHtml}
       `;
