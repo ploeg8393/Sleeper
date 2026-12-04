@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="League Ledger" />
-  <title>League Ledger V5.24 — Multi-Season Analytics</title>
+  <title>League Ledger V5.25 — Multi-Season Analytics</title>
   <style>
     :root {
       color-scheme: dark;
@@ -2938,6 +2938,147 @@
       border-color: rgba(99, 164, 219, 0.45);
     }
 
+
+    /* Home Landing Hub & Future Logo/Banner Frame */
+    body.view-landing {
+      padding-bottom: 24px;
+    }
+
+    body.view-landing .bottom-nav {
+      display: none !important;
+    }
+
+    body.view-landing .ai-fab,
+    body.view-landing .ai-drawer {
+      bottom: 14px;
+    }
+
+    .home-landing-hub {
+      max-width: 560px;
+      margin: 12px auto 24px auto;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .home-banner-hero {
+      width: 100%;
+      min-height: 170px;
+      border-radius: 14px;
+      background: linear-gradient(135deg, #1b2836 0%, #24394e 55%, #1c242d 100%);
+      border: 1.5px dashed var(--border-strong);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 24px 18px;
+      gap: 8px;
+      position: relative;
+      overflow: hidden;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
+    }
+
+    .home-banner-hero img.home-banner-img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      border-radius: 12px;
+      display: block;
+    }
+
+    .home-banner-logo-mark {
+      width: 54px;
+      height: 54px;
+      border-radius: 14px;
+      background: var(--accent-soft);
+      border: 1.5px solid var(--accent);
+      color: var(--accent);
+      font-size: 22px;
+      font-weight: 900;
+      letter-spacing: 0.04em;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 4px 14px rgba(99, 164, 219, 0.22);
+    }
+
+    .home-banner-title {
+      font-size: 22px;
+      font-weight: 900;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--text-primary);
+    }
+
+    .home-banner-sub {
+      font-size: 12px;
+      color: var(--text-secondary);
+      max-width: 380px;
+    }
+
+    .home-nav-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 10px;
+    }
+
+    @media (min-width: 520px) {
+      .home-nav-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+
+    .home-hub-btn {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-strong);
+      border-radius: 12px;
+      padding: 18px 16px;
+      color: var(--text-primary);
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      text-align: left;
+      cursor: pointer;
+      transition: transform 0.14s ease, border-color 0.16s ease, background-color 0.16s ease, box-shadow 0.16s ease;
+    }
+
+    .home-hub-btn:hover {
+      background: var(--bg-hover);
+      border-color: var(--accent);
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.26);
+    }
+
+    .home-hub-btn:active {
+      transform: scale(0.985);
+    }
+
+    .home-hub-btn-icon {
+      width: 44px;
+      height: 44px;
+      border-radius: 10px;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 21px;
+      flex-shrink: 0;
+    }
+
+    .home-hub-btn-title {
+      font-size: 16px;
+      font-weight: 800;
+      color: var(--text-primary);
+      letter-spacing: 0.01em;
+    }
+
+    .home-hub-btn-desc {
+      font-size: 11.5px;
+      color: var(--text-secondary);
+      margin-top: 2px;
+    }
+
     .hidden { display: none !important; }
   </style>
 </head>
@@ -2945,7 +3086,7 @@
 
   <div class="app-top-banner" id="topAppBanner">
     <span>League Ledger</span>
-    <span class="version-pill" id="appVersionBadge">V5.24</span>
+    <span class="version-pill" id="appVersionBadge">V5.25</span>
   </div>
 
   <div id="loadingSplashScreen" class="loading-splash hidden" role="status" aria-live="polite">
@@ -2972,7 +3113,7 @@
         <option value="CURRENT" selected>Current Teams</option>
         <option value="ALL">All-Time Teams</option>
       </select>
-      <select id="globalSeasonFilter" onchange="onGlobalSeasonChange()" aria-label="Season Year Filter">
+      <select id="globalSeasonFilter" class="hidden" onchange="onGlobalSeasonChange()" aria-label="Season Year Filter">
         <option value="ALL">All-Time</option>
       </select>
     </div>
@@ -3003,6 +3144,49 @@
           <span id="emptyEspnConnectLabel">Connect ESPN Account</span>
         </button>
         <span id="emptyEspnStatusBadge" class="badge badge-neutral hidden">ESPN Connected</span>
+      </div>
+    </div>
+
+    <!-- HOME LANDING HUB (NO BOTTOM TABS; BROWSER BACK RETURNS HERE) -->
+    <div id="homeLandingHub" class="home-landing-hub hidden">
+      <div class="home-banner-hero" id="homeBannerHero">
+        <div class="home-banner-logo-mark">LL</div>
+        <div class="home-banner-title" id="homeBannerLeagueTitle">League Ledger</div>
+        <div class="home-banner-sub" id="homeBannerLeagueSub">Banner &amp; Logo Header Placeholder • Select a section below</div>
+      </div>
+
+      <div class="home-nav-grid">
+        <button type="button" class="home-hub-btn" onclick="openAppSection('league')">
+          <div class="home-hub-btn-icon">🏆</div>
+          <div>
+            <div class="home-hub-btn-title">My League</div>
+            <div class="home-hub-btn-desc">All-time accolades, luck, H2H, positions, trades, draft &amp; injuries</div>
+          </div>
+        </button>
+
+        <button type="button" class="home-hub-btn" onclick="openAppSection('season')">
+          <div class="home-hub-btn-icon">📊</div>
+          <div>
+            <div class="home-hub-btn-title">My Season</div>
+            <div class="home-hub-btn-desc">Current season standings, matchups, luck, H2H, positions &amp; draft</div>
+          </div>
+        </button>
+
+        <button type="button" class="home-hub-btn" onclick="openAppSection('research')">
+          <div class="home-hub-btn-icon">🏃</div>
+          <div>
+            <div class="home-hub-btn-title">Player Research</div>
+            <div class="home-hub-btn-desc">NFL player stats, game logs &amp; waiver wire targets</div>
+          </div>
+        </button>
+
+        <button type="button" class="home-hub-btn" onclick="openSettingsModal()">
+          <div class="home-hub-btn-icon">⚙️</div>
+          <div>
+            <div class="home-hub-btn-title">Settings</div>
+            <div class="home-hub-btn-desc">Switch Sleeper/ESPN League ID, font size &amp; ESPN history</div>
+          </div>
+        </button>
       </div>
     </div>
 
@@ -4373,59 +4557,55 @@
     </div>
   </div>
 
-  <!-- BOTTOM NAVIGATION (SCROLLABLE TABS + SETTINGS GEAR) -->
-  <nav class="bottom-nav">
-    <button class="nav-btn active" data-tab="home" onclick="switchTab('home')">
-      <span class="nav-icon">🏠</span>
-      <span>Home</span>
+  <!-- BOTTOM NAVIGATION (DYNAMICALLY SCOPED BY SECTION: MY LEAGUE / MY SEASON / PLAYER RESEARCH) -->
+  <nav class="bottom-nav hidden" id="sectionBottomNav">
+    <button class="nav-btn active" data-tab="home" data-sections="league" onclick="switchTab('home')">
+      <span class="nav-icon">🏆</span>
+      <span>Accolades</span>
     </button>
-    <button class="nav-btn" data-tab="standings" onclick="switchTab('standings')">
+    <button class="nav-btn" data-tab="standings" data-sections="season" onclick="switchTab('standings')">
       <span class="nav-icon">📊</span>
       <span>Standings</span>
     </button>
-    <button class="nav-btn" data-tab="players" onclick="switchTab('players')">
+    <button class="nav-btn" data-tab="players" data-sections="research" onclick="switchTab('players')">
       <span class="nav-icon">🏃</span>
       <span>Players</span>
     </button>
-    <button class="nav-btn" data-tab="h2h" onclick="switchTab('h2h')">
-      <span class="nav-icon">⚔️</span>
-      <span>H2H</span>
-    </button>
-    <button class="nav-btn" data-tab="luck" onclick="switchTab('luck')">
+    <button class="nav-btn" data-tab="luck" data-sections="league,season" onclick="switchTab('luck')">
       <span class="nav-icon">🍀</span>
       <span>Luck</span>
     </button>
-    <button class="nav-btn" data-tab="positions" onclick="switchTab('positions')">
+    <button class="nav-btn" data-tab="h2h" data-sections="league,season" onclick="switchTab('h2h')">
+      <span class="nav-icon">⚔️</span>
+      <span>H2H</span>
+    </button>
+    <button class="nav-btn" data-tab="positions" data-sections="league,season" onclick="switchTab('positions')">
       <span class="nav-icon">📋</span>
       <span>Positions</span>
     </button>
-    <button class="nav-btn" data-tab="trades" onclick="switchTab('trades')">
+    <button class="nav-btn" data-tab="trades" data-sections="league,season" onclick="switchTab('trades')">
       <span class="nav-icon">🤝</span>
       <span>Trades</span>
     </button>
-    <button class="nav-btn" data-tab="adds" onclick="switchTab('adds')">
+    <button class="nav-btn" data-tab="adds" data-sections="league" onclick="switchTab('adds')">
       <span class="nav-icon">🔄</span>
-      <span>Adds/Drops</span>
+      <span>Add/Drop</span>
     </button>
-    <button class="nav-btn" data-tab="draft" onclick="switchTab('draft')">
+    <button class="nav-btn" data-tab="draft" data-sections="league,season" onclick="switchTab('draft')">
       <span class="nav-icon">🎓</span>
       <span>Draft</span>
     </button>
-    <button class="nav-btn" data-tab="injuries" onclick="switchTab('injuries')">
+    <button class="nav-btn" data-tab="injuries" data-sections="league" onclick="switchTab('injuries')">
       <span class="nav-icon">🚑</span>
       <span>Injuries</span>
     </button>
-    <button class="nav-btn" id="rulesNavBtn" data-tab="rules" onclick="switchTab('rules')">
+    <button class="nav-btn" id="rulesNavBtn" data-tab="rules" data-sections="league" onclick="switchTab('rules')">
       <span class="nav-icon">📜</span>
       <span>Rules</span>
     </button>
-    <button class="nav-btn" data-tab="waivers" onclick="switchTab('waivers')">
+    <button class="nav-btn" data-tab="waivers" data-sections="research" onclick="switchTab('waivers')">
       <span class="nav-icon" id="waiverNavIcon">🔒</span>
       <span>Waivers</span>
-    </button>
-    <button class="nav-btn" id="settingsNavBtn" onclick="openSettingsModal()" title="Settings: League ID &amp; Font Size">
-      <span class="nav-icon">⚙️</span>
-      <span>Settings</span>
     </button>
   </nav>
 
@@ -4433,7 +4613,7 @@
     /* ==========================================================================
        1. HARDCODED LEAGUE ID, CACHE KEYS & AUTOMATIC THEME SYNC
        ========================================================================== */
-    const APP_VERSION = "V5.24";
+    const APP_VERSION = "V5.25";
     const CUSTOM_RULES_LEAGUE_ID = "1389754082821947392";
     const SLEEPER_BASE = "https://api.sleeper.app/v1";
     const ESPN_BASE = "https://lm-api-reads.fantasy.espn.com/apis/v3/games/ffl";
@@ -4471,73 +4651,164 @@
       return { id: "", sourceHint: "" };
     }
 
+    const SECTION_CONFIG = {
+      landing: {
+        label: "Home",
+        defaultTab: null,
+        tabs: [],
+        seasonMode: "ALL"
+      },
+      league: {
+        label: "My League",
+        defaultTab: "home",
+        tabs: ["home", "luck", "h2h", "positions", "trades", "adds", "draft", "injuries", "rules"],
+        seasonMode: "ALL"
+      },
+      season: {
+        label: "My Season",
+        defaultTab: "standings",
+        tabs: ["standings", "luck", "h2h", "positions", "trades", "draft"],
+        seasonMode: "CURRENT"
+      },
+      research: {
+        label: "Player Research",
+        defaultTab: "players",
+        tabs: ["players", "waivers"],
+        seasonMode: "CURRENT"
+      }
+    };
+
+    let activeAppSectionState = "landing"; // "landing" | "league" | "season" | "research"
+    let activeAppTabState = "home";
+    let isHandlingPopState = false;
+
+    function normalizeSectionName(raw) {
+      const s = String(raw || "").trim().toLowerCase();
+      if (s === "league" || s === "my-league" || s === "myleague") return "league";
+      if (s === "season" || s === "my-season" || s === "myseason") return "season";
+      if (s === "research" || s === "player-research" || s === "playerresearch") return "research";
+      return "landing";
+    }
+
     function extractLeagueSpecFromLocation() {
-      // 1. Trailing path segment (e.g. /Sleeper/1389754082821947392 or /Sleeper/espn:899513)
-      const pathMatch = (window.location.pathname || "").match(/\/(?:(espn|sleeper)[:_-])?(\d{3,25})\/?$/i);
+      let id = "";
+      let sourceHint = "";
+      let view = "landing";
+      let tab = "";
+
+      const pathname = window.location.pathname || "";
+      const rawSearch = (window.location.search || "").trim();
+      const rawHash = (window.location.hash || "").replace(/^#\/?/, "").trim();
+
+      // Check path segment for section or league ID
+      const pathSecMatch = pathname.match(/\/(my-league|my-season|player-research|league|season|research)\/?$/i);
+      if (pathSecMatch) {
+        view = normalizeSectionName(pathSecMatch[1]);
+      }
+      const pathMatch = pathname.match(/\/(?:(espn|sleeper)[:_-])?(\d{3,25})\/?$/i);
       if (pathMatch) {
-        return {
-          id: pathMatch[2],
-          sourceHint: pathMatch[1] ? pathMatch[1].toUpperCase() : ""
-        };
+        id = pathMatch[2];
+        sourceHint = pathMatch[1] ? pathMatch[1].toUpperCase() : "";
       }
 
-      // 2. Query string (e.g. ?1389754082821947392, ?espn:899513, ?league=899513&platform=espn)
-      const rawSearch = (window.location.search || "").trim();
-      const bareQueryMatch = rawSearch.match(/^\?(?:(espn|sleeper)[:_-])?(\d{3,25})$/i);
-      if (bareQueryMatch) {
-        return {
-          id: bareQueryMatch[2],
-          sourceHint: bareQueryMatch[1] ? bareQueryMatch[1].toUpperCase() : ""
-        };
+      // Query string (e.g. ?1389754082821947392, ?1389754082821947392&view=league&tab=luck)
+      const bareQueryMatch = rawSearch.match(/^\?(?:(espn|sleeper)[:_-])?(\d{3,25})(?:&(.*))?$/i);
+      if (bareQueryMatch && !id) {
+        id = bareQueryMatch[2];
+        sourceHint = bareQueryMatch[1] ? bareQueryMatch[1].toUpperCase() : "";
       }
 
       if (rawSearch.length > 1) {
         const params = new URLSearchParams(rawSearch);
         const explicitPlatform = (params.get("platform") || params.get("host") || params.get("source") || "").trim().toUpperCase();
         const hint = (explicitPlatform === "ESPN" || explicitPlatform === "SLEEPER") ? explicitPlatform : "";
+        if (hint && !sourceHint) sourceHint = hint;
 
-        for (const key of ["league", "league_id", "leagueId", "id"]) {
-          const parsed = parseLeagueInputToken(params.get(key) || "");
-          if (parsed.id) {
-            return { id: parsed.id, sourceHint: parsed.sourceHint || hint };
+        if (params.get("view")) view = normalizeSectionName(params.get("view"));
+        if (params.get("tab")) tab = String(params.get("tab") || "").trim().toLowerCase();
+
+        if (!id) {
+          for (const key of ["league", "league_id", "leagueId", "id"]) {
+            const parsed = parseLeagueInputToken(params.get(key) || "");
+            if (parsed.id) {
+              id = parsed.id;
+              sourceHint = parsed.sourceHint || sourceHint;
+              break;
+            }
           }
         }
-        for (const [k, v] of params.entries()) {
-          const pk = parseLeagueInputToken(k);
-          if (pk.id) return { id: pk.id, sourceHint: pk.sourceHint || hint };
-          const pv = parseLeagueInputToken(v);
-          if (pv.id) return { id: pv.id, sourceHint: pv.sourceHint || hint };
+        if (!id) {
+          for (const [k, v] of params.entries()) {
+            if (["view", "tab", "platform", "host", "source"].includes(k)) continue;
+            const pk = parseLeagueInputToken(k);
+            if (pk.id) { id = pk.id; sourceHint = pk.sourceHint || sourceHint; break; }
+            const pv = parseLeagueInputToken(v);
+            if (pv.id) { id = pv.id; sourceHint = pv.sourceHint || sourceHint; break; }
+          }
         }
       }
 
-      // 3. Hash fragment (e.g. #1389754082821947392 or #espn:899513)
-      const rawHash = (window.location.hash || "").replace(/^#\/?/, "").trim();
-      const parsedHash = parseLeagueInputToken(rawHash);
-      if (parsedHash.id) return parsedHash;
-      const hashParamMatch = rawHash.match(/(?:league|league_id|id)=(?:(espn|sleeper)[:_-])?(\d{3,25})/i);
-      if (hashParamMatch) {
-        return {
-          id: hashParamMatch[2],
-          sourceHint: hashParamMatch[1] ? hashParamMatch[1].toUpperCase() : ""
-        };
+      // Hash fragment fallback (e.g. #1389754082821947392 or #view=league&tab=luck)
+      if (rawHash) {
+        const parsedHash = parseLeagueInputToken(rawHash);
+        if (parsedHash.id && !id) {
+          id = parsedHash.id;
+          sourceHint = parsedHash.sourceHint || sourceHint;
+        }
+        const hashParamMatch = rawHash.match(/(?:league|league_id|id)=(?:(espn|sleeper)[:_-])?(\d{3,25})/i);
+        if (hashParamMatch && !id) {
+          id = hashParamMatch[2];
+          sourceHint = hashParamMatch[1] ? hashParamMatch[1].toUpperCase() : sourceHint;
+        }
+        const hashViewMatch = rawHash.match(/view=(my-league|my-season|player-research|league|season|research|landing)/i);
+        if (hashViewMatch) view = normalizeSectionName(hashViewMatch[1]);
+        const hashTabMatch = rawHash.match(/tab=([a-z0-9_-]+)/i);
+        if (hashTabMatch) tab = hashTabMatch[1].toLowerCase();
       }
 
-      return { id: "", sourceHint: "" };
+      return { id, sourceHint, view, tab };
     }
 
     function getBaseAppPath() {
       const p = window.location.pathname || "/";
-      const stripped = p.replace(/\/(?:(?:espn|sleeper)[:_-])?\d{3,25}\/?$/i, "/");
+      const stripped = p
+        .replace(/\/(?:my-league|my-season|player-research|league|season|research)\/?$/i, "/")
+        .replace(/\/(?:(?:espn|sleeper)[:_-])?\d{3,25}\/?$/i, "/");
       return stripped.endsWith("/") ? stripped : `${stripped}/`;
     }
 
-    function syncUrlWithLeagueId(leagueId) {
-      if (!window.history || !window.location.protocol.startsWith("http")) return;
+    function buildAppRouteUrl(leagueId, view = activeAppSectionState, tab = activeAppTabState) {
       const basePath = getBaseAppPath();
-      const targetUrl = leagueId ? `${basePath}?${leagueId}` : basePath;
+      if (!leagueId) return basePath;
+      const parts = [encodeURIComponent(leagueId)];
+      if (view && view !== "landing") {
+        parts.push(`view=${encodeURIComponent(view)}`);
+        if (tab) {
+          parts.push(`tab=${encodeURIComponent(tab)}`);
+        }
+      }
+      return `${basePath}?${parts.join("&")}`;
+    }
+
+    function syncBrowserRouteState(pushHistory = false) {
+      if (!window.history || !window.location.protocol.startsWith("http")) return;
+      const targetUrl = buildAppRouteUrl(activeLeagueIdState, activeAppSectionState, activeAppTabState);
+      const stateObj = {
+        leagueId: activeLeagueIdState,
+        view: activeAppSectionState,
+        tab: activeAppTabState
+      };
       try {
-        window.history.replaceState(null, "", targetUrl);
+        if (pushHistory && !isHandlingPopState) {
+          window.history.pushState(stateObj, "", targetUrl);
+        } else {
+          window.history.replaceState(stateObj, "", targetUrl);
+        }
       } catch (e) {}
+    }
+
+    function syncUrlWithLeagueId(leagueId) {
+      syncBrowserRouteState(false);
     }
 
     function getActiveLeagueId() {
@@ -4580,31 +4851,153 @@
       }
     }
 
+    function getLatestSeasonYearStr() {
+      if (!Array.isArray(appData.seasons) || appData.seasons.length === 0) {
+        return String(appData.nflState?.season || new Date().getFullYear());
+      }
+      const currentNflYr = String(appData.nflState?.season || "");
+      if (currentNflYr && appData.seasons.some(s => String(s.season) === currentNflYr)) {
+        return currentNflYr;
+      }
+      return String(appData.seasons[appData.seasons.length - 1].season);
+    }
+
+    function syncSectionSeasonScope(sectionName, shouldRender = true) {
+      const sec = SECTION_CONFIG[sectionName] || SECTION_CONFIG.landing;
+      const latestYr = getLatestSeasonYearStr();
+      const targetSeason = sec.seasonMode === "CURRENT" ? latestYr : "ALL";
+
+      const globalSel = document.getElementById("globalSeasonFilter");
+      if (globalSel && Array.from(globalSel.options).some(o => o.value === targetSeason)) {
+        globalSel.value = targetSeason;
+      }
+
+      const posSel = document.getElementById("positionsSeasonSelect");
+      if (posSel) {
+        const posVal = sec.seasonMode === "CURRENT" ? latestYr : "ALL";
+        if (Array.from(posSel.options).some(o => o.value === posVal)) {
+          posSel.value = posVal;
+        }
+      }
+
+      const rankSel = document.getElementById("weeklyRankSeasonSelect");
+      if (rankSel && Array.from(rankSel.options).some(o => o.value === latestYr)) {
+        rankSel.value = latestYr;
+      }
+
+      const playoffSel = document.getElementById("playoffSeasonSelect");
+      if (playoffSel && Array.from(playoffSel.options).some(o => o.value === latestYr)) {
+        playoffSel.value = latestYr;
+      }
+
+      const playersSel = document.getElementById("playersSeasonSelect");
+      if (playersSel && Array.from(playersSel.options).some(o => o.value === latestYr)) {
+        playersSel.value = latestYr;
+      }
+
+      if (shouldRender && Array.isArray(appData.seasons) && appData.seasons.length > 0) {
+        renderAll();
+      }
+    }
+
     function applyLeagueModeUI() {
       const hasLeague = Boolean(activeLeagueIdState);
       const showRules = hasCustomLeagueRules();
       const emptyEl = document.getElementById("noLeagueEmptyState");
+      const landingEl = document.getElementById("homeLandingHub");
       const dashEl = document.getElementById("dashboardRoot");
+      const navEl = document.getElementById("sectionBottomNav");
       const rulesBtn = document.getElementById("rulesNavBtn");
       const rulesPanel = document.getElementById("tab-rules");
 
-      if (emptyEl) emptyEl.classList.toggle("hidden", hasLeague);
-      if (dashEl) dashEl.classList.toggle("hidden", !hasLeague);
-      if (rulesBtn) rulesBtn.classList.toggle("hidden", !showRules);
+      if (!hasLeague) {
+        activeAppSectionState = "landing";
+        document.body.classList.add("view-landing");
+        if (emptyEl) emptyEl.classList.remove("hidden");
+        if (landingEl) landingEl.classList.add("hidden");
+        if (dashEl) dashEl.classList.add("hidden");
+        if (navEl) navEl.classList.add("hidden");
+        const subEl = document.getElementById("headerSub");
+        if (subEl) {
+          document.getElementById("headerTitle").textContent = "League Ledger";
+          subEl.textContent = "No League Selected";
+        }
+        updateHostBadgesUI();
+        return;
+      }
+
+      if (emptyEl) emptyEl.classList.add("hidden");
+
+      const secKey = SECTION_CONFIG[activeAppSectionState] ? activeAppSectionState : "landing";
+      activeAppSectionState = secKey;
+      const isLanding = secKey === "landing";
+
+      document.body.classList.toggle("view-landing", isLanding);
+      if (landingEl) landingEl.classList.toggle("hidden", !isLanding);
+      if (dashEl) dashEl.classList.toggle("hidden", isLanding);
+      if (navEl) navEl.classList.toggle("hidden", isLanding);
+
+      const allowedTabs = (SECTION_CONFIG[secKey]?.tabs || []).filter(t => !(t === "rules" && !showRules));
+      document.querySelectorAll("#sectionBottomNav .nav-btn[data-tab]").forEach(btn => {
+        const t = btn.dataset.tab;
+        const visible = !isLanding && allowedTabs.includes(t);
+        btn.classList.toggle("hidden", !visible);
+      });
+
+      if (rulesBtn) {
+        rulesBtn.classList.toggle("hidden", isLanding || !showRules || !allowedTabs.includes("rules"));
+      }
 
       if (!showRules && rulesPanel && !rulesPanel.classList.contains("hidden")) {
         rulesPanel.classList.add("hidden");
-        switchTab("home");
       }
 
-      const subEl = document.getElementById("headerSub");
-      if (subEl && !hasLeague) {
-        document.getElementById("headerTitle").textContent = "League Ledger";
-        subEl.textContent = "No League Selected";
+      // Sync landing hub banner text with loaded league
+      const latest = Array.isArray(appData.seasons) && appData.seasons.length > 0
+        ? appData.seasons[appData.seasons.length - 1]
+        : null;
+      const bannerTitleEl = document.getElementById("homeBannerLeagueTitle");
+      const bannerSubEl = document.getElementById("homeBannerLeagueSub");
+      if (bannerTitleEl) {
+        bannerTitleEl.textContent = latest?.name || document.getElementById("headerTitle")?.textContent || "League Ledger";
+      }
+      if (bannerSubEl) {
+        if (latest && appData.seasons.length > 0) {
+          const firstYr = appData.seasons[0].season;
+          const spanTxt = firstYr === latest.season ? `${latest.season} Season` : `${firstYr}–${latest.season} (${appData.seasons.length} Seasons)`;
+          bannerSubEl.textContent = `${spanTxt} • Choose a view below`;
+        } else {
+          bannerSubEl.textContent = "Select a section below to explore your league";
+        }
       }
 
       updateHostBadgesUI();
       syncWaiverGateUI();
+    }
+
+    function openAppSection(sectionName, requestedTab = "", pushHistory = true) {
+      const secKey = SECTION_CONFIG[sectionName] ? sectionName : "landing";
+      activeAppSectionState = secKey;
+
+      if (secKey === "landing") {
+        applyLeagueModeUI();
+        syncBrowserRouteState(pushHistory);
+        window.scrollTo({ top: 0, behavior: "smooth" });
+        return;
+      }
+
+      const showRules = hasCustomLeagueRules();
+      const allowedTabs = SECTION_CONFIG[secKey].tabs.filter(t => !(t === "rules" && !showRules));
+      const targetTab = (requestedTab && allowedTabs.includes(requestedTab))
+        ? requestedTab
+        : (SECTION_CONFIG[secKey].defaultTab || allowedTabs[0] || "home");
+
+      activeAppTabState = targetTab;
+      applyLeagueModeUI();
+      syncSectionSeasonScope(secKey, true);
+      switchTab(targetTab, null, false);
+      syncBrowserRouteState(pushHistory);
+      window.scrollTo({ top: 0, behavior: "smooth" });
     }
 
     /* Font Size Controls */
@@ -4702,9 +5095,11 @@
       appData.waiverIntel.ownerByPid = {};
       appData.waiverIntel.ownerByNormName = {};
 
+      activeAppSectionState = "landing";
+      activeAppTabState = "home";
       closeSettingsModal();
       applyLeagueModeUI();
-      switchTab("home");
+      syncBrowserRouteState(true);
       await syncNow(false);
     }
 
@@ -6942,10 +7337,18 @@
 
         updateAiModeBadge();
         populateFilters();
+        syncSectionSeasonScope(activeAppSectionState, false);
         renderAll();
-        if (!document.querySelector(".bottom-nav .nav-btn.active")) {
-          switchTab("home");
+        applyLeagueModeUI();
+        if (activeAppSectionState !== "landing") {
+          const showRules = hasCustomLeagueRules();
+          const allowed = (SECTION_CONFIG[activeAppSectionState]?.tabs || []).filter(t => !(t === "rules" && !showRules));
+          const initialTab = allowed.includes(activeAppTabState)
+            ? activeAppTabState
+            : (SECTION_CONFIG[activeAppSectionState]?.defaultTab || allowed[0] || "home");
+          switchTab(initialTab, null, false);
         }
+        syncBrowserRouteState(false);
         ensureMnfSchedulesForSeasons(seasons).then(() => {
           renderLuck();
           renderLeagueOverviewCard();
@@ -16718,10 +17121,14 @@
 
       const metaA = getManagerMeta(uidA);
       const metaB = getManagerMeta(uidB);
+      const activeSeasonFilter = getSelectedSeason();
+      const targetSeasons = activeSeasonFilter === "ALL"
+        ? appData.seasons
+        : appData.seasons.filter(s => String(s.season) === String(activeSeasonFilter));
       const games = [];
       let winsA = 0, winsB = 0, ties = 0, ptsA = 0, ptsB = 0;
 
-      for (const s of appData.seasons) {
+      for (const s of targetSeasons) {
         const playoffStart = s.playoff_week_start || 15;
         for (const [weekStr, entries] of Object.entries(s.matchups_by_week)) {
           const wk = Number(weekStr);
@@ -17144,8 +17551,13 @@
         titleEl.textContent = `${getManagerMeta(targetUid).name} — Rivalry Matrix`;
       }
 
+      const activeSeasonFilter = getSelectedSeason();
+      const targetSeasons = activeSeasonFilter === "ALL"
+        ? appData.seasons
+        : appData.seasons.filter(s => String(s.season) === String(activeSeasonFilter));
+
       const rivals = {};
-      for (const s of appData.seasons) {
+      for (const s of targetSeasons) {
         const playoffStart = s.playoff_week_start || 15;
         for (const [weekStr, entries] of Object.entries(s.matchups_by_week)) {
           const wk = Number(weekStr);
@@ -17238,28 +17650,32 @@
        10. TAB NAVIGATION, EDGE-AWARE SWIPE & STATUS HELPERS
        ========================================================================== */
     function getTabOrder() {
-      return Array.from(document.querySelectorAll(".bottom-nav .nav-btn[data-tab]"))
-        .filter(btn => !btn.classList.contains("hidden") && !(btn.dataset.tab === "rules" && !hasCustomLeagueRules()))
-        .map(btn => btn.dataset.tab);
+      if (activeAppSectionState === "landing") return [];
+      const showRules = hasCustomLeagueRules();
+      const allowed = (SECTION_CONFIG[activeAppSectionState]?.tabs || []).filter(t => !(t === "rules" && !showRules));
+      return Array.from(document.querySelectorAll("#sectionBottomNav .nav-btn[data-tab]"))
+        .map(btn => btn.dataset.tab)
+        .filter(t => allowed.includes(t));
     }
 
     function getActiveTabPanel() {
       return document.querySelector(".tab-panel:not(.hidden)");
     }
 
-    function switchTab(tabName, direction = null) {
+    function switchTab(tabName, direction = null, pushHistory = true) {
       if (tabName === "rules" && !hasCustomLeagueRules()) {
-        tabName = "standings";
+        tabName = "home";
       }
       const targetPanel = document.getElementById(`tab-${tabName}`);
       if (!targetPanel) return;
 
       const tabOrder = getTabOrder();
-      const activeBtn = document.querySelector(".bottom-nav .nav-btn.active");
+      const activeBtn = document.querySelector("#sectionBottomNav .nav-btn.active:not(.hidden)");
       const prevTab = activeBtn ? activeBtn.dataset.tab : null;
-      if (prevTab === tabName) return;
+      const isAlreadyVisible = !targetPanel.classList.contains("hidden");
+      if (prevTab === tabName && isAlreadyVisible) return;
 
-      if (!direction && prevTab) {
+      if (!direction && prevTab && prevTab !== tabName) {
         const prevIdx = tabOrder.indexOf(prevTab);
         const nextIdx = tabOrder.indexOf(tabName);
         if (prevIdx !== -1 && nextIdx !== -1) {
@@ -17284,13 +17700,18 @@
         targetPanel.classList.add("tab-enter-left");
       }
 
-      document.querySelectorAll(".nav-btn").forEach(btn => {
+      document.querySelectorAll("#sectionBottomNav .nav-btn").forEach(btn => {
         const isActive = btn.dataset.tab === tabName;
         btn.classList.toggle("active", isActive);
-        if (isActive && btn.scrollIntoView) {
+        if (isActive && !btn.classList.contains("hidden") && btn.scrollIntoView) {
           btn.scrollIntoView({ behavior: "smooth", inline: "nearest", block: "nearest" });
         }
       });
+
+      activeAppTabState = tabName;
+      if (pushHistory && activeAppSectionState !== "landing") {
+        syncBrowserRouteState(true);
+      }
 
       if (tabName === "waivers") {
         syncWaiverGateUI();
@@ -17901,10 +18322,12 @@
       activeLeagueIdState = spec.id;
       preferredLeagueSourceHint = spec.sourceHint;
       activeLeagueSourceState = spec.sourceHint;
+      activeAppSectionState = spec.id ? (spec.view || "landing") : "landing";
+      if (spec.tab) activeAppTabState = spec.tab;
 
       if (activeLeagueIdState) {
         document.getElementById("headerSub").textContent = `League ${activeLeagueIdState}`;
-        syncUrlWithLeagueId(activeLeagueIdState);
+        syncBrowserRouteState(false);
       } else {
         document.getElementById("headerSub").textContent = "No League Selected";
       }
@@ -17925,12 +18348,30 @@
       }
     });
 
-    window.addEventListener("hashchange", () => {
+    function handleLocationNavigation() {
       const spec = extractLeagueSpecFromLocation();
       if (spec.id && spec.id !== activeLeagueIdState) {
+        activeAppSectionState = spec.view || "landing";
+        if (spec.tab) activeAppTabState = spec.tab;
         setActiveLeagueId(spec.id, "leagueIdError", spec.sourceHint);
+        return;
       }
-    });
+      if (!spec.id && activeLeagueIdState) {
+        clearActiveLeague();
+        return;
+      }
+      if (activeLeagueIdState) {
+        isHandlingPopState = true;
+        try {
+          openAppSection(spec.view || "landing", spec.tab || "", false);
+        } finally {
+          isHandlingPopState = false;
+        }
+      }
+    }
+
+    window.addEventListener("popstate", handleLocationNavigation);
+    window.addEventListener("hashchange", handleLocationNavigation);
   </script>
 </body>
 </html>
