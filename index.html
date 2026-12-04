@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="League Ledger" />
-  <title>League Ledger V5.37 — Multi-Season Analytics</title>
+  <title>League Ledger V5.38 — Multi-Season Analytics</title>
   <style>
     :root {
       color-scheme: dark;
@@ -3086,7 +3086,7 @@
 
   <div class="app-top-banner" id="topAppBanner">
     <span>League Ledger</span>
-    <span class="version-pill" id="appVersionBadge">V5.37</span>
+    <span class="version-pill" id="appVersionBadge">V5.38</span>
   </div>
 
   <div id="loadingSplashScreen" class="loading-splash hidden" role="status" aria-live="polite">
@@ -4618,7 +4618,7 @@
     /* ==========================================================================
        1. HARDCODED LEAGUE ID, CACHE KEYS & AUTOMATIC THEME SYNC
        ========================================================================== */
-    const APP_VERSION = "V5.37";
+    const APP_VERSION = "V5.38";
     const CUSTOM_RULES_LEAGUE_ID = "1389754082821947392";
     const SLEEPER_BASE = "https://api.sleeper.app/v1";
     const ESPN_BASE = "https://lm-api-reads.fantasy.espn.com/apis/v3/games/ffl";
@@ -9558,6 +9558,86 @@
       // 21. Highest Playoff Appearance %
       for (const m of getLeaders(allList.filter(x => x.playoffSeasonsPlayed > 0 && x.playoffAppearances > 0), x => x.playoffRatePct, 0.01)) {
         addAccolade(m.user_id, `Highest Playoff Appearance % (${m.playoffRatePct.toFixed(1)}% • ${m.playoffAppearances}/${m.playoffSeasonsPlayed})`, "win", 21);
+      }
+
+      // 22. Overcomer (toughest schedule in a season & still made the playoffs)
+      // 23. Complete Failure (easiest schedule in a season & still missed the playoffs)
+      const overcomerYearsByUid = {};
+      const completeFailureYearsByUid = {};
+
+      for (const s of seasons) {
+        const yr = String(s.season);
+        const playoffStart = Number(s.playoff_week_start || 15);
+        const ownerMap = s.roster_owner_map || {};
+
+        const playoffUidsThisSeason = new Set();
+        for (const m of (s.winners_bracket || [])) {
+          if (typeof m.t1 === "number" && ownerMap[m.t1]) playoffUidsThisSeason.add(ownerMap[m.t1]);
+          if (typeof m.t2 === "number" && ownerMap[m.t2]) playoffUidsThisSeason.add(ownerMap[m.t2]);
+        }
+        for (const fld of ["champion_user_id", "runner_up_user_id", "third_place_user_id"]) {
+          if (s[fld]) playoffUidsThisSeason.add(s[fld]);
+        }
+
+        const paByUid = {};
+        const wksByUid = {};
+        for (const [wkStr, entries] of Object.entries(s.matchups_by_week || {})) {
+          if (Number(wkStr) >= playoffStart) continue;
+          const byMatchup = {};
+          for (const e of entries) {
+            if (e.matchup_id === null || e.matchup_id === undefined) continue;
+            if (!byMatchup[e.matchup_id]) byMatchup[e.matchup_id] = [];
+            byMatchup[e.matchup_id].push(e);
+          }
+          for (const pair of Object.values(byMatchup)) {
+            if (pair.length !== 2) continue;
+            const [a, b] = pair;
+            const paA = Number(b.points || 0);
+            const paB = Number(a.points || 0);
+            if (paA === 0 && paB === 0) continue;
+            if (a.owner_id) {
+              paByUid[a.owner_id] = (paByUid[a.owner_id] || 0) + paA;
+              wksByUid[a.owner_id] = (wksByUid[a.owner_id] || 0) + 1;
+            }
+            if (b.owner_id) {
+              paByUid[b.owner_id] = (paByUid[b.owner_id] || 0) + paB;
+              wksByUid[b.owner_id] = (wksByUid[b.owner_id] || 0) + 1;
+            }
+          }
+        }
+
+        const avgPaEntries = Object.entries(paByUid)
+          .filter(([uid]) => (wksByUid[uid] || 0) > 0)
+          .map(([uid, totPa]) => ({
+            uid,
+            avgPa: totPa / wksByUid[uid]
+          }));
+
+        if (avgPaEntries.length > 0) {
+          const maxAvgPa = Math.max(...avgPaEntries.map(x => x.avgPa));
+          const minAvgPa = Math.min(...avgPaEntries.map(x => x.avgPa));
+
+          for (const item of avgPaEntries.filter(x => Math.abs(x.avgPa - maxAvgPa) < 0.001)) {
+            if (playoffUidsThisSeason.has(item.uid)) {
+              if (!overcomerYearsByUid[item.uid]) overcomerYearsByUid[item.uid] = [];
+              overcomerYearsByUid[item.uid].push(yr);
+            }
+          }
+
+          for (const item of avgPaEntries.filter(x => Math.abs(x.avgPa - minAvgPa) < 0.001)) {
+            if (!playoffUidsThisSeason.has(item.uid)) {
+              if (!completeFailureYearsByUid[item.uid]) completeFailureYearsByUid[item.uid] = [];
+              completeFailureYearsByUid[item.uid].push(yr);
+            }
+          }
+        }
+      }
+
+      for (const [uid, yrs] of Object.entries(overcomerYearsByUid)) {
+        addAccolade(uid, `Overcomer (${yrs.join(", ")})`, "win", 22);
+      }
+      for (const [uid, yrs] of Object.entries(completeFailureYearsByUid)) {
+        addAccolade(uid, `Complete Failure (${yrs.join(", ")})`, "loss", 23);
       }
 
       const podiumMedalRows = [...allList]
