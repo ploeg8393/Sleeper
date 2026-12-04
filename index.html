@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="League Ledger" />
-  <title>League Ledger V5.35 — Multi-Season Analytics</title>
+  <title>League Ledger V5.36 — Multi-Season Analytics</title>
   <style>
     :root {
       color-scheme: dark;
@@ -3086,7 +3086,7 @@
 
   <div class="app-top-banner" id="topAppBanner">
     <span>League Ledger</span>
-    <span class="version-pill" id="appVersionBadge">V5.35</span>
+    <span class="version-pill" id="appVersionBadge">V5.36</span>
   </div>
 
   <div id="loadingSplashScreen" class="loading-splash hidden" role="status" aria-live="polite">
@@ -3567,7 +3567,7 @@
             <span class="badge badge-neutral">2018+ only</span>
           </div>
           <p style="font-size:12px; color:var(--text-secondary); margin-bottom:10px;">
-            <strong>Retained:</strong> Drafted players still on roster at season end. <strong>Draft-Only PF/Yr</strong>, <strong>Actual PF/Yr</strong>, and <strong>Move Net/Yr</strong> show each manager's average per season (2018+ only — seasons with individual player box scores).
+            <strong>Retained:</strong> Drafted players on roster at season end across all selected years. <strong>Draft-Only PF/Yr</strong>, <strong>Actual PF/Yr</strong>, and <strong>Move Net/Yr</strong> average per season (2018+ only — seasons with individual player box scores).
           </p>
           <div id="draftHighlightStrip" style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:10px;"></div>
           <div class="table-wrap">
@@ -4618,7 +4618,7 @@
     /* ==========================================================================
        1. HARDCODED LEAGUE ID, CACHE KEYS & AUTOMATIC THEME SYNC
        ========================================================================== */
-    const APP_VERSION = "V5.35";
+    const APP_VERSION = "V5.36";
     const CUSTOM_RULES_LEAGUE_ID = "1389754082821947392";
     const SLEEPER_BASE = "https://api.sleeper.app/v1";
     const ESPN_BASE = "https://lm-api-reads.fantasy.espn.com/apis/v3/games/ffl";
@@ -8055,6 +8055,36 @@
         return managersMap[uid];
       };
 
+      // Tally draft retention (Kept / Tot / %) across ALL selected seasons (boxscores not required for roster retention)
+      for (const s of targetSeasons) {
+        if (!Array.isArray(s.draft_picks) || s.draft_picks.length === 0) continue;
+        const finalRosterByOwner = {};
+        for (const rf of (s.rosters_final || [])) {
+          const mergedFinal = new Set([
+            ...(rf.players || []),
+            ...(rf.reserve || [])
+          ]);
+          finalRosterByOwner[rf.owner_id] = mergedFinal;
+        }
+        const picksByOwnerAllYrs = {};
+        for (const pk of s.draft_picks) {
+          if (!pk.owner_id || !pk.player_id) continue;
+          if (!picksByOwnerAllYrs[pk.owner_id]) picksByOwnerAllYrs[pk.owner_id] = [];
+          picksByOwnerAllYrs[pk.owner_id].push(pk);
+        }
+        for (const [uid, picks] of Object.entries(picksByOwnerAllYrs)) {
+          const rec = ensure(uid);
+          const finalSet = finalRosterByOwner[uid] || new Set();
+          rec.draftedCount += picks.length;
+          for (const pk of picks) {
+            if (finalSet.has(pk.player_id)) {
+              rec.retainedCount += 1;
+              rec.retainedNames.push(`${pk.player_name} (${s.season} Rd ${pk.round})`);
+            }
+          }
+        }
+      }
+
       const evaluateSeasons = (seasonsList, collectIntoMain) => {
         const evalPicks = [];
         for (const s of seasonsList) {
@@ -8169,18 +8199,12 @@
           if (collectIntoMain) {
             for (const [uid, picks] of Object.entries(picksByOwner)) {
               const rec = ensure(uid);
-              const finalSet = finalRosterByOwner[uid] || new Set();
               const draftedIds = picks.map(p => p.player_id);
 
               rec.seasonsCount += 1;
-              rec.draftedCount += draftedIds.length;
               rec.actualPf += (actualPfByOwner[uid] || 0);
 
               for (const pk of picks) {
-                if (finalSet.has(pk.player_id)) {
-                  rec.retainedCount += 1;
-                  rec.retainedNames.push(`${pk.player_name} (${s.season} Rd ${pk.round})`);
-                }
                 for (const wkPtsMap of Object.values(leagueWeeklyPts)) {
                   rec.draftTotalPts += Number(wkPtsMap[pk.player_id] || 0);
                 }
