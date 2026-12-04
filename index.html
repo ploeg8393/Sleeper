@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="League Ledger" />
-  <title>League Ledger V5.33 — Multi-Season Analytics</title>
+  <title>League Ledger V5.35 — Multi-Season Analytics</title>
   <style>
     :root {
       color-scheme: dark;
@@ -3086,7 +3086,7 @@
 
   <div class="app-top-banner" id="topAppBanner">
     <span>League Ledger</span>
-    <span class="version-pill" id="appVersionBadge">V5.33</span>
+    <span class="version-pill" id="appVersionBadge">V5.35</span>
   </div>
 
   <div id="loadingSplashScreen" class="loading-splash hidden" role="status" aria-live="polite">
@@ -3563,10 +3563,11 @@
         <!-- Card 1: Manager Draft Retention & No-Transactions Simulation -->
         <div class="card">
           <div class="card-header">
-            <div class="card-title">Draft Retention & No-Transactions Sim</div>
+            <div class="card-title">Draft Retention &amp; No-Transactions Sim</div>
+            <span class="badge badge-neutral">2018+ only</span>
           </div>
           <p style="font-size:12px; color:var(--text-secondary); margin-bottom:10px;">
-            <strong>Retained:</strong> Drafted players still on roster at season end. <strong>Draft-Only PF/Yr</strong>, <strong>Actual PF/Yr</strong>, and <strong>Move Net/Yr</strong> show each manager's average per season.
+            <strong>Retained:</strong> Drafted players still on roster at season end. <strong>Draft-Only PF/Yr</strong>, <strong>Actual PF/Yr</strong>, and <strong>Move Net/Yr</strong> show each manager's average per season (2018+ only — seasons with individual player box scores).
           </p>
           <div id="draftHighlightStrip" style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:10px;"></div>
           <div class="table-wrap">
@@ -4617,7 +4618,7 @@
     /* ==========================================================================
        1. HARDCODED LEAGUE ID, CACHE KEYS & AUTOMATIC THEME SYNC
        ========================================================================== */
-    const APP_VERSION = "V5.33";
+    const APP_VERSION = "V5.35";
     const CUSTOM_RULES_LEAGUE_ID = "1389754082821947392";
     const SLEEPER_BASE = "https://api.sleeper.app/v1";
     const ESPN_BASE = "https://lm-api-reads.fantasy.espn.com/apis/v3/games/ffl";
@@ -7406,23 +7407,24 @@
 
     function computeOptimalLineupPoints(candidatePlayerIds, startingSlots, weeklyPtsMap) {
       const ptsMap = weeklyPtsMap || {};
-      const allIds = [...new Set([
-        ...(candidatePlayerIds || []),
-        ...Object.keys(ptsMap)
-      ])].filter(pid => !isEmptyLineupSlotPid(pid));
+      const allIds = [...new Set(candidatePlayerIds || [])].filter(pid => !isEmptyLineupSlotPid(pid));
 
       const pool = allIds.map(pid => ({
         pid,
-        pos: getPlayerPos(pid),
+        pos: String(getPlayerPos(pid) || "OTHER").toUpperCase(),
         pts: Number(ptsMap[pid] || 0)
       })).sort((a, b) => b.pts - a.pts);
 
+      const activeSlots = (startingSlots || []).filter(
+        slot => slot && !["BN", "IR", "TAXI"].includes(String(slot).toUpperCase())
+      );
+
       const used = new Set();
       let total = 0;
-
       const flexSlots = [];
-      for (const slot of (startingSlots || [])) {
-        if (!slot || slot === "BN" || slot === "IR" || slot === "TAXI") continue;
+
+      for (const rawSlot of activeSlots) {
+        const slot = String(rawSlot).toUpperCase();
         if (slot.includes("FLEX")) {
           flexSlots.push(slot);
           continue;
@@ -8056,6 +8058,7 @@
       const evaluateSeasons = (seasonsList, collectIntoMain) => {
         const evalPicks = [];
         for (const s of seasonsList) {
+          if (Number(s.season) < 2018) continue;
           if (!Array.isArray(s.draft_picks) || s.draft_picks.length === 0) continue;
 
           const isCurrentSeason = s.season === currentSeasonYear;
