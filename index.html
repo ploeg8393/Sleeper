@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="League Ledger" />
-  <title>League Ledger V5.27 — Multi-Season Analytics</title>
+  <title>League Ledger V5.28 — Multi-Season Analytics</title>
   <style>
     :root {
       color-scheme: dark;
@@ -3086,7 +3086,7 @@
 
   <div class="app-top-banner" id="topAppBanner">
     <span>League Ledger</span>
-    <span class="version-pill" id="appVersionBadge">V5.27</span>
+    <span class="version-pill" id="appVersionBadge">V5.28</span>
   </div>
 
   <div id="loadingSplashScreen" class="loading-splash hidden" role="status" aria-live="polite">
@@ -4613,7 +4613,7 @@
     /* ==========================================================================
        1. HARDCODED LEAGUE ID, CACHE KEYS & AUTOMATIC THEME SYNC
        ========================================================================== */
-    const APP_VERSION = "V5.27";
+    const APP_VERSION = "V5.28";
     const CUSTOM_RULES_LEAGUE_ID = "1389754082821947392";
     const SLEEPER_BASE = "https://api.sleeper.app/v1";
     const ESPN_BASE = "https://lm-api-reads.fantasy.espn.com/apis/v3/games/ffl";
@@ -9123,6 +9123,11 @@
             comebackWins: 0,
             mostPtsSeasons: [],
             mostWinsSeasons: [],
+            toughestScheduleSeasons: [],
+            easiestScheduleSeasons: [],
+            playoffAppearances: 0,
+            playoffSeasonsPlayed: 0,
+            playoffRatePct: 0,
             accolades: []
           };
         }
@@ -9147,6 +9152,7 @@
         m.runnerUps = Number(p.runnerUps || 0);
         m.thirds = Number(p.thirds || 0);
         m.podiums = m.titles + m.runnerUps + m.thirds;
+        m.playoffAppearances = Number(p.appearances || 0);
       }
 
       for (const c of closeAndComebackRows) {
@@ -9192,6 +9198,31 @@
             });
           }
         }
+
+        // Track seasons played & toughest / easiest schedule (based on average points against per week)
+        const paCandidates = activeYrRows.filter(r => r.pa > 0).map(r => ({
+          ...r,
+          avgPa: r.pa / r.weeksLogged
+        }));
+        for (const r of activeYrRows) {
+          ensure(r.user_id).playoffSeasonsPlayed += 1;
+        }
+        if (paCandidates.length > 0) {
+          const maxAvgPa = Math.max(...paCandidates.map(r => r.avgPa));
+          const minAvgPa = Math.min(...paCandidates.map(r => r.avgPa));
+          for (const r of paCandidates.filter(r => Math.abs(r.avgPa - maxAvgPa) < 0.001)) {
+            ensure(r.user_id).toughestScheduleSeasons.push({ season: yr, avgPa: r.avgPa });
+          }
+          for (const r of paCandidates.filter(r => Math.abs(r.avgPa - minAvgPa) < 0.001)) {
+            ensure(r.user_id).easiestScheduleSeasons.push({ season: yr, avgPa: r.avgPa });
+          }
+        }
+      }
+
+      for (const m of Object.values(mgrMap)) {
+        m.playoffRatePct = m.playoffSeasonsPlayed > 0
+          ? (m.playoffAppearances / m.playoffSeasonsPlayed) * 100
+          : 0;
       }
 
       // Also track ties for top single-season points & wins
@@ -9484,6 +9515,16 @@
       });
       for (const item of getLeaders(mrIrList, x => x.weeksLostPerYr, 0.01)) {
         addAccolade(item.uid, `Mr. IR (${item.weeksLostPerYr.toFixed(1)} Wks Lost/Yr • ${item.weeksLost} Wks)`, "loss", 19);
+      }
+
+      // 20. Most All-Time Playoff Appearances
+      for (const m of getLeaders(allList.filter(x => x.playoffAppearances > 0), x => x.playoffAppearances, 1)) {
+        addAccolade(m.user_id, `Most All-Time Playoff Appearances (${m.playoffAppearances}/${m.playoffSeasonsPlayed} Yrs)`, "gold", 20);
+      }
+
+      // 21. Highest Playoff Appearance %
+      for (const m of getLeaders(allList.filter(x => x.playoffSeasonsPlayed > 0 && x.playoffAppearances > 0), x => x.playoffRatePct, 0.01)) {
+        addAccolade(m.user_id, `Highest Playoff Appearance % (${m.playoffRatePct.toFixed(1)}% • ${m.playoffAppearances}/${m.playoffSeasonsPlayed})`, "win", 21);
       }
 
       const podiumMedalRows = [...allList]
@@ -11328,6 +11369,26 @@
             const yrListStr = sortedWinsYrs.map(x => x.season).join(", ");
             items.push({
               text: `${cnt}x Wins Points - Single Season (${yrListStr})`,
+              tone: "win"
+            });
+          }
+
+          if (Array.isArray(mgrEntry.toughestScheduleSeasons) && mgrEntry.toughestScheduleSeasons.length > 0) {
+            const sortedTough = [...mgrEntry.toughestScheduleSeasons].sort((a, b) => Number(b.season) - Number(a.season));
+            const cnt = sortedTough.length;
+            const yrListStr = sortedTough.map(x => `${x.season} (${x.avgPa.toFixed(1)} PA/g)`).join(", ");
+            items.push({
+              text: `${cnt}x Toughest Schedule - Single Season (${yrListStr})`,
+              tone: "loss"
+            });
+          }
+
+          if (Array.isArray(mgrEntry.easiestScheduleSeasons) && mgrEntry.easiestScheduleSeasons.length > 0) {
+            const sortedEasy = [...mgrEntry.easiestScheduleSeasons].sort((a, b) => Number(b.season) - Number(a.season));
+            const cnt = sortedEasy.length;
+            const yrListStr = sortedEasy.map(x => `${x.season} (${x.avgPa.toFixed(1)} PA/g)`).join(", ");
+            items.push({
+              text: `${cnt}x Easiest Schedule - Single Season (${yrListStr})`,
               tone: "win"
             });
           }
