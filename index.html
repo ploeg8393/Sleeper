@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="League Ledger" />
-  <title>League Ledger V5.32 — Multi-Season Analytics</title>
+  <title>League Ledger V5.33 — Multi-Season Analytics</title>
   <style>
     :root {
       color-scheme: dark;
@@ -3086,7 +3086,7 @@
 
   <div class="app-top-banner" id="topAppBanner">
     <span>League Ledger</span>
-    <span class="version-pill" id="appVersionBadge">V5.32</span>
+    <span class="version-pill" id="appVersionBadge">V5.33</span>
   </div>
 
   <div id="loadingSplashScreen" class="loading-splash hidden" role="status" aria-live="polite">
@@ -4617,7 +4617,7 @@
     /* ==========================================================================
        1. HARDCODED LEAGUE ID, CACHE KEYS & AUTOMATIC THEME SYNC
        ========================================================================== */
-    const APP_VERSION = "V5.32";
+    const APP_VERSION = "V5.33";
     const CUSTOM_RULES_LEAGUE_ID = "1389754082821947392";
     const SLEEPER_BASE = "https://api.sleeper.app/v1";
     const ESPN_BASE = "https://lm-api-reads.fantasy.espn.com/apis/v3/games/ffl";
@@ -8183,36 +8183,12 @@
                 }
               }
 
-              // Track when each drafted player was dropped or traded away by this owner
-              const ownerObj = (s.rosters_final || []).find(rf => rf.owner_id === uid);
-              const ownerRid = ownerObj ? Number(ownerObj.roster_id) : null;
-              const dropWeekByPid = {};
-              for (const wtx of (s.wire_transactions || [])) {
-                const wNum = Number(wtx.week || 99);
-                for (const [dpid, drid] of Object.entries(wtx.drops || {})) {
-                  if (ownerRid && Number(drid) === ownerRid && draftedIds.includes(dpid)) {
-                    if (!dropWeekByPid[dpid] || wNum < dropWeekByPid[dpid]) dropWeekByPid[dpid] = wNum;
-                  }
-                }
-              }
-              for (const tx of (s.trades || [])) {
-                const tNum = Number(tx.week || 99);
-                for (const [dpid, fromRid] of Object.entries(tx.drops || {})) {
-                  if (ownerRid && Number(fromRid) === ownerRid && draftedIds.includes(dpid)) {
-                    if (!dropWeekByPid[dpid] || tNum < dropWeekByPid[dpid]) dropWeekByPid[dpid] = tNum;
-                  }
-                }
-              }
-
+              // Simulate optimal lineup using the manager's drafted pool across played regular-season weeks
               for (const wk of simWeeks) {
                 const entries = s.matchups_by_week[String(wk)] || [];
-                const playedThisWeek = entries.some(e => e.owner_id === uid && e.points > 0);
+                const playedThisWeek = entries.some(e => e.owner_id === uid && Number(e.points || 0) > 0);
                 if (!playedThisWeek) continue;
-                const availableDraftedIds = draftedIds.filter(dpid => {
-                  const dWk = dropWeekByPid[dpid];
-                  return dWk === undefined || wk < dWk;
-                });
-                rec.draftOnlyPf += computeOptimalLineupPoints(availableDraftedIds, s.roster_positions || [], leagueWeeklyPts[wk]);
+                rec.draftOnlyPf += computeOptimalLineupPoints(draftedIds, s.roster_positions || [], leagueWeeklyPts[wk]);
               }
             }
           }
