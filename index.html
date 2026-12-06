@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="League Ledger" />
-  <title>League Ledger V5.38 — Multi-Season Analytics</title>
+  <title>League Ledger V5.41 — Multi-Season Analytics</title>
   <style>
     :root {
       color-scheme: dark;
@@ -3086,7 +3086,7 @@
 
   <div class="app-top-banner" id="topAppBanner">
     <span>League Ledger</span>
-    <span class="version-pill" id="appVersionBadge">V5.38</span>
+    <span class="version-pill" id="appVersionBadge">V5.41</span>
   </div>
 
   <div id="loadingSplashScreen" class="loading-splash hidden" role="status" aria-live="polite">
@@ -4618,7 +4618,7 @@
     /* ==========================================================================
        1. HARDCODED LEAGUE ID, CACHE KEYS & AUTOMATIC THEME SYNC
        ========================================================================== */
-    const APP_VERSION = "V5.38";
+    const APP_VERSION = "V5.41";
     const CUSTOM_RULES_LEAGUE_ID = "1389754082821947392";
     const SLEEPER_BASE = "https://api.sleeper.app/v1";
     const ESPN_BASE = "https://lm-api-reads.fantasy.espn.com/apis/v3/games/ffl";
@@ -9582,7 +9582,8 @@
         const paByUid = {};
         const wksByUid = {};
         for (const [wkStr, entries] of Object.entries(s.matchups_by_week || {})) {
-          if (Number(wkStr) >= playoffStart) continue;
+          const wkNum = Number(wkStr);
+          if (!wkNum || wkNum >= playoffStart) continue;
           const byMatchup = {};
           for (const e of entries) {
             if (e.matchup_id === null || e.matchup_id === undefined) continue;
@@ -17681,8 +17682,670 @@
     }
 
     function closeMatchupDetailModal() {
+      stopMatchupReplayTimer();
       document.getElementById("matchupDetailModalBackdrop").classList.add("hidden");
     }
+
+    const matchupReplayCache = {};
+    let activeMatchupReplayState = {
+      key: "",
+      events: [],
+      metaA: null,
+      metaB: null,
+      finalA: 0,
+      finalB: 0,
+      stepIdx: 0,
+      playing: false,
+      timerId: null
+    };
+
+    function stopMatchupReplayTimer() {
+      if (activeMatchupReplayState.timerId) {
+        clearInterval(activeMatchupReplayState.timerId);
+        activeMatchupReplayState.timerId = null;
+      }
+      activeMatchupReplayState.playing = false;
+      const btn = document.getElementById("matchupReplayPlayBtn");
+      if (btn) btn.textContent = "▶ Play";
+    }
+
+    function normalizePlayerKeyForReplay(rawName) {
+      return String(rawName || "")
+        .toLowerCase()
+        .replace(/\b(jr|sr|ii|iii|iv|v)\b/g, "")
+        .replace(/[^a-z0-9]/g, "");
+    }
+
+    function buildStarterLookupForReplay(starterRows, seasonObj) {
+      const byEspnId = {};
+      const byNormName = {};
+      const defByTeam = {};
+
+      for (const r of (starterRows || [])) {
+        if (!r || !r.pid || r.isProj) continue;
+        const pid = String(r.pid);
+        const meta = appData.players[pid] || {};
+        const finalPts = Number(r.pts || 0);
+        const pos = String(r.pos || meta.p || getPlayerPos(pid)).toUpperCase();
+        const name = String(r.name || meta.n || getPlayerNameOnly(pid));
+        const nflTeam = normalizeNflTeamAbbr(meta.t || getPlayerNflTeam(pid));
+        const eid = meta.eid ? String(meta.eid) : (pid.startsWith("espn_") ? pid.replace(/^espn_/, "") : "");
+
+        const item = {
+          pid,
+          name,
+          pos,
+          nflTeam,
+          finalPts,
+          rawPts: 0,
+          events: []
+        };
+
+        if (eid && !eid.startsWith("-")) {
+          byEspnId[eid] = item;
+        }
+        if (pos === "DEF") {
+          const teamCode = nflTeam || (pid.startsWith("espn_-16") ? "" : normalizeNflTeamAbbr(pid));
+          if (teamCode) defByTeam[teamCode] = item;
+          const shortMascot = normalizePlayerKeyForReplay(name.replace(/d\/st|def/gi, ""));
+          if (shortMascot) byNormName[shortMascot] = item;
+        } else {
+          const nk = normalizePlayerKeyForReplay(name);
+          if (nk) byNormName[nk] = item;
+          const parts = name.trim().split(/\s+/);
+          if (parts.length >= 2) {
+            const initLast = normalizePlayerKeyForReplay(`${parts[0][0]}${parts[parts.length - 1]}`);
+            if (initLast && !byNormName[initLast]) byNormName[initLast] = item;
+          }
+        }
+      }
+
+      return { byEspnId, byNormName, defByTeam };
+    }
+
+    function parsePlayFantasyCredits(play, scoringSettings) {
+      const sc = scoringSettings || {};
+      const recPts = Number(sc.rec ?? 1);
+      const passYdPts = Number(sc.pass_yd ?? 0.04);
+      const passTdPts = Number(sc.pass_td ?? 4);
+      const passIntPts = Number(sc.pass_int ?? -2);
+      const rushYdPts = Number(sc.rush_yd ?? 0.1);
+      const rushTdPts = Number(sc.rush_td ?? 6);
+      const recYdPts = Number(sc.rec_yd ?? 0.1);
+      const recTdPts = Number(sc.rec_td ?? 6);
+      const fumLostPts = Number(sc.fum_lost ?? -2);
+      const twoPtPts = Number(sc.pass_2pt ?? 2);
+      const fg0Pts = Number(sc.fgm_0_19 ?? 3);
+      const fg40Pts = Number(sc.fgm_40_49 ?? 4);
+      const fg50Pts = Number(sc.fgm_50p ?? 5);
+      const xpmPts = Number(sc.xpm ?? 1);
+
+      const text = String(play.text || "");
+      const typeText = String(play.type?.text || "");
+      const lower = text.toLowerCase();
+      const typeLower = typeText.toLowerCase();
+      const yards = Number(play.statYardage || 0);
+      const isScoring = Boolean(play.scoringPlay);
+      const participants = Array.isArray(play.participants) ? play.participants : [];
+      const credits = [];
+
+      const getPartInfo = (idx) => {
+        const p = participants[idx];
+        const ath = p?.athlete || {};
+        return {
+          eid: ath.id ? String(ath.id) : "",
+          name: ath.displayName || ath.shortName || ""
+        };
+      };
+
+      if (typeLower.includes("field goal") && lower.includes("is good")) {
+        const kicker = getPartInfo(0);
+        const distMatch = text.match(/(\d+)\s+yard\s+field\s+goal/i);
+        const dist = distMatch ? Number(distMatch[1]) : yards;
+        const pts = dist >= 50 ? fg50Pts : (dist >= 40 ? fg40Pts : fg0Pts);
+        credits.push({ ...kicker, pts, desc: `${dist}yd FG` });
+        return credits;
+      }
+
+      if (lower.includes("extra point is good")) {
+        const kicker = getPartInfo(0);
+        credits.push({ ...kicker, pts: xpmPts, desc: "XP Good" });
+        return credits;
+      }
+
+      if (typeLower.includes("pass") || lower.includes(" pass ")) {
+        const passer = getPartInfo(0);
+        const receiver = getPartInfo(1);
+        const isInt = typeLower.includes("interception") || lower.includes("intercepted");
+        const isTd = isScoring && (typeLower.includes("touchdown") || lower.includes("touchdown"));
+        const isComplete = !isInt && !lower.includes("incomplete") && !typeLower.includes("incompletion") && !typeLower.includes("sack");
+
+        if (isInt) {
+          if (passer.eid || passer.name) {
+            credits.push({ ...passer, pts: passIntPts, desc: "INT thrown" });
+          }
+        } else if (isComplete) {
+          const pPts = yards * passYdPts + (isTd ? passTdPts : 0);
+          const rPts = recPts + yards * recYdPts + (isTd ? recTdPts : 0);
+          if ((passer.eid || passer.name) && Math.abs(pPts) > 0.001) {
+            credits.push({ ...passer, pts: pPts, desc: isTd ? `${yards}yd TD pass` : `${yards}yd pass` });
+          }
+          if ((receiver.eid || receiver.name) && Math.abs(rPts) > 0.001) {
+            credits.push({ ...receiver, pts: rPts, desc: isTd ? `${yards}yd TD rec` : `${yards}yd rec` });
+          }
+        }
+      } else if (typeLower.includes("rush") || typeLower.includes("run") || lower.includes(" up the middle") || lower.includes(" left end") || lower.includes(" right end") || lower.includes(" left tackle") || lower.includes(" right tackle") || lower.includes(" left guard") || lower.includes(" right guard") || lower.includes(" scrambles")) {
+        const rusher = getPartInfo(0);
+        const isTd = isScoring && (typeLower.includes("touchdown") || lower.includes("touchdown"));
+        const rPts = yards * rushYdPts + (isTd ? rushTdPts : 0);
+        if ((rusher.eid || rusher.name) && Math.abs(rPts) > 0.001) {
+          credits.push({ ...rusher, pts: rPts, desc: isTd ? `${yards}yd TD rush` : `${yards}yd rush` });
+        }
+      }
+
+      if (lower.includes("fumble") && lower.includes("recovered by") && lower.includes("lost")) {
+        const fumbler = getPartInfo(0);
+        if (fumbler.eid || fumbler.name) {
+          credits.push({ ...fumbler, pts: fumLostPts, desc: "Fumble lost" });
+        }
+      }
+
+      if (lower.includes("two-point conversion") && lower.includes("succeeds")) {
+        const p0 = getPartInfo(0);
+        const p1 = getPartInfo(1);
+        if (p0.eid || p0.name) credits.push({ ...p0, pts: twoPtPts, desc: "2PT conv" });
+        if (p1.eid || p1.name) credits.push({ ...p1, pts: twoPtPts, desc: "2PT conv" });
+      }
+
+      return credits;
+    }
+
+    async function loadMatchupReplayTimeline(seasonObj, weekNum, boxA, boxB, metaA, metaB) {
+      const yr = String(seasonObj.season);
+      const wk = Number(weekNum);
+      const cacheKey = `${yr}_${wk}_${metaA.user_id}_${metaB.user_id}`;
+      if (matchupReplayCache[cacheKey]) {
+        return matchupReplayCache[cacheKey];
+      }
+
+      const seasonType = wk <= 18 ? 2 : 3;
+      const espnWk = wk <= 18 ? wk : wk - 18;
+      const sbUrl = `https://site.api.espn.com/apis/site/v2/sports/football/nfl/scoreboard?dates=${yr}&seasontype=${seasonType}&week=${espnWk}`;
+      const sbRes = await fetch(sbUrl, { credentials: "omit" });
+      if (!sbRes.ok) throw new Error("Unable to reach ESPN scoreboard for play-by-play replay.");
+      const sbData = await sbRes.json();
+
+      const lookupA = buildStarterLookupForReplay(boxA.starterRows, seasonObj);
+      const lookupB = buildStarterLookupForReplay(boxB.starterRows, seasonObj);
+
+      const neededTeams = new Set();
+      for (const lk of [lookupA, lookupB]) {
+        for (const item of Object.values(lk.byEspnId)) if (item.nflTeam) neededTeams.add(item.nflTeam);
+        for (const item of Object.values(lk.byNormName)) if (item.nflTeam) neededTeams.add(item.nflTeam);
+        for (const tm of Object.keys(lk.defByTeam)) if (tm) neededTeams.add(tm);
+      }
+
+      const eventsToFetch = (sbData.events || []).filter(ev => {
+        if (neededTeams.size === 0) return true;
+        const comps = ev.competitions?.[0]?.competitors || [];
+        return comps.some(c => neededTeams.has(normalizeNflTeamAbbr(c.team?.abbreviation)));
+      });
+
+      const targetEvents = eventsToFetch.length > 0 ? eventsToFetch : (sbData.events || []);
+      const rawScoringEvents = [];
+
+      const matchStarter = (lookup, credit, teamAbbrsInGame) => {
+        if (credit.eid && lookup.byEspnId[credit.eid]) return lookup.byEspnId[credit.eid];
+        const nk = normalizePlayerKeyForReplay(credit.name);
+        if (nk && lookup.byNormName[nk]) return lookup.byNormName[nk];
+        return null;
+      };
+
+      await Promise.all(targetEvents.map(async (ev) => {
+        try {
+          const sumUrl = `https://site.api.espn.com/apis/site/v2/sports/football/nfl/summary?event=${ev.id}`;
+          const sumRes = await fetch(sumUrl, { credentials: "omit" });
+          if (!sumRes.ok) return;
+          const sumData = await sumRes.json();
+
+          const kickoffMs = ev.date ? new Date(ev.date).getTime() : 0;
+          const comps = ev.competitions?.[0]?.competitors || [];
+          const gameTeams = comps.map(c => normalizeNflTeamAbbr(c.team?.abbreviation)).filter(Boolean);
+          const gameLabel = ev.shortName || gameTeams.join(" @ ");
+
+          // Backfill NFL team mapping for any starter whose ESPN athlete ID appears in boxscore
+          for (const teamBox of (sumData.boxscore?.players || [])) {
+            const tAbbr = normalizeNflTeamAbbr(teamBox.team?.abbreviation);
+            for (const statGrp of (teamBox.statistics || [])) {
+              for (const athRow of (statGrp.athletes || [])) {
+                const aid = String(athRow.athlete?.id || "");
+                if (!aid) continue;
+                if (lookupA.byEspnId[aid] && !lookupA.byEspnId[aid].nflTeam) lookupA.byEspnId[aid].nflTeam = tAbbr;
+                if (lookupB.byEspnId[aid] && !lookupB.byEspnId[aid].nflTeam) lookupB.byEspnId[aid].nflTeam = tAbbr;
+              }
+            }
+          }
+
+          const allDrives = [
+            ...(sumData.drives?.previous || []),
+            ...(sumData.drives?.current ? [sumData.drives.current] : [])
+          ];
+
+          for (const drv of allDrives) {
+            const offTeam = normalizeNflTeamAbbr(drv.team?.abbreviation);
+            const defTeam = gameTeams.find(t => t && t !== offTeam) || "";
+
+            for (const play of (drv.plays || [])) {
+              const qtr = Number(play.period?.number || 1);
+              const clkParts = String(play.clock?.displayValue || "15:00").split(":");
+              const secsLeftInQtr = (Number(clkParts[0] || 0) * 60) + Number(clkParts[1] || 0);
+              const elapsedGameSecs = Math.max(0, (qtr - 1) * 900 + (900 - secsLeftInQtr));
+              const realTs = kickoffMs ? (kickoffMs + elapsedGameSecs * 2100) : elapsedGameSecs * 1000;
+              const clockTag = `Q${qtr} ${play.clock?.displayValue || ""}`.trim();
+
+              const credits = parsePlayFantasyCredits(play, seasonObj.scoring_settings);
+              for (const cr of credits) {
+                const stA = matchStarter(lookupA, cr, gameTeams);
+                if (stA) {
+                  stA.rawPts += cr.pts;
+                  stA.events.push({ realTs, elapsedGameSecs, clockTag, gameLabel, playerName: stA.name, desc: cr.desc, rawPts: cr.pts, side: "A" });
+                }
+                const stB = matchStarter(lookupB, cr, gameTeams);
+                if (stB) {
+                  stB.rawPts += cr.pts;
+                  stB.events.push({ realTs, elapsedGameSecs, clockTag, gameLabel, playerName: stB.name, desc: cr.desc, rawPts: cr.pts, side: "B" });
+                }
+              }
+
+              // Check D/ST scoring plays (INT, Fumble recovery, Sack, Safety, Return TD)
+              const pLower = String(play.text || "").toLowerCase();
+              const tLower = String(play.type?.text || "").toLowerCase();
+              if (defTeam && (lookupA.defByTeam[defTeam] || lookupB.defByTeam[defTeam])) {
+                let defPts = 0;
+                let defDesc = "";
+                if (tLower.includes("sack") || pLower.includes(" sacked ")) {
+                  defPts += Number(seasonObj.scoring_settings?.sack ?? 1);
+                  defDesc = "Sack";
+                }
+                if (tLower.includes("interception") || pLower.includes("intercepted")) {
+                  defPts += Number(seasonObj.scoring_settings?.int ?? 2);
+                  defDesc = defDesc ? `${defDesc} + INT` : "Interception";
+                }
+                if (pLower.includes("fumble") && pLower.includes("recovered by") && pLower.includes("lost")) {
+                  defPts += Number(seasonObj.scoring_settings?.fum_rec ?? 2);
+                  defDesc = defDesc ? `${defDesc} + Fum Rec` : "Fumble Rec";
+                }
+                if (play.scoringPlay && (tLower.includes("touchdown") || pLower.includes("touchdown")) && (tLower.includes("interception") || tLower.includes("fumble") || tLower.includes("punt return") || tLower.includes("kickoff return") || tLower.includes("blocked"))) {
+                  defPts += Number(seasonObj.scoring_settings?.def_td ?? 6);
+                  defDesc = "D/ST TD";
+                }
+                if (tLower.includes("safety") || pLower.includes(" safety")) {
+                  defPts += Number(seasonObj.scoring_settings?.safe ?? 2);
+                  defDesc = "Safety";
+                }
+                if (defPts !== 0) {
+                  if (lookupA.defByTeam[defTeam]) {
+                    const dA = lookupA.defByTeam[defTeam];
+                    dA.rawPts += defPts;
+                    dA.events.push({ realTs, elapsedGameSecs, clockTag, gameLabel, playerName: dA.name, desc: defDesc, rawPts: defPts, side: "A" });
+                  }
+                  if (lookupB.defByTeam[defTeam]) {
+                    const dB = lookupB.defByTeam[defTeam];
+                    dB.rawPts += defPts;
+                    dB.events.push({ realTs, elapsedGameSecs, clockTag, gameLabel, playerName: dB.name, desc: defDesc, rawPts: defPts, side: "B" });
+                  }
+                }
+              }
+            }
+          }
+
+          // Final D/ST points-allowed adjustment at end of game
+          const endTs = kickoffMs ? (kickoffMs + 3600 * 2100 + 60000) : 4000 * 1000;
+          for (const tm of gameTeams) {
+            if (lookupA.defByTeam[tm]) {
+              const dA = lookupA.defByTeam[tm];
+              const remA = dA.finalPts - dA.rawPts;
+              if (Math.abs(remA) > 0.01) {
+                dA.events.push({ realTs: endTs, elapsedGameSecs: 3600, clockTag: "FINAL", gameLabel, playerName: dA.name, desc: "PA / Yardage Tier", rawPts: remA, side: "A" });
+                dA.rawPts = dA.finalPts;
+              }
+            }
+            if (lookupB.defByTeam[tm]) {
+              const dB = lookupB.defByTeam[tm];
+              const remB = dB.finalPts - dB.rawPts;
+              if (Math.abs(remB) > 0.01) {
+                dB.events.push({ realTs: endTs, elapsedGameSecs: 3600, clockTag: "FINAL", gameLabel, playerName: dB.name, desc: "PA / Yardage Tier", rawPts: remB, side: "B" });
+                dB.rawPts = dB.finalPts;
+              }
+            }
+          }
+        } catch (e) {
+          // Skip individual game summary failure gracefully
+        }
+      }));
+
+      // Calibrate each starter's play events proportionally so cumulative totals match the exact official boxscore final points
+      const collectCalibrated = (lookup) => {
+        const seen = new Set();
+        const allStarters = [
+          ...Object.values(lookup.byEspnId),
+          ...Object.values(lookup.byNormName),
+          ...Object.values(lookup.defByTeam)
+        ];
+        for (const st of allStarters) {
+          if (seen.has(st)) continue;
+          seen.add(st);
+          if (st.events.length === 0) {
+            if (Math.abs(st.finalPts) > 0.001) {
+              rawScoringEvents.push({
+                realTs: Date.UTC(Number(yr), 8, 1) + 999999999,
+                elapsedGameSecs: 3600,
+                clockTag: "FINAL",
+                gameLabel: st.nflTeam || "Boxscore",
+                playerName: st.name,
+                desc: "Official Boxscore",
+                ptsDelta: st.finalPts,
+                side: lookup === lookupA ? "A" : "B"
+              });
+            }
+            continue;
+          }
+          const scale = Math.abs(st.rawPts) > 0.05 ? (st.finalPts / st.rawPts) : 1;
+          let acc = 0;
+          st.events.forEach((ev, idx) => {
+            const delta = idx === st.events.length - 1
+              ? (st.finalPts - acc)
+              : (ev.rawPts * scale);
+            acc += delta;
+            if (Math.abs(delta) > 0.001) {
+              rawScoringEvents.push({
+                ...ev,
+                ptsDelta: delta
+              });
+            }
+          });
+        }
+      };
+
+      collectCalibrated(lookupA);
+      collectCalibrated(lookupB);
+
+      rawScoringEvents.sort((a, b) => a.realTs - b.realTs || a.elapsedGameSecs - b.elapsedGameSecs);
+
+      const minTs = rawScoringEvents.length > 0 ? rawScoringEvents[0].realTs : 0;
+      const maxTs = rawScoringEvents.length > 0 ? rawScoringEvents[rawScoringEvents.length - 1].realTs : 1;
+      const spanMs = Math.max(1, maxTs - minTs);
+
+      let cumA = 0;
+      let cumB = 0;
+      const timeline = [
+        {
+          idx: 0,
+          tNorm: 0,
+          timeLabel: "Kickoff",
+          gameLabel: "",
+          playerName: "Kickoff",
+          desc: "Matchup begins",
+          ptsDelta: 0,
+          side: "",
+          cumA: 0,
+          cumB: 0
+        }
+      ];
+
+      const fmtClock = new Intl.DateTimeFormat("en-US", {
+        timeZone: "America/New_York",
+        weekday: "short",
+        hour: "numeric",
+        minute: "2-digit"
+      });
+
+      rawScoringEvents.forEach((ev, i) => {
+        if (ev.side === "A") cumA += ev.ptsDelta;
+        else cumB += ev.ptsDelta;
+        const tNorm = spanMs > 1000 ? ((ev.realTs - minTs) / spanMs) : ((i + 1) / Math.max(1, rawScoringEvents.length));
+        const timeStr = ev.realTs > 100000000000
+          ? `${fmtClock.format(new Date(ev.realTs))} ET`
+          : ev.clockTag;
+        timeline.push({
+          idx: i + 1,
+          tNorm,
+          timeLabel: timeStr,
+          clockTag: ev.clockTag,
+          gameLabel: ev.gameLabel,
+          playerName: ev.playerName,
+          desc: ev.desc,
+          ptsDelta: ev.ptsDelta,
+          side: ev.side,
+          cumA: Math.max(0, cumA),
+          cumB: Math.max(0, cumB)
+        });
+      });
+
+      const result = { timeline };
+      matchupReplayCache[cacheKey] = result;
+      return result;
+    }
+
+    function renderMatchupReplayChart(stepIdx) {
+      const st = activeMatchupReplayState;
+      const wrap = document.getElementById("matchupReplayChartWrap");
+      const banner = document.getElementById("matchupReplayCallout");
+      const slider = document.getElementById("matchupReplayScrubber");
+      if (!wrap || !st.events || st.events.length === 0) return;
+
+      const clampedIdx = Math.max(0, Math.min(st.events.length - 1, Number(stepIdx)));
+      st.stepIdx = clampedIdx;
+      if (slider) slider.value = String(clampedIdx);
+
+      const cur = st.events[clampedIdx];
+      const maxY = Math.max(20, st.finalA, st.finalB, ...st.events.map(e => Math.max(e.cumA, e.cumB))) * 1.08;
+
+      const W = 620;
+      const H = 220;
+      const padL = 42;
+      const padR = 16;
+      const padT = 16;
+      const padB = 28;
+      const plotW = W - padL - padR;
+      const plotH = H - padT - padB;
+
+      const toX = (tNorm) => padL + Math.max(0, Math.min(1, tNorm)) * plotW;
+      const toY = (pts) => padT + plotH - (Math.max(0, pts) / maxY) * plotH;
+
+      // Build step-chart path up to current scrubber position
+      const buildStepPath = (key) => {
+        let d = "";
+        for (let i = 0; i <= clampedIdx; i++) {
+          const ev = st.events[i];
+          const x = toX(ev.tNorm).toFixed(1);
+          const y = toY(ev[key]).toFixed(1);
+          if (i === 0) {
+            d += `M ${x} ${y}`;
+          } else {
+            const prevY = toY(st.events[i - 1][key]).toFixed(1);
+            d += ` L ${x} ${prevY} L ${x} ${y}`;
+          }
+        }
+        return d;
+      };
+
+      const pathA = buildStepPath("cumA");
+      const pathB = buildStepPath("cumB");
+      const curX = toX(cur.tNorm).toFixed(1);
+      const curYA = toY(cur.cumA).toFixed(1);
+      const curYB = toY(cur.cumB).toFixed(1);
+
+      const yTicks = [0, 0.25, 0.5, 0.75, 1].map(frac => {
+        const val = maxY * frac;
+        const y = toY(val).toFixed(1);
+        return `
+          <line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" stroke="rgba(162,174,188,0.12)" stroke-width="1" />
+          <text x="${padL - 6}" y="${Number(y) + 3}" fill="#7b8896" font-size="9.5" text-anchor="end">${Math.round(val)}</text>
+        `;
+      }).join("");
+
+      const xLabels = [0, 0.5, 1].map(frac => {
+        const idx = Math.min(st.events.length - 1, Math.round(frac * (st.events.length - 1)));
+        const ev = st.events[idx];
+        const x = toX(ev.tNorm).toFixed(1);
+        const anchor = frac === 0 ? "start" : frac === 1 ? "end" : "middle";
+        const lbl = frac === 0 ? "Kickoff" : (ev.timeLabel || "");
+        return `<text x="${x}" y="${H - 8}" fill="#7b8896" font-size="9.5" text-anchor="${anchor}">${lbl}</text>`;
+      }).join("");
+
+      wrap.innerHTML = `
+        <svg viewBox="0 0 ${W} ${H}" style="width:100%; height:auto; display:block;">
+          ${yTicks}
+          <line x1="${curX}" y1="${padT}" x2="${curX}" y2="${padT + plotH}" stroke="rgba(255,255,255,0.28)" stroke-dasharray="3 3" stroke-width="1" />
+          <path d="${pathA}" fill="none" stroke="#63a4db" stroke-width="2.5" stroke-linejoin="round" />
+          <path d="${pathB}" fill="none" stroke="#e0b354" stroke-width="2.5" stroke-linejoin="round" />
+          <circle cx="${curX}" cy="${curYA}" r="4.2" fill="#63a4db" stroke="#161a1f" stroke-width="1.5" />
+          <circle cx="${curX}" cy="${curYB}" r="4.2" fill="#e0b354" stroke="#161a1f" stroke-width="1.5" />
+          ${xLabels}
+        </svg>
+      `;
+
+      if (banner) {
+        const sign = cur.ptsDelta >= 0 ? "+" : "";
+        const ownerTag = cur.side === "A" ? st.metaA.name : (cur.side === "B" ? st.metaB.name : "");
+        const playSummary = cur.side
+          ? `<strong>${ownerTag}</strong> • ${cur.playerName} (${cur.desc}, <span style="color:${cur.ptsDelta >= 0 ? "var(--win)" : "var(--loss)"}; font-weight:700;">${sign}${cur.ptsDelta.toFixed(2)}</span>)`
+          : `<strong>Kickoff</strong> • Ready to replay`;
+        banner.innerHTML = `
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; font-size:11.5px;">
+            <div>${playSummary}</div>
+            <div style="font-variant-numeric:tabular-nums; font-weight:700;">
+              <span style="color:#63a4db;">${st.metaA.name}: ${cur.cumA.toFixed(2)}</span>
+              <span style="color:var(--text-muted); margin:0 5px;">|</span>
+              <span style="color:#e0b354;">${st.metaB.name}: ${cur.cumB.toFixed(2)}</span>
+            </div>
+          </div>
+          <div style="font-size:10px; color:var(--text-muted); margin-top:2px;">
+            Play ${clampedIdx} of ${st.events.length - 1}${cur.gameLabel ? ` • ${cur.gameLabel}` : ""}${cur.clockTag ? ` (${cur.clockTag})` : ""}
+          </div>
+        `;
+      }
+    }
+
+    function toggleMatchupReplayPlay() {
+      const st = activeMatchupReplayState;
+      const btn = document.getElementById("matchupReplayPlayBtn");
+      if (!st.events || st.events.length <= 1) return;
+
+      if (st.playing) {
+        stopMatchupReplayTimer();
+        return;
+      }
+
+      if (st.stepIdx >= st.events.length - 1) {
+        st.stepIdx = 0;
+      }
+
+      st.playing = true;
+      if (btn) btn.textContent = "⏸ Pause";
+      const stepInterval = Math.max(45, Math.min(180, Math.round(9000 / st.events.length)));
+
+      st.timerId = setInterval(() => {
+        if (st.stepIdx >= st.events.length - 1) {
+          stopMatchupReplayTimer();
+          return;
+        }
+        renderMatchupReplayChart(st.stepIdx + 1);
+      }, stepInterval);
+    }
+
+    async function launchMatchupReplay(seasonStr, weekNum, uidA, uidB) {
+      const container = document.getElementById("matchupReplaySectionBody");
+      const btn = document.getElementById("loadMatchupReplayBtn");
+      if (!container) return;
+
+      stopMatchupReplayTimer();
+      if (btn) {
+        btn.disabled = true;
+        btn.textContent = "Loading Play-by-Play...";
+      }
+      container.innerHTML = `<div style="font-size:12px; color:var(--text-secondary); padding:10px 0;">Fetching NFL play-by-play timestamps and mapping starter points...</div>`;
+
+      try {
+        const s = appData.seasons.find(item => String(item.season) === String(seasonStr));
+        const entries = s.matchups_by_week[String(weekNum)] || [];
+        const entryA = entries.find(e => e.owner_id === uidA);
+        const entryB = entries.find(e => e.owner_id === uidB);
+        const metaA = getManagerMeta(entryA.owner_id);
+        const metaB = getManagerMeta(entryB.owner_id);
+        const slotDefs = buildSeasonSlotDefs(s.roster_positions);
+
+        const buildSlimBox = (entry) => {
+          const starters = entry.starters || [];
+          const sPts = entry.starters_points || [];
+          const pPtsMap = entry.players_points || {};
+          return {
+            actualPts: Number(entry.points || 0),
+            starterRows: slotDefs.map((def, idx) => {
+              const rawPid = starters[idx];
+              const isEmpty = isEmptyLineupSlotPid(rawPid);
+              const pid = isEmpty ? null : rawPid;
+              const rawPts = isEmpty ? 0 : (sPts[idx] !== undefined ? Number(sPts[idx] || 0) : Number(pPtsMap[pid] || 0));
+              return {
+                pid,
+                name: isEmpty ? "Empty" : getPlayerNameOnly(pid),
+                pos: isEmpty ? "-" : getPlayerPos(pid),
+                pts: rawPts,
+                isProj: false
+              };
+            })
+          };
+        };
+
+        const boxA = buildSlimBox(entryA);
+        const boxB = buildSlimBox(entryB);
+        const { timeline } = await loadMatchupReplayTimeline(s, weekNum, boxA, boxB, metaA, metaB);
+
+        activeMatchupReplayState = {
+          key: `${seasonStr}_${weekNum}_${uidA}_${uidB}`,
+          events: timeline,
+          metaA,
+          metaB,
+          finalA: boxA.actualPts,
+          finalB: boxB.actualPts,
+          stepIdx: timeline.length - 1,
+          playing: false,
+          timerId: null
+        };
+
+        container.innerHTML = `
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:8px;">
+            <div style="display:flex; align-items:center; gap:10px; font-size:11.5px; font-weight:700;">
+              <span style="display:inline-flex; align-items:center; gap:4px;"><span style="width:10px; height:10px; border-radius:50%; background:#63a4db; display:inline-block;"></span>${metaA.name}</span>
+              <span style="display:inline-flex; align-items:center; gap:4px;"><span style="width:10px; height:10px; border-radius:50%; background:#e0b354; display:inline-block;"></span>${metaB.name}</span>
+            </div>
+            <div style="display:flex; align-items:center; gap:6px;">
+              <button type="button" class="btn-icon" onclick="renderMatchupReplayChart(0)" style="padding:4px 8px; font-size:11px;">⏮ Reset</button>
+              <button type="button" class="btn-primary" id="matchupReplayPlayBtn" onclick="toggleMatchupReplayPlay()" style="padding:4px 11px; font-size:11.5px;">▶ Play</button>
+            </div>
+          </div>
+          <div id="matchupReplayChartWrap" style="background:var(--bg-canvas); border:1px solid var(--border); border-radius:8px; padding:6px;"></div>
+          <input type="range" id="matchupReplayScrubber" min="0" max="${Math.max(0, timeline.length - 1)}" value="${Math.max(0, timeline.length - 1)}"
+            oninput="stopMatchupReplayTimer(); renderMatchupReplayChart(this.value)"
+            style="width:100%; margin:8px 0 6px 0; accent-color:var(--accent); cursor:pointer;" />
+          <div id="matchupReplayCallout" style="background:var(--bg-surface); border:1px solid var(--border); border-radius:7px; padding:7px 9px;"></div>
+        `;
+
+        renderMatchupReplayChart(timeline.length - 1);
+        if (btn) {
+          btn.textContent = "↻ Reload Replay";
+          btn.disabled = false;
+        }
+      } catch (err) {
+        container.innerHTML = `<div style="font-size:12px; color:var(--loss); padding:6px 0;">${err.message || "Could not build play-by-play replay for this week."}</div>`;
+        if (btn) {
+          btn.textContent = "▶ Load Moving Matchup Graph";
+          btn.disabled = false;
+        }
+      }
+    }
+
 
     function closeMatchupDetailModalOnBackdrop(e) {
       if (e.target.id === "matchupDetailModalBackdrop") closeMatchupDetailModal();
@@ -17911,6 +18574,19 @@
               <strong>${gameMvp ? `${gameMvp.name} (${gameMvp.pts.toFixed(1)})` : "-"}</strong>
             </div>
           </div>
+        </div>
+
+        <div style="background:var(--bg-subtle); border:1px solid var(--border); border-radius:9px; padding:10px 11px; margin:10px 0;">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:6px;">
+            <div>
+              <div class="card-title" style="font-size:12px;">📈 Moving Matchup Graph (Play-by-Play)</div>
+              <div style="font-size:10.5px; color:var(--text-secondary);">Time (X-axis) vs. Cumulative Points (Y-axis) across NFL game clocks</div>
+            </div>
+            <button type="button" class="btn-primary" id="loadMatchupReplayBtn" onclick="launchMatchupReplay('${s.season}', ${weekNum}, '${entryA.owner_id}', '${entryB.owner_id}')" style="padding:5px 10px; font-size:11.5px;">
+              ▶ Load Moving Graph
+            </button>
+          </div>
+          <div id="matchupReplaySectionBody"></div>
         </div>
 
         <div class="card-title" style="font-size:12px; margin:10px 0 6px 0;">Starting Lineups Comparison</div>
