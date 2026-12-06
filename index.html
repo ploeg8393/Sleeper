@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="League Ledger" />
-  <title>League Ledger V5.41 — Multi-Season Analytics</title>
+  <title>League Ledger V5.42 — Multi-Season Analytics</title>
   <style>
     :root {
       color-scheme: dark;
@@ -3086,7 +3086,7 @@
 
   <div class="app-top-banner" id="topAppBanner">
     <span>League Ledger</span>
-    <span class="version-pill" id="appVersionBadge">V5.41</span>
+    <span class="version-pill" id="appVersionBadge">V5.42</span>
   </div>
 
   <div id="loadingSplashScreen" class="loading-splash hidden" role="status" aria-live="polite">
@@ -4618,7 +4618,7 @@
     /* ==========================================================================
        1. HARDCODED LEAGUE ID, CACHE KEYS & AUTOMATIC THEME SYNC
        ========================================================================== */
-    const APP_VERSION = "V5.41";
+    const APP_VERSION = "V5.42";
     const CUSTOM_RULES_LEAGUE_ID = "1389754082821947392";
     const SLEEPER_BASE = "https://api.sleeper.app/v1";
     const ESPN_BASE = "https://lm-api-reads.fantasy.espn.com/apis/v3/games/ffl";
@@ -17716,6 +17716,30 @@
         .replace(/[^a-z0-9]/g, "");
     }
 
+    const NFL_MASCOT_TO_ABBR = {
+      cardinals: "ARI", falcons: "ATL", ravens: "BAL", bills: "BUF",
+      panthers: "CAR", bears: "CHI", bengals: "CIN", browns: "CLE",
+      cowboys: "DAL", broncos: "DEN", lions: "DET", packers: "GB",
+      texans: "HOU", colts: "IND", jaguars: "JAX", chiefs: "KC",
+      raiders: "LV", chargers: "LAC", rams: "LAR", dolphins: "MIA",
+      vikings: "MIN", patriots: "NE", saints: "NO", giants: "NYG",
+      jets: "NYJ", eagles: "PHI", steelers: "PIT", "49ers": "SF",
+      seahawks: "SEA", buccaneers: "TB", titans: "TEN", commanders: "WAS"
+    };
+
+    function resolveDefTeamAbbr(rawName, rawPid) {
+      const pidStr = String(rawPid || "");
+      if (/^[A-Z]{2,3}$/.test(pidStr)) return normalizeNflTeamAbbr(pidStr);
+      const cleaned = String(rawName || "")
+        .toLowerCase()
+        .replace(/d\/st|defense|def|\(.*?\)/g, " ")
+        .trim();
+      for (const [mascot, abbr] of Object.entries(NFL_MASCOT_TO_ABBR)) {
+        if (cleaned.includes(mascot)) return abbr;
+      }
+      return "";
+    }
+
     function buildStarterLookupForReplay(starterRows, seasonObj) {
       const byEspnId = {};
       const byNormName = {};
@@ -17745,8 +17769,11 @@
           byEspnId[eid] = item;
         }
         if (pos === "DEF") {
-          const teamCode = nflTeam || (pid.startsWith("espn_-16") ? "" : normalizeNflTeamAbbr(pid));
-          if (teamCode) defByTeam[teamCode] = item;
+          const teamCode = nflTeam || resolveDefTeamAbbr(name, pid);
+          if (teamCode) {
+            item.nflTeam = teamCode;
+            defByTeam[teamCode] = item;
+          }
           const shortMascot = normalizePlayerKeyForReplay(name.replace(/d\/st|def/gi, ""));
           if (shortMascot) byNormName[shortMascot] = item;
         } else {
@@ -17863,7 +17890,7 @@
     async function loadMatchupReplayTimeline(seasonObj, weekNum, boxA, boxB, metaA, metaB) {
       const yr = String(seasonObj.season);
       const wk = Number(weekNum);
-      const cacheKey = `${yr}_${wk}_${metaA.user_id}_${metaB.user_id}`;
+      const cacheKey = `${yr}_${wk}_${metaA.user_id}_${metaB.user_id}_v2`;
       if (matchupReplayCache[cacheKey]) {
         return matchupReplayCache[cacheKey];
       }
@@ -17878,6 +17905,14 @@
       const lookupA = buildStarterLookupForReplay(boxA.starterRows, seasonObj);
       const lookupB = buildStarterLookupForReplay(boxB.starterRows, seasonObj);
 
+      // Check if any starter lacks a known NFL team; if so, fetch all week games so no starter is missed
+      let hasUnknownTeamStarter = false;
+      for (const lk of [lookupA, lookupB]) {
+        for (const item of [...Object.values(lk.byEspnId), ...Object.values(lk.byNormName)]) {
+          if (!item.nflTeam) hasUnknownTeamStarter = true;
+        }
+      }
+
       const neededTeams = new Set();
       for (const lk of [lookupA, lookupB]) {
         for (const item of Object.values(lk.byEspnId)) if (item.nflTeam) neededTeams.add(item.nflTeam);
@@ -17886,15 +17921,18 @@
       }
 
       const eventsToFetch = (sbData.events || []).filter(ev => {
-        if (neededTeams.size === 0) return true;
+        if (hasUnknownTeamStarter || neededTeams.size === 0) return true;
         const comps = ev.competitions?.[0]?.competitors || [];
         return comps.some(c => neededTeams.has(normalizeNflTeamAbbr(c.team?.abbreviation)));
       });
 
       const targetEvents = eventsToFetch.length > 0 ? eventsToFetch : (sbData.events || []);
       const rawScoringEvents = [];
+      const gameEndTsByTeam = {};
+      let latestKickoffMs = 0;
+      let earliestKickoffMs = Infinity;
 
-      const matchStarter = (lookup, credit, teamAbbrsInGame) => {
+      const matchStarter = (lookup, credit) => {
         if (credit.eid && lookup.byEspnId[credit.eid]) return lookup.byEspnId[credit.eid];
         const nk = normalizePlayerKeyForReplay(credit.name);
         if (nk && lookup.byNormName[nk]) return lookup.byNormName[nk];
@@ -17909,19 +17947,31 @@
           const sumData = await sumRes.json();
 
           const kickoffMs = ev.date ? new Date(ev.date).getTime() : 0;
+          if (kickoffMs > 0) {
+            if (kickoffMs < earliestKickoffMs) earliestKickoffMs = kickoffMs;
+            if (kickoffMs > latestKickoffMs) latestKickoffMs = kickoffMs;
+          }
           const comps = ev.competitions?.[0]?.competitors || [];
           const gameTeams = comps.map(c => normalizeNflTeamAbbr(c.team?.abbreviation)).filter(Boolean);
           const gameLabel = ev.shortName || gameTeams.join(" @ ");
+          // Real NFL games span ~3h15m (11,700,000 ms) from kickoff to final whistle
+          const gameDurationMs = 11700000;
+          const endTs = kickoffMs ? (kickoffMs + gameDurationMs) : 3600 * 1000;
+          for (const tm of gameTeams) {
+            gameEndTsByTeam[tm] = endTs;
+          }
 
-          // Backfill NFL team mapping for any starter whose ESPN athlete ID appears in boxscore
+          // Backfill NFL team mapping for any starter whose ESPN athlete ID or name appears in boxscore
           for (const teamBox of (sumData.boxscore?.players || [])) {
             const tAbbr = normalizeNflTeamAbbr(teamBox.team?.abbreviation);
             for (const statGrp of (teamBox.statistics || [])) {
               for (const athRow of (statGrp.athletes || [])) {
                 const aid = String(athRow.athlete?.id || "");
-                if (!aid) continue;
-                if (lookupA.byEspnId[aid] && !lookupA.byEspnId[aid].nflTeam) lookupA.byEspnId[aid].nflTeam = tAbbr;
-                if (lookupB.byEspnId[aid] && !lookupB.byEspnId[aid].nflTeam) lookupB.byEspnId[aid].nflTeam = tAbbr;
+                const aNameKey = normalizePlayerKeyForReplay(athRow.athlete?.displayName || "");
+                for (const lk of [lookupA, lookupB]) {
+                  if (aid && lk.byEspnId[aid] && !lk.byEspnId[aid].nflTeam) lk.byEspnId[aid].nflTeam = tAbbr;
+                  if (aNameKey && lk.byNormName[aNameKey] && !lk.byNormName[aNameKey].nflTeam) lk.byNormName[aNameKey].nflTeam = tAbbr;
+                }
               }
             }
           }
@@ -17940,18 +17990,21 @@
               const clkParts = String(play.clock?.displayValue || "15:00").split(":");
               const secsLeftInQtr = (Number(clkParts[0] || 0) * 60) + Number(clkParts[1] || 0);
               const elapsedGameSecs = Math.max(0, (qtr - 1) * 900 + (900 - secsLeftInQtr));
-              const realTs = kickoffMs ? (kickoffMs + elapsedGameSecs * 2100) : elapsedGameSecs * 1000;
+              const fracOfGame = Math.min(1.15, elapsedGameSecs / 3600);
+              const realTs = kickoffMs ? (kickoffMs + fracOfGame * gameDurationMs) : elapsedGameSecs * 1000;
               const clockTag = `Q${qtr} ${play.clock?.displayValue || ""}`.trim();
 
               const credits = parsePlayFantasyCredits(play, seasonObj.scoring_settings);
               for (const cr of credits) {
-                const stA = matchStarter(lookupA, cr, gameTeams);
+                const stA = matchStarter(lookupA, cr);
                 if (stA) {
+                  if (!stA.nflTeam && offTeam) stA.nflTeam = offTeam;
                   stA.rawPts += cr.pts;
                   stA.events.push({ realTs, elapsedGameSecs, clockTag, gameLabel, playerName: stA.name, desc: cr.desc, rawPts: cr.pts, side: "A" });
                 }
-                const stB = matchStarter(lookupB, cr, gameTeams);
+                const stB = matchStarter(lookupB, cr);
                 if (stB) {
+                  if (!stB.nflTeam && offTeam) stB.nflTeam = offTeam;
                   stB.rawPts += cr.pts;
                   stB.events.push({ realTs, elapsedGameSecs, clockTag, gameLabel, playerName: stB.name, desc: cr.desc, rawPts: cr.pts, side: "B" });
                 }
@@ -18000,7 +18053,6 @@
           }
 
           // Final D/ST points-allowed adjustment at end of game
-          const endTs = kickoffMs ? (kickoffMs + 3600 * 2100 + 60000) : 4000 * 1000;
           for (const tm of gameTeams) {
             if (lookupA.defByTeam[tm]) {
               const dA = lookupA.defByTeam[tm];
@@ -18024,6 +18076,10 @@
         }
       }));
 
+      const fallbackEndTs = latestKickoffMs > 0
+        ? (latestKickoffMs + 11700000)
+        : (rawScoringEvents.length > 0 ? Math.max(...rawScoringEvents.map(e => e.realTs)) : 3600000);
+
       // Calibrate each starter's play events proportionally so cumulative totals match the exact official boxscore final points
       const collectCalibrated = (lookup) => {
         const seen = new Set();
@@ -18037,8 +18093,9 @@
           seen.add(st);
           if (st.events.length === 0) {
             if (Math.abs(st.finalPts) > 0.001) {
+              const tmEndTs = (st.nflTeam && gameEndTsByTeam[st.nflTeam]) ? gameEndTsByTeam[st.nflTeam] : fallbackEndTs;
               rawScoringEvents.push({
-                realTs: Date.UTC(Number(yr), 8, 1) + 999999999,
+                realTs: tmEndTs,
                 elapsedGameSecs: 3600,
                 clockTag: "FINAL",
                 gameLabel: st.nflTeam || "Boxscore",
@@ -18072,9 +18129,32 @@
 
       rawScoringEvents.sort((a, b) => a.realTs - b.realTs || a.elapsedGameSecs - b.elapsedGameSecs);
 
-      const minTs = rawScoringEvents.length > 0 ? rawScoringEvents[0].realTs : 0;
-      const maxTs = rawScoringEvents.length > 0 ? rawScoringEvents[rawScoringEvents.length - 1].realTs : 1;
-      const spanMs = Math.max(1, maxTs - minTs);
+      // Build a compressed-idle timeline: keep every minute of live game action proportional,
+      // while capping overnight/multi-day idle gaps between Thu / Sun 1pm / Sun 4pm / SNF / MNF at 15 minutes
+      // so the X-axis has crisp minute-by-minute resolution across all game windows instead of flat multi-day plateaus.
+      const MAX_IDLE_GAP_MS = 15 * 60 * 1000;
+      const effectivePosMs = [];
+      for (let i = 0; i < rawScoringEvents.length; i++) {
+        if (i === 0) {
+          effectivePosMs.push(0);
+        } else {
+          const rawGap = Math.max(0, rawScoringEvents[i].realTs - rawScoringEvents[i - 1].realTs);
+          const cappedGap = Math.min(rawGap, MAX_IDLE_GAP_MS);
+          effectivePosMs.push(effectivePosMs[i - 1] + cappedGap);
+        }
+      }
+      const totalEffectiveSpan = effectivePosMs.length > 0 ? Math.max(1, effectivePosMs[effectivePosMs.length - 1]) : 1;
+
+      const fmtClock = new Intl.DateTimeFormat("en-US", {
+        timeZone: "America/New_York",
+        weekday: "short",
+        hour: "numeric",
+        minute: "2-digit"
+      });
+
+      const firstTimeLabel = rawScoringEvents.length > 0 && rawScoringEvents[0].realTs > 100000000000
+        ? `${fmtClock.format(new Date(rawScoringEvents[0].realTs))} ET`
+        : "Kickoff";
 
       let cumA = 0;
       let cumB = 0;
@@ -18082,7 +18162,8 @@
         {
           idx: 0,
           tNorm: 0,
-          timeLabel: "Kickoff",
+          timeLabel: firstTimeLabel,
+          clockTag: "Kickoff",
           gameLabel: "",
           playerName: "Kickoff",
           desc: "Matchup begins",
@@ -18093,17 +18174,12 @@
         }
       ];
 
-      const fmtClock = new Intl.DateTimeFormat("en-US", {
-        timeZone: "America/New_York",
-        weekday: "short",
-        hour: "numeric",
-        minute: "2-digit"
-      });
-
       rawScoringEvents.forEach((ev, i) => {
         if (ev.side === "A") cumA += ev.ptsDelta;
         else cumB += ev.ptsDelta;
-        const tNorm = spanMs > 1000 ? ((ev.realTs - minTs) / spanMs) : ((i + 1) / Math.max(1, rawScoringEvents.length));
+        const tNorm = totalEffectiveSpan > 1000
+          ? (effectivePosMs[i] / totalEffectiveSpan)
+          : ((i + 1) / Math.max(1, rawScoringEvents.length));
         const timeStr = ev.realTs > 100000000000
           ? `${fmtClock.format(new Date(ev.realTs))} ET`
           : ev.clockTag;
@@ -18142,18 +18218,17 @@
       const maxY = Math.max(20, st.finalA, st.finalB, ...st.events.map(e => Math.max(e.cumA, e.cumB))) * 1.08;
 
       const W = 620;
-      const H = 220;
+      const H = 225;
       const padL = 42;
       const padR = 16;
       const padT = 16;
-      const padB = 28;
+      const padB = 30;
       const plotW = W - padL - padR;
       const plotH = H - padT - padB;
 
       const toX = (tNorm) => padL + Math.max(0, Math.min(1, tNorm)) * plotW;
       const toY = (pts) => padT + plotH - (Math.max(0, pts) / maxY) * plotH;
 
-      // Build step-chart path up to current scrubber position
       const buildStepPath = (key) => {
         let d = "";
         for (let i = 0; i <= clampedIdx; i++) {
@@ -18185,24 +18260,47 @@
         `;
       }).join("");
 
-      const xLabels = [0, 0.5, 1].map(frac => {
-        const idx = Math.min(st.events.length - 1, Math.round(frac * (st.events.length - 1)));
-        const ev = st.events[idx];
-        const x = toX(ev.tNorm).toFixed(1);
-        const anchor = frac === 0 ? "start" : frac === 1 ? "end" : "middle";
-        const lbl = frac === 0 ? "Kickoff" : (ev.timeLabel || "");
-        return `<text x="${x}" y="${H - 8}" fill="#7b8896" font-size="9.5" text-anchor="${anchor}">${lbl}</text>`;
+      // Place X-axis ticks evenly by visual X position (0%, 25%, 50%, 75%, 100%) and skip any label that would overlap
+      const xTickFracs = [0, 0.25, 0.5, 0.75, 1];
+      let lastLabelRightX = -Infinity;
+      const xLabels = xTickFracs.map((frac, tIdx) => {
+        const targetX = padL + frac * plotW;
+        // Find event whose tNorm is closest to frac
+        let bestEv = st.events[0];
+        let bestDist = Infinity;
+        for (const ev of st.events) {
+          const d = Math.abs(ev.tNorm - frac);
+          if (d < bestDist) {
+            bestDist = d;
+            bestEv = ev;
+          }
+        }
+        const lbl = bestEv.timeLabel || "";
+        const estWidth = lbl.length * 5.2;
+        const anchor = tIdx === 0 ? "start" : (tIdx === xTickFracs.length - 1 ? "end" : "middle");
+        const leftEdge = anchor === "start" ? targetX : (anchor === "end" ? targetX - estWidth : targetX - estWidth / 2);
+        const rightEdge = leftEdge + estWidth;
+
+        const gridLine = `<line x1="${targetX.toFixed(1)}" y1="${padT}" x2="${targetX.toFixed(1)}" y2="${padT + plotH}" stroke="rgba(162,174,188,0.08)" stroke-width="1" />`;
+        if (leftEdge < lastLabelRightX + 10 && tIdx !== xTickFracs.length - 1) {
+          return gridLine;
+        }
+        lastLabelRightX = rightEdge;
+        return `
+          ${gridLine}
+          <text x="${targetX.toFixed(1)}" y="${H - 8}" fill="#7b8896" font-size="9" text-anchor="${anchor}">${lbl}</text>
+        `;
       }).join("");
 
       wrap.innerHTML = `
         <svg viewBox="0 0 ${W} ${H}" style="width:100%; height:auto; display:block;">
           ${yTicks}
+          ${xLabels}
           <line x1="${curX}" y1="${padT}" x2="${curX}" y2="${padT + plotH}" stroke="rgba(255,255,255,0.28)" stroke-dasharray="3 3" stroke-width="1" />
           <path d="${pathA}" fill="none" stroke="#63a4db" stroke-width="2.5" stroke-linejoin="round" />
           <path d="${pathB}" fill="none" stroke="#e0b354" stroke-width="2.5" stroke-linejoin="round" />
           <circle cx="${curX}" cy="${curYA}" r="4.2" fill="#63a4db" stroke="#161a1f" stroke-width="1.5" />
           <circle cx="${curX}" cy="${curYB}" r="4.2" fill="#e0b354" stroke="#161a1f" stroke-width="1.5" />
-          ${xLabels}
         </svg>
       `;
 
