@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="League Ledger" />
-  <title>League Ledger V5.45 — Multi-Season Analytics</title>
+  <title>League Ledger V5.46 — Multi-Season Analytics</title>
   <style>
     :root {
       color-scheme: dark;
@@ -3086,7 +3086,7 @@
 
   <div class="app-top-banner" id="topAppBanner">
     <span>League Ledger</span>
-    <span class="version-pill" id="appVersionBadge">V5.45</span>
+    <span class="version-pill" id="appVersionBadge">V5.46</span>
   </div>
 
   <div id="loadingSplashScreen" class="loading-splash hidden" role="status" aria-live="polite">
@@ -4623,7 +4623,7 @@
     /* ==========================================================================
        1. HARDCODED LEAGUE ID, CACHE KEYS & AUTOMATIC THEME SYNC
        ========================================================================== */
-    const APP_VERSION = "V5.45";
+    const APP_VERSION = "V5.46";
     const CUSTOM_RULES_LEAGUE_ID = "1389754082821947392";
     const SLEEPER_BASE = "https://api.sleeper.app/v1";
     const ESPN_BASE = "https://lm-api-reads.fantasy.espn.com/apis/v3/games/ffl";
@@ -17059,7 +17059,7 @@
       }
     }
 
-    const NULLIFIED_WEEK_CACHE_KEY = "league_ledger_nullified_week_cache_v1";
+    const NULLIFIED_WEEK_CACHE_KEY = "league_ledger_nullified_week_cache_v2";
     let nullifiedWeekMemCache = (() => {
       try {
         return JSON.parse(localStorage.getItem(NULLIFIED_WEEK_CACHE_KEY) || "{}");
@@ -17116,7 +17116,7 @@
 
           const comps = ev.competitions?.[0]?.competitors || [];
           const gameTeams = comps.map(c => normalizeNflTeamAbbr(c.team?.abbreviation)).filter(Boolean);
-          const gameLabel = ev.shortName || gameTeams.join(" @ ");
+          const gameLabel = cleanEspnGameShortLabel(ev.shortName) || gameTeams.join(" @ ");
 
           const allDrives = [
             ...(sumData.drives?.previous || []),
@@ -17141,6 +17141,7 @@
                   eid: cr.eid || "",
                   rawName: cr.name || "",
                   normName: normalizePlayerKeyForReplay(cr.name || ""),
+                  role: cr.role || "",
                   bodyText: cr.bodyText || "",
                   defTeam: "",
                   desc: cr.desc,
@@ -17282,12 +17283,11 @@
 
         let st = (item.eid && lookup.byEspnId[item.eid]) || (item.normName && lookup.byNormName[item.normName]) || null;
         if (!st && item.bodyText) {
-          for (const m of textMatchers) {
-            if (m.rx.test(item.bodyText)) {
-              st = m.starter;
-              break;
-            }
-          }
+          const roleRes = matchStarterByRoleText(
+            { name: item.rawName || "", role: item.role || "", bodyText: item.bodyText },
+            textMatchers
+          );
+          st = roleRes.stA || null;
         }
         if (st) {
           lostPts += Number(item.ptsLost || 0);
@@ -18195,10 +18195,55 @@
           const escLast = lastName.replace(/[-/\\^$*+?.()|[\]{}]/g, "\\$&");
           // Matches "B. Robinson", "Bijan Robinson", "B.Robinson"
           const rx = new RegExp(`\\b(?:${firstInit}[a-z]*\\.?\\s*)${escLast}\\b`, "i");
-          matchers.push({ side, starter: st, rx });
+          const normKey = normalizePlayerKeyForReplay(st.name);
+          const initLastKey = normalizePlayerKeyForReplay(`${firstInit}${lastName}`);
+          matchers.push({ side, starter: st, rx, normKey, initLastKey });
         }
       }
       return matchers;
+    }
+
+    function cleanEspnGameShortLabel(rawLabel) {
+      return String(rawLabel || "")
+        .replace(/\s+-\s+[A-Z0-9]{1,6}$/, "")
+        .replace(/-[A-Z]$/, "")
+        .trim();
+    }
+
+    function matchStarterByRoleText(cr, textMatchers) {
+      if (!cr || !cr.bodyText || !Array.isArray(textMatchers) || textMatchers.length === 0) {
+        return { stA: null, stB: null };
+      }
+      // If parsePlayFantasyCredits already extracted a specific player name for this role
+      // and that player wasn't in lookupA/lookupB, do NOT re-scan the whole play text and steal the other player's credit!
+      if (cr.name && cr.name.trim().length >= 3) {
+        const extractedNorm = normalizePlayerKeyForReplay(cr.name);
+        if (extractedNorm.length >= 3) {
+          for (const m of textMatchers) {
+            if (m.normKey === extractedNorm || m.initLastKey === extractedNorm) {
+              return m.side === "A" ? { stA: m.starter, stB: null } : { stA: null, stB: m.starter };
+            }
+          }
+          return { stA: null, stB: null };
+        }
+      }
+
+      // Otherwise restrict search slice by role (passer before "pass", receiver after "to")
+      let searchSlice = cr.bodyText;
+      if (cr.role === "PASS") {
+        searchSlice = cr.bodyText.split(/\bpass\b/i)[0] || "";
+      } else if (cr.role === "REC") {
+        const toIdx = cr.bodyText.search(/\bto\s+/i);
+        searchSlice = toIdx !== -1 ? cr.bodyText.slice(toIdx) : "";
+      }
+      if (!searchSlice.trim()) return { stA: null, stB: null };
+
+      for (const m of textMatchers) {
+        if (m.rx.test(searchSlice)) {
+          return m.side === "A" ? { stA: m.starter, stB: null } : { stA: null, stB: m.starter };
+        }
+      }
+      return { stA: null, stB: null };
     }
 
     function extractPenaltyReasonFromText(text) {
@@ -18357,7 +18402,7 @@
         return credits;
       }
 
-      const passMatch = bodyText.match(/^([A-Z][a-zA-Z'.-]+(?:\s+[A-Z][a-zA-Z'.-]+)?)\s+pass\b(?:.*?\bto\s+([A-Z][a-zA-Z'.-]+(?:\s+[A-Z][a-zA-Z'.-]+)?))?/i);
+      const passMatch = bodyText.match(/^([A-Z][a-zA-Z'.-]+(?:\s+[A-Z][a-zA-Z'.-]+)?)\s+pass\b(?:.*?\bto\s+([A-Z][a-zA-Z'.-]+(?:\s+(?:Jr\.?|Sr\.?|II|III|IV|V|[A-Z][a-zA-Z'.-]+))?))?/i);
       if (typeLower.includes("pass") || passMatch) {
         const passer = getPartInfo(0);
         const receiver = getPartInfo(1);
@@ -18419,7 +18464,7 @@
     async function loadMatchupReplayTimeline(seasonObj, weekNum, boxA, boxB, metaA, metaB) {
       const yr = String(seasonObj.season);
       const wk = Number(weekNum);
-      const cacheKey = `${yr}_${wk}_${metaA.user_id}_${metaB.user_id}_v4`;
+      const cacheKey = `${yr}_${wk}_${metaA.user_id}_${metaB.user_id}_v5`;
       if (matchupReplayCache[cacheKey]) {
         return matchupReplayCache[cacheKey];
       }
@@ -18470,7 +18515,7 @@
           const kickoffMs = ev.date ? new Date(ev.date).getTime() : 0;
           const comps = ev.competitions?.[0]?.competitors || [];
           const gameTeams = comps.map(c => normalizeNflTeamAbbr(c.team?.abbreviation)).filter(Boolean);
-          const gameLabel = ev.shortName || gameTeams.join(" @ ");
+          const gameLabel = cleanEspnGameShortLabel(ev.shortName) || gameTeams.join(" @ ");
           const gameDurationMs = 11700000;
           const endTs = kickoffMs ? (kickoffMs + gameDurationMs) : 3600 * 1000;
           if (kickoffMs > 0) {
@@ -18521,13 +18566,9 @@
                 let stB = matchStarter(lookupB, cr);
 
                 if (!stA && !stB && cr.bodyText) {
-                  for (const m of textMatchers) {
-                    if (m.rx.test(cr.bodyText)) {
-                      if (m.side === "A") stA = m.starter;
-                      else stB = m.starter;
-                      break;
-                    }
-                  }
+                  const roleRes = matchStarterByRoleText(cr, textMatchers);
+                  stA = roleRes.stA;
+                  stB = roleRes.stB;
                 }
 
                 if (cr.nullified) {
