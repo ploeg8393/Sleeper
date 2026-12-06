@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="League Ledger" />
-  <title>League Ledger V5.42 — Multi-Season Analytics</title>
+  <title>League Ledger V5.43 — Multi-Season Analytics</title>
   <style>
     :root {
       color-scheme: dark;
@@ -3086,7 +3086,7 @@
 
   <div class="app-top-banner" id="topAppBanner">
     <span>League Ledger</span>
-    <span class="version-pill" id="appVersionBadge">V5.42</span>
+    <span class="version-pill" id="appVersionBadge">V5.43</span>
   </div>
 
   <div id="loadingSplashScreen" class="loading-splash hidden" role="status" aria-live="polite">
@@ -4618,7 +4618,7 @@
     /* ==========================================================================
        1. HARDCODED LEAGUE ID, CACHE KEYS & AUTOMATIC THEME SYNC
        ========================================================================== */
-    const APP_VERSION = "V5.42";
+    const APP_VERSION = "V5.43";
     const CUSTOM_RULES_LEAGUE_ID = "1389754082821947392";
     const SLEEPER_BASE = "https://api.sleeper.app/v1";
     const ESPN_BASE = "https://lm-api-reads.fantasy.espn.com/apis/v3/games/ffl";
@@ -17790,7 +17790,33 @@
       return { byEspnId, byNormName, defByTeam };
     }
 
-    function parsePlayFantasyCredits(play, scoringSettings) {
+    function buildStarterTextMatchers(lookupA, lookupB) {
+      const matchers = [];
+      const seen = new Set();
+      for (const [side, lk] of [["A", lookupA], ["B", lookupB]]) {
+        const allItems = [...Object.values(lk.byEspnId), ...Object.values(lk.byNormName)];
+        for (const st of allItems) {
+          if (seen.has(st) || st.pos === "DEF") continue;
+          seen.add(st);
+          const cleanName = String(st.name || "")
+            .replace(/\b(jr|sr|ii|iii|iv|v)\.?\b/gi, "")
+            .replace(/[^a-zA-Z\s'-]/g, " ")
+            .trim();
+          const parts = cleanName.split(/\s+/).filter(Boolean);
+          if (parts.length < 2) continue;
+          const firstInit = parts[0][0].replace(/[^a-zA-Z]/g, "");
+          const lastName = parts[parts.length - 1].replace(/[^a-zA-Z'-]/g, "");
+          if (!firstInit || lastName.length < 2) continue;
+          const escLast = lastName.replace(/[-/\\^$*+?.()|[\]{}]/g, "\\$&");
+          // Matches "B. Robinson", "Bijan Robinson", "B.Robinson"
+          const rx = new RegExp(`\\b(?:${firstInit}[a-z]*\\.?\\s*)${escLast}\\b`, "i");
+          matchers.push({ side, starter: st, rx });
+        }
+      }
+      return matchers;
+    }
+
+    function parsePlayFantasyCredits(play, scoringSettings, textMatchers = []) {
       const sc = scoringSettings || {};
       const recPts = Number(sc.rec ?? 1);
       const passYdPts = Number(sc.pass_yd ?? 0.04);
@@ -17816,6 +17842,18 @@
       const participants = Array.isArray(play.participants) ? play.participants : [];
       const credits = [];
 
+      // Skip pre-snap penalties, timeouts, end-of-quarter markers, kickoffs, punts
+      if (
+        typeLower.includes("timeout") ||
+        typeLower.includes("end of") ||
+        typeLower.includes("coin toss") ||
+        typeLower.includes("kickoff") ||
+        typeLower.includes("punt") ||
+        lower.startsWith("penalty on")
+      ) {
+        return credits;
+      }
+
       const getPartInfo = (idx) => {
         const p = participants[idx];
         const ath = p?.athlete || {};
@@ -17825,63 +17863,85 @@
         };
       };
 
-      if (typeLower.includes("field goal") && lower.includes("is good")) {
-        const kicker = getPartInfo(0);
-        const distMatch = text.match(/(\d+)\s+yard\s+field\s+goal/i);
-        const dist = distMatch ? Number(distMatch[1]) : yards;
-        const pts = dist >= 50 ? fg50Pts : (dist >= 40 ? fg40Pts : fg0Pts);
-        credits.push({ ...kicker, pts, desc: `${dist}yd FG` });
+      // Extract name tokens from play text when participants[] is empty (common in ESPN drive play logs)
+      // e.g. "(12:14 - 1st) L.Jackson pass short right to Z.Flowers to BAL 38 for 13 yards"
+      const bodyText = text.replace(/^\([^)]*\)\s*/, "").trim();
+
+      if (typeLower.includes("field goal") || lower.includes("field goal")) {
+        if (lower.includes("is good")) {
+          const kicker = getPartInfo(0);
+          const fgNameMatch = bodyText.match(/^([A-Z][a-zA-Z'.-]+(?:\s+[A-Z][a-zA-Z'.-]+)?)\s+\d+\s+yard\s+field\s+goal/i);
+          if (!kicker.name && fgNameMatch) kicker.name = fgNameMatch[1];
+          const distMatch = text.match(/(\d+)\s+yard\s+field\s+goal/i);
+          const dist = distMatch ? Number(distMatch[1]) : yards;
+          const pts = dist >= 50 ? fg50Pts : (dist >= 40 ? fg40Pts : fg0Pts);
+          credits.push({ ...kicker, pts, desc: `${dist}yd FG`, role: "K", bodyText });
+        }
         return credits;
       }
 
       if (lower.includes("extra point is good")) {
         const kicker = getPartInfo(0);
-        credits.push({ ...kicker, pts: xpmPts, desc: "XP Good" });
+        const xpNameMatch = bodyText.match(/^([A-Z][a-zA-Z'.-]+(?:\s+[A-Z][a-zA-Z'.-]+)?)\s+extra\s+point/i);
+        if (!kicker.name && xpNameMatch) kicker.name = xpNameMatch[1];
+        credits.push({ ...kicker, pts: xpmPts, desc: "XP Good", role: "K", bodyText });
         return credits;
       }
 
-      if (typeLower.includes("pass") || lower.includes(" pass ")) {
+      const passMatch = bodyText.match(/^([A-Z][a-zA-Z'.-]+(?:\s+[A-Z][a-zA-Z'.-]+)?)\s+pass\b(?:.*?\bto\s+([A-Z][a-zA-Z'.-]+(?:\s+[A-Z][a-zA-Z'.-]+)?))?/i);
+      if (typeLower.includes("pass") || passMatch) {
         const passer = getPartInfo(0);
         const receiver = getPartInfo(1);
+        if (!passer.name && passMatch?.[1]) passer.name = passMatch[1];
+        if (!receiver.name && passMatch?.[2]) receiver.name = passMatch[2];
+
         const isInt = typeLower.includes("interception") || lower.includes("intercepted");
         const isTd = isScoring && (typeLower.includes("touchdown") || lower.includes("touchdown"));
-        const isComplete = !isInt && !lower.includes("incomplete") && !typeLower.includes("incompletion") && !typeLower.includes("sack");
+        const isComplete = !isInt && !lower.includes("incomplete") && !typeLower.includes("incompletion") && !typeLower.includes("sack") && !lower.includes(" sacked ");
 
         if (isInt) {
           if (passer.eid || passer.name) {
-            credits.push({ ...passer, pts: passIntPts, desc: "INT thrown" });
+            credits.push({ ...passer, pts: passIntPts, desc: "INT thrown", role: "PASS", bodyText });
           }
         } else if (isComplete) {
           const pPts = yards * passYdPts + (isTd ? passTdPts : 0);
           const rPts = recPts + yards * recYdPts + (isTd ? recTdPts : 0);
           if ((passer.eid || passer.name) && Math.abs(pPts) > 0.001) {
-            credits.push({ ...passer, pts: pPts, desc: isTd ? `${yards}yd TD pass` : `${yards}yd pass` });
+            credits.push({ ...passer, pts: pPts, desc: isTd ? `${yards}yd TD pass` : `${yards}yd pass`, role: "PASS", bodyText });
           }
           if ((receiver.eid || receiver.name) && Math.abs(rPts) > 0.001) {
-            credits.push({ ...receiver, pts: rPts, desc: isTd ? `${yards}yd TD rec` : `${yards}yd rec` });
+            credits.push({ ...receiver, pts: rPts, desc: isTd ? `${yards}yd TD rec` : `${yards}yd rec`, role: "REC", bodyText });
           }
         }
-      } else if (typeLower.includes("rush") || typeLower.includes("run") || lower.includes(" up the middle") || lower.includes(" left end") || lower.includes(" right end") || lower.includes(" left tackle") || lower.includes(" right tackle") || lower.includes(" left guard") || lower.includes(" right guard") || lower.includes(" scrambles")) {
+      } else if (
+        typeLower.includes("rush") ||
+        typeLower.includes("run") ||
+        /\b(up the middle|left end|right end|left tackle|right tackle|left guard|right guard|scrambles|kneels)\b/i.test(bodyText)
+      ) {
         const rusher = getPartInfo(0);
+        const rushNameMatch = bodyText.match(/^([A-Z][a-zA-Z'.-]+(?:\s+[A-Z][a-zA-Z'.-]+)?)\s+(?:up the middle|left|right|scrambles|rush|run)/i);
+        if (!rusher.name && rushNameMatch?.[1]) rusher.name = rushNameMatch[1];
         const isTd = isScoring && (typeLower.includes("touchdown") || lower.includes("touchdown"));
         const rPts = yards * rushYdPts + (isTd ? rushTdPts : 0);
         if ((rusher.eid || rusher.name) && Math.abs(rPts) > 0.001) {
-          credits.push({ ...rusher, pts: rPts, desc: isTd ? `${yards}yd TD rush` : `${yards}yd rush` });
+          credits.push({ ...rusher, pts: rPts, desc: isTd ? `${yards}yd TD rush` : `${yards}yd rush`, role: "RUSH", bodyText });
         }
       }
 
       if (lower.includes("fumble") && lower.includes("recovered by") && lower.includes("lost")) {
         const fumbler = getPartInfo(0);
+        const fumNameMatch = bodyText.match(/^([A-Z][a-zA-Z'.-]+(?:\s+[A-Z][a-zA-Z'.-]+)?)\s+.*fumble/i);
+        if (!fumbler.name && fumNameMatch?.[1]) fumbler.name = fumNameMatch[1];
         if (fumbler.eid || fumbler.name) {
-          credits.push({ ...fumbler, pts: fumLostPts, desc: "Fumble lost" });
+          credits.push({ ...fumbler, pts: fumLostPts, desc: "Fumble lost", role: "FUM", bodyText });
         }
       }
 
       if (lower.includes("two-point conversion") && lower.includes("succeeds")) {
         const p0 = getPartInfo(0);
         const p1 = getPartInfo(1);
-        if (p0.eid || p0.name) credits.push({ ...p0, pts: twoPtPts, desc: "2PT conv" });
-        if (p1.eid || p1.name) credits.push({ ...p1, pts: twoPtPts, desc: "2PT conv" });
+        if (p0.eid || p0.name) credits.push({ ...p0, pts: twoPtPts, desc: "2PT conv", role: "2PT", bodyText });
+        if (p1.eid || p1.name) credits.push({ ...p1, pts: twoPtPts, desc: "2PT conv", role: "2PT", bodyText });
       }
 
       return credits;
@@ -17890,47 +17950,39 @@
     async function loadMatchupReplayTimeline(seasonObj, weekNum, boxA, boxB, metaA, metaB) {
       const yr = String(seasonObj.season);
       const wk = Number(weekNum);
-      const cacheKey = `${yr}_${wk}_${metaA.user_id}_${metaB.user_id}_v2`;
+      const cacheKey = `${yr}_${wk}_${metaA.user_id}_${metaB.user_id}_v3`;
       if (matchupReplayCache[cacheKey]) {
         return matchupReplayCache[cacheKey];
       }
 
       const seasonType = wk <= 18 ? 2 : 3;
       const espnWk = wk <= 18 ? wk : wk - 18;
-      const sbUrl = `https://site.api.espn.com/apis/site/v2/sports/football/nfl/scoreboard?dates=${yr}&seasontype=${seasonType}&week=${espnWk}`;
-      const sbRes = await fetch(sbUrl, { credentials: "omit" });
-      if (!sbRes.ok) throw new Error("Unable to reach ESPN scoreboard for play-by-play replay.");
-      const sbData = await sbRes.json();
+      // ESPN NFL regular season year is one less than ESPN's fantasy season label if the fantasy season hasn't occurred yet
+      const currentCalendarYr = new Date().getFullYear();
+      const candidateYears = Number(yr) > currentCalendarYr ? [String(Number(yr) - 1), yr] : [yr, String(Number(yr) - 1)];
+
+      let sbData = null;
+      for (const candYr of candidateYears) {
+        const sbUrl = `https://site.api.espn.com/apis/site/v2/sports/football/nfl/scoreboard?dates=${candYr}&seasontype=${seasonType}&week=${espnWk}`;
+        const sbRes = await fetch(sbUrl, { credentials: "omit" }).catch(() => null);
+        if (sbRes && sbRes.ok) {
+          const parsed = await sbRes.json();
+          if (Array.isArray(parsed?.events) && parsed.events.length > 0) {
+            sbData = parsed;
+            break;
+          }
+        }
+      }
+      if (!sbData) throw new Error("Unable to reach ESPN scoreboard for play-by-play replay.");
 
       const lookupA = buildStarterLookupForReplay(boxA.starterRows, seasonObj);
       const lookupB = buildStarterLookupForReplay(boxB.starterRows, seasonObj);
+      const textMatchers = buildStarterTextMatchers(lookupA, lookupB);
 
-      // Check if any starter lacks a known NFL team; if so, fetch all week games so no starter is missed
-      let hasUnknownTeamStarter = false;
-      for (const lk of [lookupA, lookupB]) {
-        for (const item of [...Object.values(lk.byEspnId), ...Object.values(lk.byNormName)]) {
-          if (!item.nflTeam) hasUnknownTeamStarter = true;
-        }
-      }
-
-      const neededTeams = new Set();
-      for (const lk of [lookupA, lookupB]) {
-        for (const item of Object.values(lk.byEspnId)) if (item.nflTeam) neededTeams.add(item.nflTeam);
-        for (const item of Object.values(lk.byNormName)) if (item.nflTeam) neededTeams.add(item.nflTeam);
-        for (const tm of Object.keys(lk.defByTeam)) if (tm) neededTeams.add(tm);
-      }
-
-      const eventsToFetch = (sbData.events || []).filter(ev => {
-        if (hasUnknownTeamStarter || neededTeams.size === 0) return true;
-        const comps = ev.competitions?.[0]?.competitors || [];
-        return comps.some(c => neededTeams.has(normalizeNflTeamAbbr(c.team?.abbreviation)));
-      });
-
-      const targetEvents = eventsToFetch.length > 0 ? eventsToFetch : (sbData.events || []);
+      const targetEvents = sbData.events || [];
       const rawScoringEvents = [];
-      const gameEndTsByTeam = {};
-      let latestKickoffMs = 0;
-      let earliestKickoffMs = Infinity;
+      const gameWindowByTeam = {};
+      const allGameWindows = [];
 
       const matchStarter = (lookup, credit) => {
         if (credit.eid && lookup.byEspnId[credit.eid]) return lookup.byEspnId[credit.eid];
@@ -17947,21 +17999,19 @@
           const sumData = await sumRes.json();
 
           const kickoffMs = ev.date ? new Date(ev.date).getTime() : 0;
-          if (kickoffMs > 0) {
-            if (kickoffMs < earliestKickoffMs) earliestKickoffMs = kickoffMs;
-            if (kickoffMs > latestKickoffMs) latestKickoffMs = kickoffMs;
-          }
           const comps = ev.competitions?.[0]?.competitors || [];
           const gameTeams = comps.map(c => normalizeNflTeamAbbr(c.team?.abbreviation)).filter(Boolean);
           const gameLabel = ev.shortName || gameTeams.join(" @ ");
-          // Real NFL games span ~3h15m (11,700,000 ms) from kickoff to final whistle
-          const gameDurationMs = 11700000;
+          const gameDurationMs = 11700000; // 3h 15m
           const endTs = kickoffMs ? (kickoffMs + gameDurationMs) : 3600 * 1000;
-          for (const tm of gameTeams) {
-            gameEndTsByTeam[tm] = endTs;
+          if (kickoffMs > 0) {
+            allGameWindows.push({ kickoffMs, endTs, gameLabel });
+            for (const tm of gameTeams) {
+              gameWindowByTeam[tm] = { kickoffMs, endTs, gameLabel };
+            }
           }
 
-          // Backfill NFL team mapping for any starter whose ESPN athlete ID or name appears in boxscore
+          // Backfill NFL team mapping & ESPN athlete ID for any starter appearing in this game's boxscore
           for (const teamBox of (sumData.boxscore?.players || [])) {
             const tAbbr = normalizeNflTeamAbbr(teamBox.team?.abbreviation);
             for (const statGrp of (teamBox.statistics || [])) {
@@ -17969,8 +18019,11 @@
                 const aid = String(athRow.athlete?.id || "");
                 const aNameKey = normalizePlayerKeyForReplay(athRow.athlete?.displayName || "");
                 for (const lk of [lookupA, lookupB]) {
-                  if (aid && lk.byEspnId[aid] && !lk.byEspnId[aid].nflTeam) lk.byEspnId[aid].nflTeam = tAbbr;
-                  if (aNameKey && lk.byNormName[aNameKey] && !lk.byNormName[aNameKey].nflTeam) lk.byNormName[aNameKey].nflTeam = tAbbr;
+                  const st = (aid && lk.byEspnId[aid]) || (aNameKey && lk.byNormName[aNameKey]) || null;
+                  if (st) {
+                    if (!st.nflTeam && tAbbr) st.nflTeam = tAbbr;
+                    if (aid && !lk.byEspnId[aid]) lk.byEspnId[aid] = st;
+                  }
                 }
               }
             }
@@ -17994,15 +18047,27 @@
               const realTs = kickoffMs ? (kickoffMs + fracOfGame * gameDurationMs) : elapsedGameSecs * 1000;
               const clockTag = `Q${qtr} ${play.clock?.displayValue || ""}`.trim();
 
-              const credits = parsePlayFantasyCredits(play, seasonObj.scoring_settings);
+              const credits = parsePlayFantasyCredits(play, seasonObj.scoring_settings, textMatchers);
               for (const cr of credits) {
-                const stA = matchStarter(lookupA, cr);
+                let stA = matchStarter(lookupA, cr);
+                let stB = matchStarter(lookupB, cr);
+
+                // Fallback regex match against play text if participant name format differed
+                if (!stA && !stB && cr.bodyText) {
+                  for (const m of textMatchers) {
+                    if (m.rx.test(cr.bodyText)) {
+                      if (m.side === "A") stA = m.starter;
+                      else stB = m.starter;
+                      break;
+                    }
+                  }
+                }
+
                 if (stA) {
                   if (!stA.nflTeam && offTeam) stA.nflTeam = offTeam;
                   stA.rawPts += cr.pts;
                   stA.events.push({ realTs, elapsedGameSecs, clockTag, gameLabel, playerName: stA.name, desc: cr.desc, rawPts: cr.pts, side: "A" });
                 }
-                const stB = matchStarter(lookupB, cr);
                 if (stB) {
                   if (!stB.nflTeam && offTeam) stB.nflTeam = offTeam;
                   stB.rawPts += cr.pts;
@@ -18052,22 +18117,29 @@
             }
           }
 
-          // Final D/ST points-allowed adjustment at end of game
+          // Spread D/ST points-allowed / yardage tier across the 4 quarters of the game so it doesn't spike at FINAL
           for (const tm of gameTeams) {
-            if (lookupA.defByTeam[tm]) {
-              const dA = lookupA.defByTeam[tm];
-              const remA = dA.finalPts - dA.rawPts;
-              if (Math.abs(remA) > 0.01) {
-                dA.events.push({ realTs: endTs, elapsedGameSecs: 3600, clockTag: "FINAL", gameLabel, playerName: dA.name, desc: "PA / Yardage Tier", rawPts: remA, side: "A" });
-                dA.rawPts = dA.finalPts;
-              }
-            }
-            if (lookupB.defByTeam[tm]) {
-              const dB = lookupB.defByTeam[tm];
-              const remB = dB.finalPts - dB.rawPts;
-              if (Math.abs(remB) > 0.01) {
-                dB.events.push({ realTs: endTs, elapsedGameSecs: 3600, clockTag: "FINAL", gameLabel, playerName: dB.name, desc: "PA / Yardage Tier", rawPts: remB, side: "B" });
-                dB.rawPts = dB.finalPts;
+            for (const [side, lk] of [["A", lookupA], ["B", lookupB]]) {
+              const dSt = lk.defByTeam[tm];
+              if (!dSt) continue;
+              const rem = dSt.finalPts - dSt.rawPts;
+              if (Math.abs(rem) > 0.01) {
+                const qSlice = rem / 4;
+                for (let q = 1; q <= 4; q++) {
+                  const qElapsed = q * 900;
+                  const qTs = kickoffMs ? (kickoffMs + (q / 4) * gameDurationMs) : qElapsed * 1000;
+                  dSt.events.push({
+                    realTs: qTs,
+                    elapsedGameSecs: qElapsed,
+                    clockTag: `End Q${q}`,
+                    gameLabel,
+                    playerName: dSt.name,
+                    desc: "PA / Yardage Pace",
+                    rawPts: qSlice,
+                    side
+                  });
+                }
+                dSt.rawPts = dSt.finalPts;
               }
             }
           }
@@ -18076,12 +18148,17 @@
         }
       }));
 
-      const fallbackEndTs = latestKickoffMs > 0
-        ? (latestKickoffMs + 11700000)
-        : (rawScoringEvents.length > 0 ? Math.max(...rawScoringEvents.map(e => e.realTs)) : 3600000);
+      // Pick primary Sunday 1pm window as fallback for any starter whose NFL game wasn't matched
+      allGameWindows.sort((a, b) => a.kickoffMs - b.kickoffMs);
+      const sundayWindow = allGameWindows.find(w => {
+        const day = new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", weekday: "short" }).format(new Date(w.kickoffMs));
+        return day === "Sun";
+      }) || allGameWindows[0] || { kickoffMs: 0, endTs: 11700000, gameLabel: "NFL Game" };
 
-      // Calibrate each starter's play events proportionally so cumulative totals match the exact official boxscore final points
-      const collectCalibrated = (lookup) => {
+      // Calibrate each starter's play events proportionally so cumulative totals match the exact official boxscore final points.
+      // If a starter had 0 matched play-by-play events, pace their points incrementally across Q1–Q4 of their NFL game window
+      // instead of creating a giant vertical jump at a single timestamp.
+      const collectCalibrated = (lookup, side) => {
         const seen = new Set();
         const allStarters = [
           ...Object.values(lookup.byEspnId),
@@ -18093,17 +18170,24 @@
           seen.add(st);
           if (st.events.length === 0) {
             if (Math.abs(st.finalPts) > 0.001) {
-              const tmEndTs = (st.nflTeam && gameEndTsByTeam[st.nflTeam]) ? gameEndTsByTeam[st.nflTeam] : fallbackEndTs;
-              rawScoringEvents.push({
-                realTs: tmEndTs,
-                elapsedGameSecs: 3600,
-                clockTag: "FINAL",
-                gameLabel: st.nflTeam || "Boxscore",
-                playerName: st.name,
-                desc: "Official Boxscore",
-                ptsDelta: st.finalPts,
-                side: lookup === lookupA ? "A" : "B"
-              });
+              const win = (st.nflTeam && gameWindowByTeam[st.nflTeam]) ? gameWindowByTeam[st.nflTeam] : sundayWindow;
+              const span = Math.max(3600000, win.endTs - win.kickoffMs);
+              const steps = 8;
+              const slice = st.finalPts / steps;
+              for (let sIdx = 1; sIdx <= steps; sIdx++) {
+                const frac = sIdx / steps;
+                const qNum = Math.min(4, Math.ceil(frac * 4));
+                rawScoringEvents.push({
+                  realTs: win.kickoffMs + frac * span,
+                  elapsedGameSecs: Math.round(frac * 3600),
+                  clockTag: `Q${qNum}`,
+                  gameLabel: win.gameLabel || st.nflTeam || "Game Pace",
+                  playerName: st.name,
+                  desc: "Game Pace",
+                  ptsDelta: slice,
+                  side
+                });
+              }
             }
             continue;
           }
@@ -18124,14 +18208,13 @@
         }
       };
 
-      collectCalibrated(lookupA);
-      collectCalibrated(lookupB);
+      collectCalibrated(lookupA, "A");
+      collectCalibrated(lookupB, "B");
 
       rawScoringEvents.sort((a, b) => a.realTs - b.realTs || a.elapsedGameSecs - b.elapsedGameSecs);
 
-      // Build a compressed-idle timeline: keep every minute of live game action proportional,
-      // while capping overnight/multi-day idle gaps between Thu / Sun 1pm / Sun 4pm / SNF / MNF at 15 minutes
-      // so the X-axis has crisp minute-by-minute resolution across all game windows instead of flat multi-day plateaus.
+      // Compress multi-hour/multi-day idle gaps between game windows (e.g., Thu -> Sun 1pm -> Sun 4pm -> SNF -> MNF)
+      // to 15 minutes while keeping every minute of active play proportional.
       const MAX_IDLE_GAP_MS = 15 * 60 * 1000;
       const effectivePosMs = [];
       for (let i = 0; i < rawScoringEvents.length; i++) {
