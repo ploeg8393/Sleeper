@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="League Ledger" />
-  <title>League Ledger V5.47 — Multi-Season Analytics</title>
+  <title>League Ledger V5.49 — Multi-Season Analytics</title>
   <style>
     :root {
       color-scheme: dark;
@@ -609,6 +609,48 @@
       height: 100%;
       position: absolute;
       top: 0;
+    }
+
+    td.nullified-col-loading-cell {
+      background: rgba(34, 53, 71, 0.55) !important;
+      text-align: center;
+      vertical-align: middle;
+      padding: 12px 10px;
+      min-width: 118px;
+      border-left: 1px solid rgba(162, 174, 188, 0.07);
+    }
+
+    .nullified-col-loader-box {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      white-space: normal;
+    }
+
+    .nullified-col-spinner {
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      border: 2.5px solid var(--border-strong);
+      border-top-color: var(--accent);
+      animation: splashSpin 0.8s linear infinite;
+    }
+
+    .nullified-col-progress-track {
+      width: 84px;
+      height: 5px;
+      border-radius: 999px;
+      background: var(--bg-canvas);
+      border: 1px solid var(--border-strong);
+      overflow: hidden;
+    }
+
+    .nullified-col-progress-fill {
+      height: 100%;
+      background: var(--accent);
+      transition: width 0.2s ease;
     }
 
     .h2h-grid {
@@ -3086,7 +3128,7 @@
 
   <div class="app-top-banner" id="topAppBanner">
     <span>League Ledger</span>
-    <span class="version-pill" id="appVersionBadge">V5.47</span>
+    <span class="version-pill" id="appVersionBadge">V5.49</span>
   </div>
 
   <div id="loadingSplashScreen" class="loading-splash hidden" role="status" aria-live="polite">
@@ -4623,7 +4665,7 @@
     /* ==========================================================================
        1. HARDCODED LEAGUE ID, CACHE KEYS & AUTOMATIC THEME SYNC
        ========================================================================== */
-    const APP_VERSION = "V5.47";
+    const APP_VERSION = "V5.49";
     const CUSTOM_RULES_LEAGUE_ID = "1389754082821947392";
     const SLEEPER_BASE = "https://api.sleeper.app/v1";
     const ESPN_BASE = "https://lm-api-reads.fantasy.espn.com/apis/v3/games/ffl";
@@ -17075,7 +17117,37 @@
       } catch (e) {}
     }
 
-    async function fetchWeekNullifiedPlaysRaw(seasonYear, weekNum, scoringSettings) {
+    const scoreboardWeekMemCache = {};
+
+    async function fetchEspnScoreboardCached(candYr, seasonType, espnWk) {
+      const sbKey = `${candYr}_${seasonType}_${espnWk}`;
+      if (scoreboardWeekMemCache[sbKey]) return scoreboardWeekMemCache[sbKey];
+      const sbUrl = `https://site.api.espn.com/apis/site/v2/sports/football/nfl/scoreboard?dates=${candYr}&seasontype=${seasonType}&week=${espnWk}`;
+      const sbRes = await fetch(sbUrl, { credentials: "omit" }).catch(() => null);
+      if (!sbRes || !sbRes.ok) return null;
+      const parsed = await sbRes.json();
+      if (Array.isArray(parsed?.events) && parsed.events.length > 0) {
+        scoreboardWeekMemCache[sbKey] = parsed;
+        return parsed;
+      }
+      return null;
+    }
+
+    function collectWeekActiveNflTeams(seasonObj, weekNum) {
+      const teams = new Set();
+      const entries = seasonObj?.matchups_by_week?.[String(weekNum)] || [];
+      for (const e of entries) {
+        if (!e || (e.matchup_id === null || e.matchup_id === undefined)) continue;
+        for (const pid of (e.starters || [])) {
+          if (!pid || isEmptyLineupSlotPid(pid)) continue;
+          const tm = getPlayerNflTeam(pid);
+          if (tm) teams.add(tm);
+        }
+      }
+      return teams;
+    }
+
+    async function fetchWeekNullifiedPlaysRaw(seasonYear, weekNum, scoringSettings, seasonObj = null) {
       const yr = String(seasonYear);
       const wk = Number(weekNum);
       const cacheKey = `${yr}_${wk}`;
@@ -17090,14 +17162,10 @@
 
       let sbData = null;
       for (const candYr of candidateYears) {
-        const sbUrl = `https://site.api.espn.com/apis/site/v2/sports/football/nfl/scoreboard?dates=${candYr}&seasontype=${seasonType}&week=${espnWk}`;
-        const sbRes = await fetch(sbUrl, { credentials: "omit" }).catch(() => null);
-        if (sbRes && sbRes.ok) {
-          const parsed = await sbRes.json();
-          if (Array.isArray(parsed?.events) && parsed.events.length > 0) {
-            sbData = parsed;
-            break;
-          }
+        const parsed = await fetchEspnScoreboardCached(candYr, seasonType, espnWk);
+        if (parsed) {
+          sbData = parsed;
+          break;
         }
       }
 
@@ -17105,9 +17173,19 @@
         return null;
       }
 
+      // Filter NFL events down to games featuring teams with starters in this league week to cut network/parse work
+      const activeTeams = seasonObj ? collectWeekActiveNflTeams(seasonObj, wk) : new Set();
+      const relevantEvents = activeTeams.size > 0
+        ? sbData.events.filter(ev => {
+            const comps = ev.competitions?.[0]?.competitors || [];
+            return comps.some(c => activeTeams.has(normalizeNflTeamAbbr(c.team?.abbreviation)));
+          })
+        : sbData.events;
+      const eventsToScan = relevantEvents.length > 0 ? relevantEvents : sbData.events;
+
       const weekNullifiedList = [];
 
-      await Promise.all(sbData.events.map(async (ev) => {
+      await Promise.all(eventsToScan.map(async (ev) => {
         try {
           const sumUrl = `https://site.api.espn.com/apis/site/v2/sports/football/nfl/summary?event=${ev.id}`;
           const sumRes = await fetch(sumUrl, { credentials: "omit" });
@@ -17123,7 +17201,6 @@
             ...(sumData.drives?.current ? [sumData.drives.current] : [])
           ];
 
-          // Flatten drives sequentially so we can inspect same-drive plays and detect opponent offensive snaps
           const flatPlays = [];
           allDrives.forEach((drv, dIdx) => {
             const offTeam = normalizeNflTeamAbbr(drv.team?.abbreviation);
@@ -17167,14 +17244,13 @@
 
           for (let idx = 0; idx < flatPlays.length; idx++) {
             const item = flatPlays[idx];
-            const { driveIdx, driveNum, offTeam, defTeam, play } = item;
+            const { driveIdx, driveNum, defTeam, play } = item;
             const penStatus = isNullifiedPlay(play);
             if (!penStatus.nullified) continue;
 
             const qtr = Number(play.period?.number || 1);
             const clockTag = `Q${qtr} ${play.clock?.displayValue || ""}`.trim();
 
-            // Check if a subsequent play on the SAME drive (before any opposing offensive snap) scores a valid TD
             let sameDriveTdPlayerKeys = null;
             let sameDriveTdClock = "";
             for (let j = idx + 1; j < flatPlays.length; j++) {
@@ -17203,8 +17279,6 @@
               );
 
               if (matchedSameDriveTd) {
-                // Player scored a valid TD later on the same drive without an opponent offensive snap in between:
-                // net TD points lost = 0 (keep yardage/rec difference if any, or 0 TD loss)
                 const tdPtsVal = cr.role === "PASS"
                   ? Number(scoringSettings?.pass_td ?? 4)
                   : (cr.role === "RUSH" || cr.role === "REC")
@@ -17294,28 +17368,78 @@
       return weekNullifiedList;
     }
 
+    let nullifiedScanProgress = { active: false, completed: 0, total: 0, pct: 0 };
+
+    function computeNullifiedScopeProgress(seasonFilter) {
+      const targetSeasons = seasonFilter === "ALL"
+        ? appData.seasons
+        : appData.seasons.filter(s => s.season === seasonFilter);
+      let total = 0;
+      let done = 0;
+      for (const s of targetSeasons) {
+        const yr = String(s.season);
+        for (const [wkStr, entries] of Object.entries(s.matchups_by_week || {})) {
+          const wk = Number(wkStr);
+          if (!wk || !Array.isArray(entries) || entries.every(e => Number(e.points || 0) === 0)) continue;
+          total++;
+          if (Array.isArray(nullifiedWeekMemCache[`${yr}_${wk}`])) {
+            done++;
+          }
+        }
+      }
+      const pct = total > 0 ? Math.min(100, Math.round((done / total) * 100)) : 100;
+      return { done, total, pct };
+    }
+
     async function ensureNullifiedFlipsForSeasons(seasons) {
       if (nullifiedScanInFlight || !Array.isArray(seasons) || seasons.length === 0) return;
       nullifiedScanInFlight = true;
       try {
         const jobs = [];
+        let alreadyDone = 0;
         for (const s of seasons) {
           const yr = String(s.season);
           for (const [wkStr, entries] of Object.entries(s.matchups_by_week || {})) {
             const wk = Number(wkStr);
             if (!wk || !Array.isArray(entries) || entries.every(e => Number(e.points || 0) === 0)) continue;
             const cacheKey = `${yr}_${wk}`;
-            if (Array.isArray(nullifiedWeekMemCache[cacheKey])) continue;
-            jobs.push({ yr, wk, scoring: s.scoring_settings || {} });
+            if (Array.isArray(nullifiedWeekMemCache[cacheKey])) {
+              alreadyDone++;
+              continue;
+            }
+            jobs.push({ yr, wk, scoring: s.scoring_settings || {}, seasonObj: s });
           }
         }
-        if (jobs.length === 0) return;
-
-        for (let i = 0; i < jobs.length; i += 4) {
-          const batch = jobs.slice(i, i + 4);
-          await Promise.all(batch.map(j => fetchWeekNullifiedPlaysRaw(j.yr, j.wk, j.scoring)));
+        if (jobs.length === 0) {
+          nullifiedScanProgress = { active: false, completed: alreadyDone, total: alreadyDone, pct: 100 };
+          return;
         }
 
+        const totalAll = alreadyDone + jobs.length;
+        nullifiedScanProgress = {
+          active: true,
+          completed: alreadyDone,
+          total: totalAll,
+          pct: Math.round((alreadyDone / Math.max(1, totalAll)) * 100)
+        };
+        renderCloseGamesCard();
+
+        // Run in batches of 10 weeks and update % loaded indicator live across the Nullified Flip columns
+        for (let i = 0; i < jobs.length; i += 10) {
+          const batch = jobs.slice(i, i + 10);
+          await Promise.all(batch.map(j => fetchWeekNullifiedPlaysRaw(j.yr, j.wk, j.scoring, j.seasonObj)));
+          const completedNow = alreadyDone + Math.min(jobs.length, i + batch.length);
+          nullifiedScanProgress = {
+            active: completedNow < totalAll,
+            completed: completedNow,
+            total: totalAll,
+            pct: Math.min(100, Math.round((completedNow / Math.max(1, totalAll)) * 100))
+          };
+          renderCloseGamesCard();
+          await new Promise(r => setTimeout(r, 20));
+        }
+
+        nullifiedScanProgress = { active: false, completed: totalAll, total: totalAll, pct: 100 };
         renderCloseGamesCard();
         if (!document.getElementById("closeGamesModalBackdrop").classList.contains("hidden")) {
           renderCloseGamesModalContent();
@@ -17677,22 +17801,52 @@
       const filter = getSelectedSeason();
       const threshold = getCloseGameThreshold();
       const { rows: rawRows, hasUncachedNullifiedWeeks } = computeCloseGamesAndComebacks(filter, threshold);
+      const scopeProg = computeNullifiedScopeProgress(filter);
+      const showNullifiedOverlay = hasUncachedNullifiedWeeks || nullifiedScanProgress.active;
 
       const descEl = document.getElementById("closeGamesCardDesc");
       if (descEl) {
-        const scanStatus = hasUncachedNullifiedWeeks
-          ? ` <span style="color:var(--accent); font-weight:600;">(Scanning play-by-play for nullified flips…)</span>`
-          : "";
-        descEl.innerHTML = `Tracks games decided by less than <strong>${threshold.toFixed(1)} pt${threshold === 1 ? "" : "s"}</strong>, <strong>Comeback</strong> results (trailed entering MNF), and <strong>Nullified Flips</strong> (outcome flips if penalty-voided plays stood). Tap any count to view the games.${scanStatus}`;
+        descEl.innerHTML = `Tracks games decided by less than <strong>${threshold.toFixed(1)} pt${threshold === 1 ? "" : "s"}</strong>, <strong>Comeback</strong> results (trailed entering MNF), and <strong>Nullified Flips</strong> (outcome flips if penalty-voided plays stood). Tap any count to view the games.`;
       }
 
       const rows = sortRowsGeneric(rawRows.filter(r => isIncludedTeam(r.user_id)), "closeGames", {
         closeWinPct: r => (r.closeWins + r.closeLosses) > 0 ? r.closeWinPct : -1
       });
 
-      document.getElementById("closeGamesBody").innerHTML = rows.map(r => {
+      document.getElementById("closeGamesBody").innerHTML = rows.map((r, rowIdx) => {
         const totalClose = r.closeWins + r.closeLosses;
         const pctLabel = totalClose > 0 ? `${r.closeWinPct.toFixed(0)}%` : "-";
+        let nullifiedColsHtml = "";
+        if (showNullifiedOverlay) {
+          if (rowIdx === 0) {
+            nullifiedColsHtml = `
+              <td colspan="2" rowspan="${rows.length}" class="nullified-col-loading-cell grp-divider">
+                <div class="nullified-col-loader-box">
+                  <div class="nullified-col-spinner"></div>
+                  <div style="font-size:11px; font-weight:800; color:var(--accent);">${scopeProg.pct}% Loaded</div>
+                  <div class="nullified-col-progress-track">
+                    <div class="nullified-col-progress-fill" style="width:${scopeProg.pct}%;"></div>
+                  </div>
+                  <div style="font-size:9.5px; color:var(--text-secondary); line-height:1.25;">
+                    Scanning play-by-play<br/>(${scopeProg.done}/${scopeProg.total} wks)
+                  </div>
+                </div>
+              </td>
+            `;
+          }
+        } else {
+          nullifiedColsHtml = `
+            <td class="grp-divider" style="text-align:center;">
+              <button type="button" class="luck-pill-btn ${r.nullifiedFlipWins > 0 ? "win" : "zero"}"
+                onclick="openCloseGamesModal('${r.user_id}', 'NULLIFIED_FLIP_WIN')">${r.nullifiedFlipWins}</button>
+            </td>
+            <td style="text-align:center;">
+              <button type="button" class="luck-pill-btn ${r.nullifiedFlipLosses > 0 ? "loss" : "zero"}"
+                onclick="openCloseGamesModal('${r.user_id}', 'NULLIFIED_FLIP_LOSS')">${r.nullifiedFlipLosses}</button>
+            </td>
+          `;
+        }
+
         return `
           <tr>
             <td title="${r.name}">
@@ -17718,14 +17872,7 @@
               <button type="button" class="luck-pill-btn ${r.comebackLosses > 0 ? "loss" : "zero"}"
                 onclick="openCloseGamesModal('${r.user_id}', 'COMEBACK_LOSS')">${r.comebackLosses}</button>
             </td>
-            <td class="grp-divider" style="text-align:center;">
-              <button type="button" class="luck-pill-btn ${r.nullifiedFlipWins > 0 ? "win" : "zero"}"
-                onclick="openCloseGamesModal('${r.user_id}', 'NULLIFIED_FLIP_WIN')">${r.nullifiedFlipWins}</button>
-            </td>
-            <td style="text-align:center;">
-              <button type="button" class="luck-pill-btn ${r.nullifiedFlipLosses > 0 ? "loss" : "zero"}"
-                onclick="openCloseGamesModal('${r.user_id}', 'NULLIFIED_FLIP_LOSS')">${r.nullifiedFlipLosses}</button>
-            </td>
+            ${nullifiedColsHtml}
           </tr>
         `;
       }).join("");
