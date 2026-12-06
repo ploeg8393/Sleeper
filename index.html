@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="League Ledger" />
-  <title>League Ledger V5.46 — Multi-Season Analytics</title>
+  <title>League Ledger V5.47 — Multi-Season Analytics</title>
   <style>
     :root {
       color-scheme: dark;
@@ -3086,7 +3086,7 @@
 
   <div class="app-top-banner" id="topAppBanner">
     <span>League Ledger</span>
-    <span class="version-pill" id="appVersionBadge">V5.46</span>
+    <span class="version-pill" id="appVersionBadge">V5.47</span>
   </div>
 
   <div id="loadingSplashScreen" class="loading-splash hidden" role="status" aria-live="polite">
@@ -4623,7 +4623,7 @@
     /* ==========================================================================
        1. HARDCODED LEAGUE ID, CACHE KEYS & AUTOMATIC THEME SYNC
        ========================================================================== */
-    const APP_VERSION = "V5.46";
+    const APP_VERSION = "V5.47";
     const CUSTOM_RULES_LEAGUE_ID = "1389754082821947392";
     const SLEEPER_BASE = "https://api.sleeper.app/v1";
     const ESPN_BASE = "https://lm-api-reads.fantasy.espn.com/apis/v3/games/ffl";
@@ -5158,7 +5158,7 @@
       applyLeagueModeUI();
     }
     const ARCHIVE_CACHE_KEY = "sleeper_vault_seasons_cache_v14";
-    const PLAYERS_CACHE_KEY = "sleeper_vault_players_compact_v5";
+    const PLAYERS_CACHE_KEY = "sleeper_vault_players_compact_v6";
     const PLAYERS_TS_KEY = "sleeper_vault_players_ts_v5";
     const MNF_SCHEDULE_CACHE_KEY = "sleeper_vault_mnf_schedule_v3";
     const CLOSE_GAME_THRESHOLD_KEY = "sleeper_vault_close_threshold_v1";
@@ -17059,7 +17059,7 @@
       }
     }
 
-    const NULLIFIED_WEEK_CACHE_KEY = "league_ledger_nullified_week_cache_v2";
+    const NULLIFIED_WEEK_CACHE_KEY = "league_ledger_nullified_week_cache_v3";
     let nullifiedWeekMemCache = (() => {
       try {
         return JSON.parse(localStorage.getItem(NULLIFIED_WEEK_CACHE_KEY) || "{}");
@@ -17123,76 +17123,166 @@
             ...(sumData.drives?.current ? [sumData.drives.current] : [])
           ];
 
-          for (const drv of allDrives) {
+          // Flatten drives sequentially so we can inspect same-drive plays and detect opponent offensive snaps
+          const flatPlays = [];
+          allDrives.forEach((drv, dIdx) => {
             const offTeam = normalizeNflTeamAbbr(drv.team?.abbreviation);
             const defTeam = gameTeams.find(t => t && t !== offTeam) || "";
+            const driveNum = Number(drv.number || dIdx + 1);
+            (drv.plays || []).forEach((play, pIdx) => {
+              const pOffTeam = normalizeNflTeamAbbr(play.start?.team?.abbreviation || play.team?.abbreviation || offTeam);
+              const pText = String(play.text || "");
+              const pType = String(play.type?.text || "");
+              const isOppOffSnap = Boolean(
+                pOffTeam &&
+                offTeam &&
+                pOffTeam !== offTeam &&
+                !/timeout|end of|coin toss|kickoff|punt|field goal/i.test(`${pType} ${pText}`)
+              );
+              flatPlays.push({
+                driveIdx: dIdx,
+                driveNum,
+                playIdx: pIdx,
+                offTeam,
+                defTeam,
+                isOppOffSnap,
+                play
+              });
+            });
+          });
 
-            for (const play of (drv.plays || [])) {
-              const penStatus = isNullifiedPlay(play);
-              if (!penStatus.nullified) continue;
+          const getScoringTdPlayerKeys = (validPlay) => {
+            const keys = new Set();
+            const vPen = isNullifiedPlay(validPlay);
+            if (vPen.nullified || vPen.isPenaltyOnly) return keys;
+            const vCredits = parsePlayFantasyCredits(validPlay, scoringSettings, [], false);
+            for (const vc of vCredits) {
+              if (!/\bTD\b/i.test(String(vc.desc || ""))) continue;
+              if (vc.eid) keys.add(`eid:${vc.eid}`);
+              const nKey = normalizePlayerKeyForReplay(vc.name || "");
+              if (nKey.length >= 3) keys.add(`name:${nKey}`);
+            }
+            return keys;
+          };
 
-              const qtr = Number(play.period?.number || 1);
-              const clockTag = `Q${qtr} ${play.clock?.displayValue || ""}`.trim();
+          for (let idx = 0; idx < flatPlays.length; idx++) {
+            const item = flatPlays[idx];
+            const { driveIdx, driveNum, offTeam, defTeam, play } = item;
+            const penStatus = isNullifiedPlay(play);
+            if (!penStatus.nullified) continue;
 
-              const credits = parsePlayFantasyCredits(play, scoringSettings, [], true);
-              for (const cr of credits) {
-                if (!cr.nullified || Math.abs(cr.pts) <= 0.001) continue;
+            const qtr = Number(play.period?.number || 1);
+            const clockTag = `Q${qtr} ${play.clock?.displayValue || ""}`.trim();
+
+            // Check if a subsequent play on the SAME drive (before any opposing offensive snap) scores a valid TD
+            let sameDriveTdPlayerKeys = null;
+            let sameDriveTdClock = "";
+            for (let j = idx + 1; j < flatPlays.length; j++) {
+              const nxt = flatPlays[j];
+              if (nxt.driveIdx !== driveIdx) break;
+              if (nxt.isOppOffSnap) break;
+              const nxtTdKeys = getScoringTdPlayerKeys(nxt.play);
+              if (nxtTdKeys.size > 0) {
+                sameDriveTdPlayerKeys = nxtTdKeys;
+                sameDriveTdClock = `Q${Number(nxt.play.period?.number || qtr)} ${nxt.play.clock?.displayValue || ""}`.trim();
+                break;
+              }
+            }
+
+            const credits = parsePlayFantasyCredits(play, scoringSettings, [], true);
+            for (const cr of credits) {
+              if (!cr.nullified || Math.abs(cr.pts) <= 0.001) continue;
+
+              const isTdCredit = /\bTD\b/i.test(String(cr.desc || ""));
+              const crNorm = normalizePlayerKeyForReplay(cr.name || "");
+              const matchedSameDriveTd = Boolean(
+                isTdCredit &&
+                sameDriveTdPlayerKeys &&
+                ((cr.eid && sameDriveTdPlayerKeys.has(`eid:${cr.eid}`)) ||
+                 (crNorm.length >= 3 && sameDriveTdPlayerKeys.has(`name:${crNorm}`)))
+              );
+
+              if (matchedSameDriveTd) {
+                // Player scored a valid TD later on the same drive without an opponent offensive snap in between:
+                // net TD points lost = 0 (keep yardage/rec difference if any, or 0 TD loss)
+                const tdPtsVal = cr.role === "PASS"
+                  ? Number(scoringSettings?.pass_td ?? 4)
+                  : (cr.role === "RUSH" || cr.role === "REC")
+                    ? Number(scoringSettings?.rush_td ?? 6)
+                    : 0;
+                const adjustedPtsLost = Math.max(0, Number(cr.pts || 0) - tdPtsVal);
                 weekNullifiedList.push({
                   eid: cr.eid || "",
                   rawName: cr.name || "",
-                  normName: normalizePlayerKeyForReplay(cr.name || ""),
+                  normName: crNorm,
                   role: cr.role || "",
                   bodyText: cr.bodyText || "",
                   defTeam: "",
-                  desc: cr.desc,
-                  ptsLost: cr.pts,
-                  penaltyReason: penStatus.reason || "Penalty",
+                  desc: `${cr.desc} (Same-Drive TD @ ${sameDriveTdClock})`,
+                  ptsLost: adjustedPtsLost,
+                  penaltyReason: `${penStatus.reason || "Penalty"} • Made up on Drive #${driveNum}`,
                   gameLabel,
                   clockTag,
                   playText: cr.fullText || String(play.text || "")
                 });
+                continue;
               }
 
-              const pLower = String(play.text || "").toLowerCase();
-              const tLower = String(play.type?.text || "").toLowerCase();
-              if (defTeam) {
-                let defPts = 0;
-                let defDesc = "";
-                if (tLower.includes("sack") || pLower.includes(" sacked ")) {
-                  defPts += Number(scoringSettings?.sack ?? 1);
-                  defDesc = "Sack";
-                }
-                if (tLower.includes("interception") || pLower.includes("intercepted")) {
-                  defPts += Number(scoringSettings?.int ?? 2);
-                  defDesc = defDesc ? `${defDesc} + INT` : "Interception";
-                }
-                if (pLower.includes("fumble") && pLower.includes("recovered by") && pLower.includes("lost")) {
-                  defPts += Number(scoringSettings?.fum_rec ?? 2);
-                  defDesc = defDesc ? `${defDesc} + Fum Rec` : "Fumble Rec";
-                }
-                if ((tLower.includes("touchdown") || pLower.includes("touchdown")) && (tLower.includes("interception") || tLower.includes("fumble") || tLower.includes("punt return") || tLower.includes("kickoff return") || tLower.includes("blocked"))) {
-                  defPts += Number(scoringSettings?.def_td ?? 6);
-                  defDesc = "D/ST TD";
-                }
-                if (tLower.includes("safety") || pLower.includes(" safety")) {
-                  defPts += Number(scoringSettings?.safe ?? 2);
-                  defDesc = "Safety";
-                }
-                if (defPts !== 0) {
-                  weekNullifiedList.push({
-                    eid: "",
-                    rawName: "",
-                    normName: "",
-                    bodyText: "",
-                    defTeam,
-                    desc: defDesc,
-                    ptsLost: defPts,
-                    penaltyReason: penStatus.reason || "Penalty",
-                    gameLabel,
-                    clockTag,
-                    playText: String(play.text || "")
-                  });
-                }
+              weekNullifiedList.push({
+                eid: cr.eid || "",
+                rawName: cr.name || "",
+                normName: crNorm,
+                role: cr.role || "",
+                bodyText: cr.bodyText || "",
+                defTeam: "",
+                desc: `${cr.desc} (Drv #${driveNum})`,
+                ptsLost: cr.pts,
+                penaltyReason: penStatus.reason || "Penalty",
+                gameLabel,
+                clockTag,
+                playText: cr.fullText || String(play.text || "")
+              });
+            }
+
+            const pLower = String(play.text || "").toLowerCase();
+            const tLower = String(play.type?.text || "").toLowerCase();
+            if (defTeam) {
+              let defPts = 0;
+              let defDesc = "";
+              if (tLower.includes("sack") || pLower.includes(" sacked ")) {
+                defPts += Number(scoringSettings?.sack ?? 1);
+                defDesc = "Sack";
+              }
+              if (tLower.includes("interception") || pLower.includes("intercepted")) {
+                defPts += Number(scoringSettings?.int ?? 2);
+                defDesc = defDesc ? `${defDesc} + INT` : "Interception";
+              }
+              if (pLower.includes("fumble") && pLower.includes("recovered by") && pLower.includes("lost")) {
+                defPts += Number(scoringSettings?.fum_rec ?? 2);
+                defDesc = defDesc ? `${defDesc} + Fum Rec` : "Fumble Rec";
+              }
+              if ((tLower.includes("touchdown") || pLower.includes("touchdown")) && (tLower.includes("interception") || tLower.includes("fumble") || tLower.includes("punt return") || tLower.includes("kickoff return") || tLower.includes("blocked"))) {
+                defPts += Number(scoringSettings?.def_td ?? 6);
+                defDesc = "D/ST TD";
+              }
+              if (tLower.includes("safety") || pLower.includes(" safety")) {
+                defPts += Number(scoringSettings?.safe ?? 2);
+                defDesc = "Safety";
+              }
+              if (defPts !== 0) {
+                weekNullifiedList.push({
+                  eid: "",
+                  rawName: "",
+                  normName: "",
+                  bodyText: "",
+                  defTeam,
+                  desc: `${defDesc} (Drv #${driveNum})`,
+                  ptsLost: defPts,
+                  penaltyReason: penStatus.reason || "Penalty",
+                  gameLabel,
+                  clockTag,
+                  playText: String(play.text || "")
+                });
               }
             }
           }
@@ -17289,7 +17379,7 @@
           );
           st = roleRes.stA || null;
         }
-        if (st) {
+        if (st && Math.abs(Number(item.ptsLost || 0)) > 0.001) {
           lostPts += Number(item.ptsLost || 0);
           matchedPlays.push({
             playerName: st.name,
