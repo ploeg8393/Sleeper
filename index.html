@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="League Ledger" />
-  <title>League Ledger V5.43 — Multi-Season Analytics</title>
+  <title>League Ledger V5.44 — Multi-Season Analytics</title>
   <style>
     :root {
       color-scheme: dark;
@@ -3086,7 +3086,7 @@
 
   <div class="app-top-banner" id="topAppBanner">
     <span>League Ledger</span>
-    <span class="version-pill" id="appVersionBadge">V5.43</span>
+    <span class="version-pill" id="appVersionBadge">V5.44</span>
   </div>
 
   <div id="loadingSplashScreen" class="loading-splash hidden" role="status" aria-live="polite">
@@ -4618,7 +4618,7 @@
     /* ==========================================================================
        1. HARDCODED LEAGUE ID, CACHE KEYS & AUTOMATIC THEME SYNC
        ========================================================================== */
-    const APP_VERSION = "V5.43";
+    const APP_VERSION = "V5.44";
     const CUSTOM_RULES_LEAGUE_ID = "1389754082821947392";
     const SLEEPER_BASE = "https://api.sleeper.app/v1";
     const ESPN_BASE = "https://lm-api-reads.fantasy.espn.com/apis/v3/games/ffl";
@@ -17816,7 +17816,76 @@
       return matchers;
     }
 
-    function parsePlayFantasyCredits(play, scoringSettings, textMatchers = []) {
+    function extractPenaltyReasonFromText(text) {
+      const m = String(text || "").match(/PENALTY\s+on\s+([^,.]+(?:,\s*[^,.]+)?)/i);
+      if (m) return m[1].trim();
+      const m2 = String(text || "").match(/Penalty\s+on\s+([^,.]+)/i);
+      if (m2) return m2[1].trim();
+      return "Penalty Nullified Play";
+    }
+
+    function isNullifiedPlay(play) {
+      const text = String(play.text || "");
+      const typeText = String(play.type?.text || "");
+      const lower = text.toLowerCase();
+      const typeLower = typeText.toLowerCase();
+
+      if (
+        lower.startsWith("penalty on") ||
+        lower.startsWith("(shotgun) penalty on") ||
+        lower.startsWith("(no huddle) penalty on") ||
+        lower.startsWith("(no huddle, shotgun) penalty on")
+      ) {
+        return { isPenaltyOnly: true, nullified: false, reason: extractPenaltyReasonFromText(text) };
+      }
+
+      const hasPenalty = typeLower.includes("penalty") || lower.includes("penalty on ");
+      if (!hasPenalty) {
+        return { isPenaltyOnly: false, nullified: false, reason: "" };
+      }
+
+      const isDeclined = lower.includes("declined");
+      if (isDeclined) {
+        return { isPenaltyOnly: false, nullified: false, reason: "" };
+      }
+
+      const isNoPlay =
+        lower.includes("no play") ||
+        typeLower.includes("no play") ||
+        lower.includes("nullified") ||
+        (
+          !lower.includes("enforced between downs") &&
+          (
+            lower.includes("offensive holding") ||
+            lower.includes("illegal formation") ||
+            lower.includes("illegal shift") ||
+            lower.includes("illegal motion") ||
+            lower.includes("ineligible downfield") ||
+            lower.includes("offensive pass interference") ||
+            lower.includes("illegal block") ||
+            lower.includes("clipping") ||
+            lower.includes("hands to the face") ||
+            lower.includes("tripping") ||
+            lower.includes("illegal touch") ||
+            lower.includes("illegal forward pass") ||
+            lower.includes("intentional grounding") ||
+            lower.includes("false start") ||
+            lower.includes("offside") ||
+            lower.includes("encroachment") ||
+            lower.includes("neutral zone infraction") ||
+            lower.includes("illegal substitution") ||
+            lower.includes("too many men")
+          )
+        );
+
+      if (isNoPlay) {
+        return { isPenaltyOnly: false, nullified: true, reason: extractPenaltyReasonFromText(text) };
+      }
+
+      return { isPenaltyOnly: false, nullified: false, reason: "" };
+    }
+
+    function parsePlayFantasyCredits(play, scoringSettings, textMatchers = [], allowNullified = false) {
       const sc = scoringSettings || {};
       const recPts = Number(sc.rec ?? 1);
       const passYdPts = Number(sc.pass_yd ?? 0.04);
@@ -17837,22 +17906,39 @@
       const typeText = String(play.type?.text || "");
       const lower = text.toLowerCase();
       const typeLower = typeText.toLowerCase();
-      const yards = Number(play.statYardage || 0);
-      const isScoring = Boolean(play.scoringPlay);
       const participants = Array.isArray(play.participants) ? play.participants : [];
       const credits = [];
 
-      // Skip pre-snap penalties, timeouts, end-of-quarter markers, kickoffs, punts
       if (
         typeLower.includes("timeout") ||
         typeLower.includes("end of") ||
         typeLower.includes("coin toss") ||
         typeLower.includes("kickoff") ||
-        typeLower.includes("punt") ||
-        lower.startsWith("penalty on")
+        typeLower.includes("punt")
       ) {
         return credits;
       }
+
+      const penStatus = isNullifiedPlay(play);
+      if (penStatus.isPenaltyOnly) return credits;
+      if (penStatus.nullified && !allowNullified) return credits;
+
+      const prePenaltyText = penStatus.nullified
+        ? text.split(/\.\s*PENALTY\b|\bPENALTY\s+on\b/i)[0].trim()
+        : text;
+      const preLower = prePenaltyText.toLowerCase();
+
+      let yards = Number(play.statYardage || 0);
+      if (penStatus.nullified || yards === 0) {
+        const ydMatch = prePenaltyText.match(/\bfor\s+(-?\d+)\s+yard/i);
+        if (ydMatch) {
+          yards = Number(ydMatch[1]);
+        } else if (preLower.includes("no gain")) {
+          yards = 0;
+        }
+      }
+
+      const isScoring = Boolean(play.scoringPlay) || (penStatus.nullified && /\btouchdown\b/i.test(prePenaltyText));
 
       const getPartInfo = (idx) => {
         const p = participants[idx];
@@ -17863,28 +17949,26 @@
         };
       };
 
-      // Extract name tokens from play text when participants[] is empty (common in ESPN drive play logs)
-      // e.g. "(12:14 - 1st) L.Jackson pass short right to Z.Flowers to BAL 38 for 13 yards"
-      const bodyText = text.replace(/^\([^)]*\)\s*/, "").trim();
+      const bodyText = prePenaltyText.replace(/^\([^)]*\)\s*/, "").trim();
 
-      if (typeLower.includes("field goal") || lower.includes("field goal")) {
-        if (lower.includes("is good")) {
+      if (typeLower.includes("field goal") || preLower.includes("field goal")) {
+        if (preLower.includes("is good")) {
           const kicker = getPartInfo(0);
           const fgNameMatch = bodyText.match(/^([A-Z][a-zA-Z'.-]+(?:\s+[A-Z][a-zA-Z'.-]+)?)\s+\d+\s+yard\s+field\s+goal/i);
           if (!kicker.name && fgNameMatch) kicker.name = fgNameMatch[1];
-          const distMatch = text.match(/(\d+)\s+yard\s+field\s+goal/i);
+          const distMatch = prePenaltyText.match(/(\d+)\s+yard\s+field\s+goal/i);
           const dist = distMatch ? Number(distMatch[1]) : yards;
           const pts = dist >= 50 ? fg50Pts : (dist >= 40 ? fg40Pts : fg0Pts);
-          credits.push({ ...kicker, pts, desc: `${dist}yd FG`, role: "K", bodyText });
+          credits.push({ ...kicker, pts, desc: `${dist}yd FG`, role: "K", bodyText, nullified: penStatus.nullified, penaltyReason: penStatus.reason, fullText: text });
         }
         return credits;
       }
 
-      if (lower.includes("extra point is good")) {
+      if (preLower.includes("extra point is good")) {
         const kicker = getPartInfo(0);
         const xpNameMatch = bodyText.match(/^([A-Z][a-zA-Z'.-]+(?:\s+[A-Z][a-zA-Z'.-]+)?)\s+extra\s+point/i);
         if (!kicker.name && xpNameMatch) kicker.name = xpNameMatch[1];
-        credits.push({ ...kicker, pts: xpmPts, desc: "XP Good", role: "K", bodyText });
+        credits.push({ ...kicker, pts: xpmPts, desc: "XP Good", role: "K", bodyText, nullified: penStatus.nullified, penaltyReason: penStatus.reason, fullText: text });
         return credits;
       }
 
@@ -17895,22 +17979,22 @@
         if (!passer.name && passMatch?.[1]) passer.name = passMatch[1];
         if (!receiver.name && passMatch?.[2]) receiver.name = passMatch[2];
 
-        const isInt = typeLower.includes("interception") || lower.includes("intercepted");
-        const isTd = isScoring && (typeLower.includes("touchdown") || lower.includes("touchdown"));
-        const isComplete = !isInt && !lower.includes("incomplete") && !typeLower.includes("incompletion") && !typeLower.includes("sack") && !lower.includes(" sacked ");
+        const isInt = (!penStatus.nullified && typeLower.includes("interception")) || preLower.includes("intercepted");
+        const isTd = isScoring && (typeLower.includes("touchdown") || preLower.includes("touchdown"));
+        const isComplete = !isInt && !preLower.includes("incomplete") && !typeLower.includes("incompletion") && !typeLower.includes("sack") && !preLower.includes(" sacked ");
 
         if (isInt) {
           if (passer.eid || passer.name) {
-            credits.push({ ...passer, pts: passIntPts, desc: "INT thrown", role: "PASS", bodyText });
+            credits.push({ ...passer, pts: passIntPts, desc: "INT thrown", role: "PASS", bodyText, nullified: penStatus.nullified, penaltyReason: penStatus.reason, fullText: text });
           }
         } else if (isComplete) {
           const pPts = yards * passYdPts + (isTd ? passTdPts : 0);
           const rPts = recPts + yards * recYdPts + (isTd ? recTdPts : 0);
           if ((passer.eid || passer.name) && Math.abs(pPts) > 0.001) {
-            credits.push({ ...passer, pts: pPts, desc: isTd ? `${yards}yd TD pass` : `${yards}yd pass`, role: "PASS", bodyText });
+            credits.push({ ...passer, pts: pPts, desc: isTd ? `${yards}yd TD pass` : `${yards}yd pass`, role: "PASS", bodyText, nullified: penStatus.nullified, penaltyReason: penStatus.reason, fullText: text });
           }
           if ((receiver.eid || receiver.name) && Math.abs(rPts) > 0.001) {
-            credits.push({ ...receiver, pts: rPts, desc: isTd ? `${yards}yd TD rec` : `${yards}yd rec`, role: "REC", bodyText });
+            credits.push({ ...receiver, pts: rPts, desc: isTd ? `${yards}yd TD rec` : `${yards}yd rec`, role: "REC", bodyText, nullified: penStatus.nullified, penaltyReason: penStatus.reason, fullText: text });
           }
         }
       } else if (
@@ -17921,27 +18005,27 @@
         const rusher = getPartInfo(0);
         const rushNameMatch = bodyText.match(/^([A-Z][a-zA-Z'.-]+(?:\s+[A-Z][a-zA-Z'.-]+)?)\s+(?:up the middle|left|right|scrambles|rush|run)/i);
         if (!rusher.name && rushNameMatch?.[1]) rusher.name = rushNameMatch[1];
-        const isTd = isScoring && (typeLower.includes("touchdown") || lower.includes("touchdown"));
+        const isTd = isScoring && (typeLower.includes("touchdown") || preLower.includes("touchdown"));
         const rPts = yards * rushYdPts + (isTd ? rushTdPts : 0);
         if ((rusher.eid || rusher.name) && Math.abs(rPts) > 0.001) {
-          credits.push({ ...rusher, pts: rPts, desc: isTd ? `${yards}yd TD rush` : `${yards}yd rush`, role: "RUSH", bodyText });
+          credits.push({ ...rusher, pts: rPts, desc: isTd ? `${yards}yd TD rush` : `${yards}yd rush`, role: "RUSH", bodyText, nullified: penStatus.nullified, penaltyReason: penStatus.reason, fullText: text });
         }
       }
 
-      if (lower.includes("fumble") && lower.includes("recovered by") && lower.includes("lost")) {
+      if (preLower.includes("fumble") && preLower.includes("recovered by") && preLower.includes("lost")) {
         const fumbler = getPartInfo(0);
         const fumNameMatch = bodyText.match(/^([A-Z][a-zA-Z'.-]+(?:\s+[A-Z][a-zA-Z'.-]+)?)\s+.*fumble/i);
         if (!fumbler.name && fumNameMatch?.[1]) fumbler.name = fumNameMatch[1];
         if (fumbler.eid || fumbler.name) {
-          credits.push({ ...fumbler, pts: fumLostPts, desc: "Fumble lost", role: "FUM", bodyText });
+          credits.push({ ...fumbler, pts: fumLostPts, desc: "Fumble lost", role: "FUM", bodyText, nullified: penStatus.nullified, penaltyReason: penStatus.reason, fullText: text });
         }
       }
 
-      if (lower.includes("two-point conversion") && lower.includes("succeeds")) {
+      if (preLower.includes("two-point conversion") && preLower.includes("succeeds")) {
         const p0 = getPartInfo(0);
         const p1 = getPartInfo(1);
-        if (p0.eid || p0.name) credits.push({ ...p0, pts: twoPtPts, desc: "2PT conv", role: "2PT", bodyText });
-        if (p1.eid || p1.name) credits.push({ ...p1, pts: twoPtPts, desc: "2PT conv", role: "2PT", bodyText });
+        if (p0.eid || p0.name) credits.push({ ...p0, pts: twoPtPts, desc: "2PT conv", role: "2PT", bodyText, nullified: penStatus.nullified, penaltyReason: penStatus.reason, fullText: text });
+        if (p1.eid || p1.name) credits.push({ ...p1, pts: twoPtPts, desc: "2PT conv", role: "2PT", bodyText, nullified: penStatus.nullified, penaltyReason: penStatus.reason, fullText: text });
       }
 
       return credits;
@@ -17950,14 +18034,13 @@
     async function loadMatchupReplayTimeline(seasonObj, weekNum, boxA, boxB, metaA, metaB) {
       const yr = String(seasonObj.season);
       const wk = Number(weekNum);
-      const cacheKey = `${yr}_${wk}_${metaA.user_id}_${metaB.user_id}_v3`;
+      const cacheKey = `${yr}_${wk}_${metaA.user_id}_${metaB.user_id}_v4`;
       if (matchupReplayCache[cacheKey]) {
         return matchupReplayCache[cacheKey];
       }
 
       const seasonType = wk <= 18 ? 2 : 3;
       const espnWk = wk <= 18 ? wk : wk - 18;
-      // ESPN NFL regular season year is one less than ESPN's fantasy season label if the fantasy season hasn't occurred yet
       const currentCalendarYr = new Date().getFullYear();
       const candidateYears = Number(yr) > currentCalendarYr ? [String(Number(yr) - 1), yr] : [yr, String(Number(yr) - 1)];
 
@@ -17981,6 +18064,7 @@
 
       const targetEvents = sbData.events || [];
       const rawScoringEvents = [];
+      const nullifiedEvents = [];
       const gameWindowByTeam = {};
       const allGameWindows = [];
 
@@ -18002,7 +18086,7 @@
           const comps = ev.competitions?.[0]?.competitors || [];
           const gameTeams = comps.map(c => normalizeNflTeamAbbr(c.team?.abbreviation)).filter(Boolean);
           const gameLabel = ev.shortName || gameTeams.join(" @ ");
-          const gameDurationMs = 11700000; // 3h 15m
+          const gameDurationMs = 11700000;
           const endTs = kickoffMs ? (kickoffMs + gameDurationMs) : 3600 * 1000;
           if (kickoffMs > 0) {
             allGameWindows.push({ kickoffMs, endTs, gameLabel });
@@ -18011,7 +18095,6 @@
             }
           }
 
-          // Backfill NFL team mapping & ESPN athlete ID for any starter appearing in this game's boxscore
           for (const teamBox of (sumData.boxscore?.players || [])) {
             const tAbbr = normalizeNflTeamAbbr(teamBox.team?.abbreviation);
             for (const statGrp of (teamBox.statistics || [])) {
@@ -18047,12 +18130,11 @@
               const realTs = kickoffMs ? (kickoffMs + fracOfGame * gameDurationMs) : elapsedGameSecs * 1000;
               const clockTag = `Q${qtr} ${play.clock?.displayValue || ""}`.trim();
 
-              const credits = parsePlayFantasyCredits(play, seasonObj.scoring_settings, textMatchers);
+              const credits = parsePlayFantasyCredits(play, seasonObj.scoring_settings, textMatchers, true);
               for (const cr of credits) {
                 let stA = matchStarter(lookupA, cr);
                 let stB = matchStarter(lookupB, cr);
 
-                // Fallback regex match against play text if participant name format differed
                 if (!stA && !stB && cr.bodyText) {
                   for (const m of textMatchers) {
                     if (m.rx.test(cr.bodyText)) {
@@ -18061,6 +18143,42 @@
                       break;
                     }
                   }
+                }
+
+                if (cr.nullified) {
+                  if (stA && Math.abs(cr.pts) > 0.001) {
+                    nullifiedEvents.push({
+                      realTs,
+                      elapsedGameSecs,
+                      clockTag,
+                      gameLabel,
+                      side: "A",
+                      ownerName: metaA.name,
+                      playerName: stA.name,
+                      pos: stA.pos,
+                      desc: cr.desc,
+                      ptsLost: cr.pts,
+                      penaltyReason: cr.penaltyReason || "Penalty",
+                      playText: cr.fullText || String(play.text || "")
+                    });
+                  }
+                  if (stB && Math.abs(cr.pts) > 0.001) {
+                    nullifiedEvents.push({
+                      realTs,
+                      elapsedGameSecs,
+                      clockTag,
+                      gameLabel,
+                      side: "B",
+                      ownerName: metaB.name,
+                      playerName: stB.name,
+                      pos: stB.pos,
+                      desc: cr.desc,
+                      ptsLost: cr.pts,
+                      penaltyReason: cr.penaltyReason || "Penalty",
+                      playText: cr.fullText || String(play.text || "")
+                    });
+                  }
+                  continue;
                 }
 
                 if (stA) {
@@ -18075,7 +18193,7 @@
                 }
               }
 
-              // Check D/ST scoring plays (INT, Fumble recovery, Sack, Safety, Return TD)
+              const penStatus = isNullifiedPlay(play);
               const pLower = String(play.text || "").toLowerCase();
               const tLower = String(play.type?.text || "").toLowerCase();
               if (defTeam && (lookupA.defByTeam[defTeam] || lookupB.defByTeam[defTeam])) {
@@ -18093,7 +18211,7 @@
                   defPts += Number(seasonObj.scoring_settings?.fum_rec ?? 2);
                   defDesc = defDesc ? `${defDesc} + Fum Rec` : "Fumble Rec";
                 }
-                if (play.scoringPlay && (tLower.includes("touchdown") || pLower.includes("touchdown")) && (tLower.includes("interception") || tLower.includes("fumble") || tLower.includes("punt return") || tLower.includes("kickoff return") || tLower.includes("blocked"))) {
+                if ((play.scoringPlay || penStatus.nullified) && (tLower.includes("touchdown") || pLower.includes("touchdown")) && (tLower.includes("interception") || tLower.includes("fumble") || tLower.includes("punt return") || tLower.includes("kickoff return") || tLower.includes("blocked"))) {
                   defPts += Number(seasonObj.scoring_settings?.def_td ?? 6);
                   defDesc = "D/ST TD";
                 }
@@ -18102,22 +18220,58 @@
                   defDesc = "Safety";
                 }
                 if (defPts !== 0) {
-                  if (lookupA.defByTeam[defTeam]) {
-                    const dA = lookupA.defByTeam[defTeam];
-                    dA.rawPts += defPts;
-                    dA.events.push({ realTs, elapsedGameSecs, clockTag, gameLabel, playerName: dA.name, desc: defDesc, rawPts: defPts, side: "A" });
-                  }
-                  if (lookupB.defByTeam[defTeam]) {
-                    const dB = lookupB.defByTeam[defTeam];
-                    dB.rawPts += defPts;
-                    dB.events.push({ realTs, elapsedGameSecs, clockTag, gameLabel, playerName: dB.name, desc: defDesc, rawPts: defPts, side: "B" });
+                  if (penStatus.nullified) {
+                    if (lookupA.defByTeam[defTeam]) {
+                      const dA = lookupA.defByTeam[defTeam];
+                      nullifiedEvents.push({
+                        realTs,
+                        elapsedGameSecs,
+                        clockTag,
+                        gameLabel,
+                        side: "A",
+                        ownerName: metaA.name,
+                        playerName: dA.name,
+                        pos: "DEF",
+                        desc: defDesc,
+                        ptsLost: defPts,
+                        penaltyReason: penStatus.reason || "Penalty",
+                        playText: String(play.text || "")
+                      });
+                    }
+                    if (lookupB.defByTeam[defTeam]) {
+                      const dB = lookupB.defByTeam[defTeam];
+                      nullifiedEvents.push({
+                        realTs,
+                        elapsedGameSecs,
+                        clockTag,
+                        gameLabel,
+                        side: "B",
+                        ownerName: metaB.name,
+                        playerName: dB.name,
+                        pos: "DEF",
+                        desc: defDesc,
+                        ptsLost: defPts,
+                        penaltyReason: penStatus.reason || "Penalty",
+                        playText: String(play.text || "")
+                      });
+                    }
+                  } else {
+                    if (lookupA.defByTeam[defTeam]) {
+                      const dA = lookupA.defByTeam[defTeam];
+                      dA.rawPts += defPts;
+                      dA.events.push({ realTs, elapsedGameSecs, clockTag, gameLabel, playerName: dA.name, desc: defDesc, rawPts: defPts, side: "A" });
+                    }
+                    if (lookupB.defByTeam[defTeam]) {
+                      const dB = lookupB.defByTeam[defTeam];
+                      dB.rawPts += defPts;
+                      dB.events.push({ realTs, elapsedGameSecs, clockTag, gameLabel, playerName: dB.name, desc: defDesc, rawPts: defPts, side: "B" });
+                    }
                   }
                 }
               }
             }
           }
 
-          // Spread D/ST points-allowed / yardage tier across the 4 quarters of the game so it doesn't spike at FINAL
           for (const tm of gameTeams) {
             for (const [side, lk] of [["A", lookupA], ["B", lookupB]]) {
               const dSt = lk.defByTeam[tm];
@@ -18148,16 +18302,12 @@
         }
       }));
 
-      // Pick primary Sunday 1pm window as fallback for any starter whose NFL game wasn't matched
       allGameWindows.sort((a, b) => a.kickoffMs - b.kickoffMs);
       const sundayWindow = allGameWindows.find(w => {
         const day = new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", weekday: "short" }).format(new Date(w.kickoffMs));
         return day === "Sun";
       }) || allGameWindows[0] || { kickoffMs: 0, endTs: 11700000, gameLabel: "NFL Game" };
 
-      // Calibrate each starter's play events proportionally so cumulative totals match the exact official boxscore final points.
-      // If a starter had 0 matched play-by-play events, pace their points incrementally across Q1–Q4 of their NFL game window
-      // instead of creating a giant vertical jump at a single timestamp.
       const collectCalibrated = (lookup, side) => {
         const seen = new Set();
         const allStarters = [
@@ -18212,9 +18362,8 @@
       collectCalibrated(lookupB, "B");
 
       rawScoringEvents.sort((a, b) => a.realTs - b.realTs || a.elapsedGameSecs - b.elapsedGameSecs);
+      nullifiedEvents.sort((a, b) => a.realTs - b.realTs || a.elapsedGameSecs - b.elapsedGameSecs);
 
-      // Compress multi-hour/multi-day idle gaps between game windows (e.g., Thu -> Sun 1pm -> Sun 4pm -> SNF -> MNF)
-      // to 15 minutes while keeping every minute of active play proportional.
       const MAX_IDLE_GAP_MS = 15 * 60 * 1000;
       const effectivePosMs = [];
       for (let i = 0; i < rawScoringEvents.length; i++) {
@@ -18281,7 +18430,7 @@
         });
       });
 
-      const result = { timeline };
+      const result = { timeline, nullifiedEvents };
       matchupReplayCache[cacheKey] = result;
       return result;
     }
@@ -18436,17 +18585,96 @@
       }, stepInterval);
     }
 
-    async function launchMatchupReplay(seasonStr, weekNum, uidA, uidB) {
-      const container = document.getElementById("matchupReplaySectionBody");
-      const btn = document.getElementById("loadMatchupReplayBtn");
-      if (!container) return;
+    function renderNullifiedPlaysPanel(nullifiedEvents, metaA, metaB, actualA, actualB) {
+      const wrap = document.getElementById("matchupNullifiedSectionBody");
+      if (!wrap) return;
+
+      const list = Array.isArray(nullifiedEvents) ? nullifiedEvents : [];
+      const lostA = list.filter(e => e.side === "A").reduce((s, e) => s + Number(e.ptsLost || 0), 0);
+      const lostB = list.filter(e => e.side === "B").reduce((s, e) => s + Number(e.ptsLost || 0), 0);
+      const whatIfA = actualA + lostA;
+      const whatIfB = actualB + lostB;
+
+      const actualWinner = actualA > actualB ? "A" : (actualB > actualA ? "B" : "TIE");
+      const whatIfWinner = whatIfA > whatIfB ? "A" : (whatIfB > whatIfA ? "B" : "TIE");
+      const outcomeFlipped = actualWinner !== whatIfWinner;
+
+      const itemsHtml = list.length === 0
+        ? `<div style="font-size:12px; color:var(--text-secondary); padding:8px 0;">No penalty-nullified scoring or yardage plays were found for either starting lineup in this week's play-by-play logs.</div>`
+        : list.map(ev => {
+            const sideColor = ev.side === "A" ? "#63a4db" : "#e0b354";
+            const ptsSign = ev.ptsLost >= 0 ? "+" : "";
+            return `
+              <div style="background:var(--bg-surface); border:1px solid var(--border); border-left:3.5px solid ${sideColor}; border-radius:7px; padding:8px 10px; margin-bottom:7px;">
+                <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:4px;">
+                  <div>
+                    <strong style="font-size:12px; color:${sideColor};">${ev.ownerName}</strong>
+                    <span style="font-size:11.5px; font-weight:700; color:var(--text-primary);"> • ${ev.playerName} (${ev.pos})</span>
+                  </div>
+                  <span class="badge ${ev.ptsLost >= 0 ? "badge-gold" : "badge-loss"}">${ptsSign}${ev.ptsLost.toFixed(2)} pts wiped out</span>
+                </div>
+                <div style="font-size:11px; color:var(--text-secondary); margin-bottom:3px;">
+                  <strong>${ev.desc}</strong> • ${ev.gameLabel} (${ev.clockTag}) • <span style="color:var(--loss);">Penalty: ${ev.penaltyReason}</span>
+                </div>
+                <div style="font-size:10.5px; color:var(--text-muted); line-height:1.35;">${ev.playText}</div>
+              </div>
+            `;
+          }).join("");
+
+      wrap.innerHTML = `
+        <div style="margin-top:8px; padding-top:8px; border-top:1px dashed var(--border);">
+          <div style="background:var(--bg-surface); border:1px solid ${outcomeFlipped ? "var(--gold)" : "var(--border-strong)"}; border-radius:8px; padding:10px 12px; margin-bottom:10px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; flex-wrap:wrap; margin-bottom:8px;">
+              <span style="font-size:11px; font-weight:800; text-transform:uppercase; letter-spacing:0.04em; color:var(--gold);">
+                🚩 What Could Have Been (If Nullified Plays Stood)
+              </span>
+              ${outcomeFlipped
+                ? `<span class="badge badge-gold">Outcome Flips!</span>`
+                : `<span class="badge badge-neutral">Same Winner</span>`}
+            </div>
+            <div style="display:grid; grid-template-columns:1fr auto 1fr; align-items:center; gap:8px; text-align:center;">
+              <div>
+                <div style="font-size:12px; font-weight:700; color:#63a4db;">${metaA.name}</div>
+                <div style="font-size:18px; font-weight:800; margin-top:2px; ${whatIfA > whatIfB ? "color:var(--win);" : ""}">${whatIfA.toFixed(2)}</div>
+                <div style="font-size:10.5px; color:var(--text-secondary);">Actual ${actualA.toFixed(2)} (${lostA >= 0 ? "+" : ""}${lostA.toFixed(2)})</div>
+              </div>
+              <div style="font-size:11px; font-weight:700; color:var(--text-muted);">VS</div>
+              <div>
+                <div style="font-size:12px; font-weight:700; color:#e0b354;">${metaB.name}</div>
+                <div style="font-size:18px; font-weight:800; margin-top:2px; ${whatIfB > whatIfA ? "color:var(--win);" : ""}">${whatIfB.toFixed(2)}</div>
+                <div style="font-size:10.5px; color:var(--text-secondary);">Actual ${actualB.toFixed(2)} (${lostB >= 0 ? "+" : ""}${lostB.toFixed(2)})</div>
+              </div>
+            </div>
+          </div>
+
+          <div style="font-size:11px; font-weight:800; text-transform:uppercase; letter-spacing:0.03em; color:var(--text-secondary); margin-bottom:6px;">
+            Nullified Plays (${list.length})
+          </div>
+          ${itemsHtml}
+        </div>
+      `;
+    }
+
+    async function launchMatchupReplay(seasonStr, weekNum, uidA, uidB, viewMode = "GRAPH") {
+      const graphContainer = document.getElementById("matchupReplaySectionBody");
+      const nullifiedContainer = document.getElementById("matchupNullifiedSectionBody");
+      const graphBtn = document.getElementById("loadMatchupReplayBtn");
+      const nullBtn = document.getElementById("loadNullifiedPlaysBtn");
+      if (!graphContainer || !nullifiedContainer) return;
 
       stopMatchupReplayTimer();
-      if (btn) {
-        btn.disabled = true;
-        btn.textContent = "Loading Play-by-Play...";
+      if (graphBtn) graphBtn.disabled = true;
+      if (nullBtn) nullBtn.disabled = true;
+
+      if (viewMode === "NULLIFIED") {
+        graphContainer.classList.add("hidden");
+        nullifiedContainer.classList.remove("hidden");
+        nullifiedContainer.innerHTML = `<div style="font-size:12px; color:var(--text-secondary); padding:10px 0;">Scanning NFL play-by-play logs for penalty-nullified plays...</div>`;
+      } else {
+        nullifiedContainer.classList.add("hidden");
+        graphContainer.classList.remove("hidden");
+        graphContainer.innerHTML = `<div style="font-size:12px; color:var(--text-secondary); padding:10px 0;">Fetching NFL play-by-play timestamps and mapping starter points...</div>`;
       }
-      container.innerHTML = `<div style="font-size:12px; color:var(--text-secondary); padding:10px 0;">Fetching NFL play-by-play timestamps and mapping starter points...</div>`;
 
       try {
         const s = appData.seasons.find(item => String(item.season) === String(seasonStr));
@@ -18481,7 +18709,7 @@
 
         const boxA = buildSlimBox(entryA);
         const boxB = buildSlimBox(entryB);
-        const { timeline } = await loadMatchupReplayTimeline(s, weekNum, boxA, boxB, metaA, metaB);
+        const { timeline, nullifiedEvents } = await loadMatchupReplayTimeline(s, weekNum, boxA, boxB, metaA, metaB);
 
         activeMatchupReplayState = {
           key: `${seasonStr}_${weekNum}_${uidA}_${uidB}`,
@@ -18495,7 +18723,7 @@
           timerId: null
         };
 
-        container.innerHTML = `
+        graphContainer.innerHTML = `
           <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:8px;">
             <div style="display:flex; align-items:center; gap:10px; font-size:11.5px; font-weight:700;">
               <span style="display:inline-flex; align-items:center; gap:4px;"><span style="width:10px; height:10px; border-radius:50%; background:#63a4db; display:inline-block;"></span>${metaA.name}</span>
@@ -18514,19 +18742,29 @@
         `;
 
         renderMatchupReplayChart(timeline.length - 1);
-        if (btn) {
-          btn.textContent = "↻ Reload Replay";
-          btn.disabled = false;
+        renderNullifiedPlaysPanel(nullifiedEvents, metaA, metaB, boxA.actualPts, boxB.actualPts);
+
+        if (graphBtn) {
+          graphBtn.textContent = "▶ Moving Graph";
+          graphBtn.disabled = false;
+        }
+        if (nullBtn) {
+          nullBtn.textContent = `🚩 Nullified Plays (${(nullifiedEvents || []).length})`;
+          nullBtn.disabled = false;
         }
       } catch (err) {
-        container.innerHTML = `<div style="font-size:12px; color:var(--loss); padding:6px 0;">${err.message || "Could not build play-by-play replay for this week."}</div>`;
-        if (btn) {
-          btn.textContent = "▶ Load Moving Matchup Graph";
-          btn.disabled = false;
+        const target = viewMode === "NULLIFIED" ? nullifiedContainer : graphContainer;
+        target.innerHTML = `<div style="font-size:12px; color:var(--loss); padding:6px 0;">${err.message || "Could not load play-by-play data for this week."}</div>`;
+        if (graphBtn) {
+          graphBtn.textContent = "▶ Moving Graph";
+          graphBtn.disabled = false;
+        }
+        if (nullBtn) {
+          nullBtn.textContent = "🚩 Nullified Plays";
+          nullBtn.disabled = false;
         }
       }
     }
-
 
     function closeMatchupDetailModalOnBackdrop(e) {
       if (e.target.id === "matchupDetailModalBackdrop") closeMatchupDetailModal();
@@ -18760,14 +18998,20 @@
         <div style="background:var(--bg-subtle); border:1px solid var(--border); border-radius:9px; padding:10px 11px; margin:10px 0;">
           <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:6px;">
             <div>
-              <div class="card-title" style="font-size:12px;">📈 Moving Matchup Graph (Play-by-Play)</div>
-              <div style="font-size:10.5px; color:var(--text-secondary);">Time (X-axis) vs. Cumulative Points (Y-axis) across NFL game clocks</div>
+              <div class="card-title" style="font-size:12px;">📈 Moving Matchup Graph &amp; Nullified Plays</div>
+              <div style="font-size:10.5px; color:var(--text-secondary);">Play-by-play timeline &amp; penalty-voided "what could have been" score</div>
             </div>
-            <button type="button" class="btn-primary" id="loadMatchupReplayBtn" onclick="launchMatchupReplay('${s.season}', ${weekNum}, '${entryA.owner_id}', '${entryB.owner_id}')" style="padding:5px 10px; font-size:11.5px;">
-              ▶ Load Moving Graph
-            </button>
+            <div style="display:flex; gap:6px; flex-wrap:wrap;">
+              <button type="button" class="btn-primary" id="loadMatchupReplayBtn" onclick="launchMatchupReplay('${s.season}', ${weekNum}, '${entryA.owner_id}', '${entryB.owner_id}', 'GRAPH')" style="padding:5px 10px; font-size:11.5px;">
+                ▶ Moving Graph
+              </button>
+              <button type="button" class="btn-icon" id="loadNullifiedPlaysBtn" onclick="launchMatchupReplay('${s.season}', ${weekNum}, '${entryA.owner_id}', '${entryB.owner_id}', 'NULLIFIED')" style="padding:5px 10px; font-size:11.5px; border-color:rgba(224,179,84,0.45); color:var(--gold);">
+                🚩 Nullified Plays
+              </button>
+            </div>
           </div>
           <div id="matchupReplaySectionBody"></div>
+          <div id="matchupNullifiedSectionBody"></div>
         </div>
 
         <div class="card-title" style="font-size:12px; margin:10px 0 6px 0;">Starting Lineups Comparison</div>
