@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="League Ledger" />
-  <title>League Ledger V5.49 — Multi-Season Analytics</title>
+  <title>League Ledger V5.50 — Multi-Season Analytics</title>
   <style>
     :root {
       color-scheme: dark;
@@ -3128,7 +3128,7 @@
 
   <div class="app-top-banner" id="topAppBanner">
     <span>League Ledger</span>
-    <span class="version-pill" id="appVersionBadge">V5.49</span>
+    <span class="version-pill" id="appVersionBadge">V5.50</span>
   </div>
 
   <div id="loadingSplashScreen" class="loading-splash hidden" role="status" aria-live="polite">
@@ -3753,6 +3753,7 @@
                   <th class="num" id="cutoffCol2Header" data-col="sixthCount" onclick="sortTable('cutoffLuck', 'sixthCount')">6th</th>
                   <th class="num" id="cutoffCol3Header" data-col="sixthAndLossCount" onclick="sortTable('cutoffLuck', 'sixthAndLossCount')">6+L</th>
                   <th class="num" id="cutoffCol4Header" data-col="secondAndLossCount" onclick="sortTable('cutoffLuck', 'secondAndLossCount')">2nd+L</th>
+                  <th class="num" id="cutoffCol5Header" data-col="belowMedWonCount" onclick="sortTable('cutoffLuck', 'belowMedWonCount')">&lt;Med+W</th>
                 </tr>
               </thead>
               <tbody id="cutoffLuckBody"></tbody>
@@ -4289,6 +4290,7 @@
             <option value="SIXTH">6th Place (Extra L Cutoff)</option>
             <option value="EXTRA_UNLUCKY">6th + H2H Loss</option>
             <option value="SECOND_LOST">2nd in Pts &amp; Lost H2H</option>
+            <option value="BELOW_MED_WON">Below Median &amp; Won H2H</option>
           </select>
           <select id="modalLuckSeasonSelect" onchange="renderLuckModalContent()"></select>
         </div>
@@ -4665,7 +4667,7 @@
     /* ==========================================================================
        1. HARDCODED LEAGUE ID, CACHE KEYS & AUTOMATIC THEME SYNC
        ========================================================================== */
-    const APP_VERSION = "V5.49";
+    const APP_VERSION = "V5.50";
     const CUSTOM_RULES_LEAGUE_ID = "1389754082821947392";
     const SLEEPER_BASE = "https://api.sleeper.app/v1";
     const ESPN_BASE = "https://lm-api-reads.fantasy.espn.com/apis/v3/games/ffl";
@@ -8912,6 +8914,7 @@
             sixthCount: 0,
             sixthAndLossCount: 0,
             secondAndLossCount: 0,
+            belowMedWonCount: 0,
             notes: []
           };
         }
@@ -9000,6 +9003,15 @@
                   note: `6th in Pts (missed median by ${Math.abs(diffFromMedian).toFixed(2)} pts) & lost H2H to ${oppName} (${e.points.toFixed(2)}–${oppPts.toFixed(2)})`
                 });
               }
+            }
+
+            if (e.points < leagueMedian && wonH2H) {
+              rec.belowMedWonCount += 1;
+              events.push({
+                ...baseEvent,
+                type: "BELOW_MED_WON",
+                note: `Below median (${Math.abs(diffFromMedian).toFixed(2)} pts under) & won H2H vs ${oppName} (${e.points.toFixed(2)}–${oppPts.toFixed(2)})`
+              });
             }
 
             if (ptsRank === 2 && lostH2H) {
@@ -16888,7 +16900,8 @@
             fifthCount: 0,          // Above Median (Top Half in Pts)
             sixthCount: 0,          // Below Median (Bottom Half in Pts)
             sixthAndLossCount: 0,   // Above Median & Lost H2H (Tough-Break Loss)
-            secondAndLossCount: 0   // 2nd in Pts & Lost H2H
+            secondAndLossCount: 0,  // 2nd in Pts & Lost H2H
+            belowMedWonCount: 0     // Below Median & Won H2H
           };
         }
         return managerMap[uid];
@@ -16959,6 +16972,10 @@
             } else if (e.points < leagueMedian) {
               rec.sixthCount += 1;
               events.push({ ...baseEvent, type: "SIXTH" });
+              if (wonH2H) {
+                rec.belowMedWonCount += 1;
+                events.push({ ...baseEvent, type: "BELOW_MED_WON" });
+              }
             }
 
             if (ptsRank === 2 && lostH2H) {
@@ -17012,25 +17029,28 @@
       const col2El = document.getElementById("cutoffCol2Header");
       const col3El = document.getElementById("cutoffCol3Header");
       const col4El = document.getElementById("cutoffCol4Header");
+      const col5El = document.getElementById("cutoffCol5Header");
 
       if (usesMedianGame) {
         if (titleEl) titleEl.textContent = "Weekly Rank Cutoff & Tough-Break Luck";
         if (descEl) {
-          descEl.innerHTML = `Tracks <strong>5th</strong> (lowest rank eligible for a 2nd W), <strong>6th</strong> (highest rank stuck with an extra L), <strong>2nd in Pts &amp; Lost</strong>, and <strong>6th + H2H Loss</strong>.`;
+          descEl.innerHTML = `Tracks <strong>5th</strong> (2nd W cutoff), <strong>6th</strong> (extra L cutoff), <strong>2nd in Pts &amp; Lost</strong>, <strong>6th + H2H Loss</strong>, and <strong>Below Median &amp; Won</strong>.`;
         }
         if (col1El) col1El.textContent = "5th";
         if (col2El) col2El.textContent = "6th";
         if (col3El) col3El.textContent = "6+L";
         if (col4El) col4El.textContent = "2nd+L";
+        if (col5El) col5El.textContent = "<Med+W";
       } else {
         if (titleEl) titleEl.textContent = "Weekly Median & Tough-Break Luck (Standard H2H)";
         if (descEl) {
-          descEl.innerHTML = `Standard 1-game/week H2H league (no 2nd weekly win vs. median). Tracks <strong>Above Median</strong> (top half in points), <strong>Below Median</strong>, <strong>Above Med &amp; Lost</strong> (tough-break H2H losses), and <strong>2nd &amp; Lost</strong>.`;
+          descEl.innerHTML = `Standard 1-game/week H2H league (no 2nd weekly win vs. median). Tracks <strong>Above Median</strong>, <strong>Below Median</strong>, <strong>Above Med &amp; Lost</strong>, <strong>2nd &amp; Lost</strong>, and <strong>Below Median &amp; Won</strong>.`;
         }
         if (col1El) col1El.textContent = "Above Med";
         if (col2El) col2El.textContent = "Below Med";
         if (col3El) col3El.textContent = "Above Med & Lost";
         if (col4El) col4El.textContent = "2nd & Lost";
+        if (col5El) col5El.textContent = "<Med+W";
       }
 
       const { rows: rawCutoffRows } = usesMedianGame
@@ -17067,6 +17087,10 @@
           <td class="num">
             <button type="button" class="luck-pill-btn ${r.secondAndLossCount > 0 ? "loss" : "zero"}"
               onclick="openLuckModal('${r.user_id}', 'SECOND_LOST')">${r.secondAndLossCount}</button>
+          </td>
+          <td class="num">
+            <button type="button" class="luck-pill-btn ${r.belowMedWonCount > 0 ? "win" : "zero"}"
+              onclick="openLuckModal('${r.user_id}', 'BELOW_MED_WON')">${r.belowMedWonCount}</button>
           </td>
         </tr>
       `).join("");
@@ -18086,13 +18110,15 @@
             FIFTH: "5th Place (2nd W Cutoff)",
             SIXTH: "6th Place (Extra L Cutoff)",
             EXTRA_UNLUCKY: "6th + H2H Loss",
-            SECOND_LOST: "2nd in Pts & Lost H2H"
+            SECOND_LOST: "2nd in Pts & Lost H2H",
+            BELOW_MED_WON: "Below Median & Won H2H"
           }
         : {
             FIFTH: "Above League Median (Top Half)",
             SIXTH: "Below League Median (Bottom Half)",
             EXTRA_UNLUCKY: "Above Median & Lost H2H",
-            SECOND_LOST: "2nd in Pts & Lost H2H"
+            SECOND_LOST: "2nd in Pts & Lost H2H",
+            BELOW_MED_WON: "Below Median & Won H2H"
           };
 
       const typeSel = document.getElementById("modalLuckTypeSelect");
