@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="League Ledger" />
-  <title>League Ledger V5.52 — Multi-Season Analytics</title>
+  <title>League Ledger V5.53 — Multi-Season Analytics</title>
   <style>
     :root {
       color-scheme: dark;
@@ -3140,7 +3140,7 @@
 
   <div class="app-top-banner" id="topAppBanner">
     <span>League Ledger</span>
-    <span class="version-pill" id="appVersionBadge">V5.52</span>
+    <span class="version-pill" id="appVersionBadge">V5.53</span>
   </div>
 
   <div id="loadingSplashScreen" class="loading-splash hidden" role="status" aria-live="polite">
@@ -4545,9 +4545,7 @@
       <div class="modal-body">
         <div class="controls-row" style="margin-bottom:8px;">
           <select id="draftBoardSeasonSelect" onchange="renderDraftBoardModal()"></select>
-          <button type="button" class="btn-icon" id="draftBoardShowMovesBtn" onclick="toggleDraftBoardMoves()">
-            📦 Show Moves: OFF
-          </button>
+
         </div>
         <div style="display:flex; gap:4px; flex-wrap:nowrap; align-items:center; overflow-x:auto; scrollbar-width:none; padding-bottom:2px; margin-bottom:10px;" id="draftBoardPosButtons">
           <span style="font-size:10.5px; font-weight:700; color:var(--text-secondary); margin-right:2px; white-space:nowrap; flex-shrink:0;">Pos:</span>
@@ -4678,7 +4676,7 @@
     /* ==========================================================================
        1. HARDCODED LEAGUE ID, CACHE KEYS & AUTOMATIC THEME SYNC
        ========================================================================== */
-    const APP_VERSION = "V5.52";
+    const APP_VERSION = "V5.53";
     const CUSTOM_RULES_LEAGUE_ID = "1389754082821947392";
     const SLEEPER_BASE = "https://api.sleeper.app/v1";
     const ESPN_BASE = "https://lm-api-reads.fantasy.espn.com/apis/v3/games/ffl";
@@ -15957,7 +15955,7 @@
     /* ==========================================================================
        7B. INTERACTIVE SEASON DRAFT BOARD POPUP (PPG GRADIENT + ROSTER MOVES)
        ========================================================================== */
-    let draftBoardShowMoves = false;
+    const draftBoardShowMoves = true;
     let draftBoardPosHighlight = "ALL";
 
     const DRAFT_POS_RGB = {
@@ -16033,17 +16031,6 @@
       if (e.target.id === "draftBoardModalBackdrop") closeDraftBoardModal();
     }
 
-    function toggleDraftBoardMoves() {
-      draftBoardShowMoves = !draftBoardShowMoves;
-      const btn = document.getElementById("draftBoardShowMovesBtn");
-      if (btn) {
-        btn.textContent = draftBoardShowMoves ? "📦 Show Moves: ON" : "📦 Show Moves: OFF";
-        btn.style.borderColor = draftBoardShowMoves ? "var(--accent)" : "var(--border)";
-        btn.style.color = draftBoardShowMoves ? "var(--accent)" : "var(--text-primary)";
-      }
-      renderDraftBoardModal();
-    }
-
     function setDraftBoardPosHighlight(pos) {
       draftBoardPosHighlight = pos || "ALL";
       document.querySelectorAll("#draftBoardPosButtons .pos-filter-pill").forEach(btn => {
@@ -16052,14 +16039,46 @@
       renderDraftBoardModal();
     }
 
-    function formatDraftBoardShortName(rawName, pos = "") {
+    const NFL_TEAM_NAME_BY_ABBR = {
+      ARI: "Cardinals", ATL: "Falcons", BAL: "Ravens", BUF: "Bills", CAR: "Panthers",
+      CHI: "Bears", CIN: "Bengals", CLE: "Browns", DAL: "Cowboys", DEN: "Broncos",
+      DET: "Lions", GB: "Packers", HOU: "Texans", IND: "Colts", JAX: "Jaguars",
+      KC: "Chiefs", LAC: "Chargers", LAR: "Rams", LV: "Raiders", MIA: "Dolphins",
+      MIN: "Vikings", NE: "Patriots", NO: "Saints", NYG: "Giants", NYJ: "Jets",
+      PHI: "Eagles", PIT: "Steelers", SEA: "Seahawks", SF: "49ers", TB: "Buccaneers",
+      TEN: "Titans", WAS: "Commanders"
+    };
+
+    function resolveDstTeamName(rawName, pid) {
+      const nflAbbr = getPlayerNflTeam(pid);
+      if (nflAbbr && NFL_TEAM_NAME_BY_ABBR[nflAbbr]) {
+        return `${NFL_TEAM_NAME_BY_ABBR[nflAbbr]} (${nflAbbr})`;
+      }
+      const cleaned = String(rawName || "")
+        .replace(/\s*\((?:DEF|D\/ST|[A-Z]{2,3})\)\s*$/i, "")
+        .replace(/\b(?:D\/ST|DST|DEFENSE|TEAM D)\b/gi, "")
+        .replace(/^Player #/i, "")
+        .trim();
+      const upperCode = normalizeNflTeamAbbr(cleaned);
+      if (upperCode && NFL_TEAM_NAME_BY_ABBR[upperCode]) {
+        return `${NFL_TEAM_NAME_BY_ABBR[upperCode]} (${upperCode})`;
+      }
+      if (cleaned) {
+        const parts = cleaned.split(/\s+/);
+        return parts[parts.length - 1];
+      }
+      return nflAbbr || String(pid || "D/ST");
+    }
+
+    function formatDraftBoardShortName(rawName, pos = "", pid = "") {
+      const pUpper = String(pos || "").toUpperCase();
+      if (pUpper === "DEF" || pUpper === "D/ST") {
+        return resolveDstTeamName(rawName, pid);
+      }
       const clean = String(rawName || "").replace(/\s*\([A-Z]+\)$/, "").trim();
       if (!clean) return "—";
       const parts = clean.split(/\s+/);
       if (parts.length === 1) return clean;
-      if (String(pos).toUpperCase() === "DEF") {
-        return parts[parts.length - 1];
-      }
       const suffixes = new Set(["JR.", "JR", "SR.", "SR", "II", "III", "IV", "V"]);
       const firstInitial = parts[0].charAt(0).toUpperCase();
       const lastPartUpper = parts[parts.length - 1].toUpperCase();
@@ -16230,12 +16249,27 @@
           moveTooltip = `Traded (W${tradeInfo.week})`;
         }
 
-        const cleanName = (pk.player_name || getPlayerNameOnly(pid)).replace(/\s*\([A-Z]+\)$/, "");
-        const shortName = formatDraftBoardShortName(cleanName, pos);
-        const liveInj = getPlayerLiveInjury(pid);
+        const pMeta = appData.players?.[pid];
+        const eidStr = (pMeta && typeof pMeta === "object" && pMeta.eid)
+          ? String(pMeta.eid)
+          : (String(pid).match(/^espn_(-?\d+)$/)?.[1] || "");
+        const altEspnPid = eidStr ? `espn_${eidStr}` : "";
+        const sleeperMatchPid = !String(pid).startsWith("espn_")
+          ? String(pid)
+          : Object.keys(appData.players || {}).find(k => !k.startsWith("espn_") && String(appData.players[k]?.eid || "") === eidStr) || "";
+
+        const pidVariants = [String(pid), altEspnPid, sleeperMatchPid].filter(Boolean);
+        const rawNameSource = pk.player_name || (pMeta && typeof pMeta === "object" && pMeta.n && !String(pMeta.n).startsWith("Player #") ? pMeta.n : "") || getPlayerNameOnly(pid);
+        const cleanName = String(rawNameSource).replace(/\s*\([A-Z\/]+\)$/, "").trim();
+        const shortName = formatDraftBoardShortName(cleanName, pos, pid);
+
+        const liveInj = pidVariants.map(v => getPlayerLiveInjury(v)).find(Boolean) || null;
+        const injUpper = String(liveInj || "").toUpperCase();
         const isOnIr = Boolean(
-          reservePidsSet.has(String(pid)) ||
-          (liveInj && String(liveInj).toUpperCase() === "IR")
+          pidVariants.some(v => reservePidsSet.has(v)) ||
+          injUpper === "IR" ||
+          injUpper === "PUP" ||
+          injUpper.includes("IR")
         );
         return {
           ...pk,
