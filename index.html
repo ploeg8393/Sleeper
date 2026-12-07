@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="League Ledger" />
-  <title>League Ledger V5.51 — Multi-Season Analytics</title>
+  <title>League Ledger V5.52 — Multi-Season Analytics</title>
   <style>
     :root {
       color-scheme: dark;
@@ -1184,8 +1184,7 @@
     }
 
     #draftBoardModalBackdrop .modal-body > .controls-row,
-    #draftBoardModalBackdrop .modal-body > #draftBoardPosButtons,
-    #draftBoardModalBackdrop .modal-body > #draftBoardLegendStrip {
+    #draftBoardModalBackdrop .modal-body > #draftBoardPosButtons {
       flex-shrink: 0;
     }
 
@@ -1219,6 +1218,19 @@
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
+    }
+
+    .draft-ir-badge {
+      display: inline-block;
+      padding: 0 4px;
+      border-radius: 3px;
+      font-size: 8.5px;
+      font-weight: 900;
+      background: rgba(229, 115, 115, 0.28);
+      color: #fca5a5;
+      border: 1px solid rgba(229, 115, 115, 0.65);
+      line-height: 1.3;
+      flex-shrink: 0;
     }
 
     .sticky-h2h-bar {
@@ -3128,7 +3140,7 @@
 
   <div class="app-top-banner" id="topAppBanner">
     <span>League Ledger</span>
-    <span class="version-pill" id="appVersionBadge">V5.51</span>
+    <span class="version-pill" id="appVersionBadge">V5.52</span>
   </div>
 
   <div id="loadingSplashScreen" class="loading-splash hidden" role="status" aria-live="polite">
@@ -4537,17 +4549,16 @@
             📦 Show Moves: OFF
           </button>
         </div>
-        <div style="display:flex; gap:5px; flex-wrap:wrap; align-items:center; margin-bottom:10px;" id="draftBoardPosButtons">
-          <span style="font-size:11px; font-weight:700; color:var(--text-secondary); margin-right:2px;">Highlight Pos:</span>
-          <button type="button" class="pos-filter-pill active" data-pos="ALL" onclick="setDraftBoardPosHighlight('ALL')">All</button>
-          <button type="button" class="pos-filter-pill" data-pos="QB" onclick="setDraftBoardPosHighlight('QB')">QB</button>
-          <button type="button" class="pos-filter-pill" data-pos="RB" onclick="setDraftBoardPosHighlight('RB')">RB</button>
-          <button type="button" class="pos-filter-pill" data-pos="WR" onclick="setDraftBoardPosHighlight('WR')">WR</button>
-          <button type="button" class="pos-filter-pill" data-pos="TE" onclick="setDraftBoardPosHighlight('TE')">TE</button>
-          <button type="button" class="pos-filter-pill" data-pos="K" onclick="setDraftBoardPosHighlight('K')">K</button>
-          <button type="button" class="pos-filter-pill" data-pos="DEF" onclick="setDraftBoardPosHighlight('DEF')">DEF</button>
+        <div style="display:flex; gap:4px; flex-wrap:nowrap; align-items:center; overflow-x:auto; scrollbar-width:none; padding-bottom:2px; margin-bottom:10px;" id="draftBoardPosButtons">
+          <span style="font-size:10.5px; font-weight:700; color:var(--text-secondary); margin-right:2px; white-space:nowrap; flex-shrink:0;">Pos:</span>
+          <button type="button" class="pos-filter-pill active" style="padding:3px 7px; font-size:10.5px; white-space:nowrap; flex-shrink:0;" data-pos="ALL" onclick="setDraftBoardPosHighlight('ALL')">All</button>
+          <button type="button" class="pos-filter-pill" style="padding:3px 7px; font-size:10.5px; white-space:nowrap; flex-shrink:0;" data-pos="QB" onclick="setDraftBoardPosHighlight('QB')">QB</button>
+          <button type="button" class="pos-filter-pill" style="padding:3px 7px; font-size:10.5px; white-space:nowrap; flex-shrink:0;" data-pos="RB" onclick="setDraftBoardPosHighlight('RB')">RB</button>
+          <button type="button" class="pos-filter-pill" style="padding:3px 7px; font-size:10.5px; white-space:nowrap; flex-shrink:0;" data-pos="WR" onclick="setDraftBoardPosHighlight('WR')">WR</button>
+          <button type="button" class="pos-filter-pill" style="padding:3px 7px; font-size:10.5px; white-space:nowrap; flex-shrink:0;" data-pos="TE" onclick="setDraftBoardPosHighlight('TE')">TE</button>
+          <button type="button" class="pos-filter-pill" style="padding:3px 7px; font-size:10.5px; white-space:nowrap; flex-shrink:0;" data-pos="K" onclick="setDraftBoardPosHighlight('K')">K</button>
+          <button type="button" class="pos-filter-pill" style="padding:3px 7px; font-size:10.5px; white-space:nowrap; flex-shrink:0;" data-pos="DEF" onclick="setDraftBoardPosHighlight('DEF')">DEF</button>
         </div>
-        <div id="draftBoardLegendStrip" style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:10px;"></div>
         <div id="draftBoardGridArea"></div>
       </div>
     </div>
@@ -4667,7 +4678,7 @@
     /* ==========================================================================
        1. HARDCODED LEAGUE ID, CACHE KEYS & AUTOMATIC THEME SYNC
        ========================================================================== */
-    const APP_VERSION = "V5.51";
+    const APP_VERSION = "V5.52";
     const CUSTOM_RULES_LEAGUE_ID = "1389754082821947392";
     const SLEEPER_BASE = "https://api.sleeper.app/v1";
     const ESPN_BASE = "https://lm-api-reads.fantasy.espn.com/apis/v3/games/ffl";
@@ -16109,13 +16120,17 @@
         }
       }
 
-      // Final roster map
+      // Final roster map & IR/reserve tracking
       const finalPlayersByRid = {};
       const finalPlayersByUid = {};
+      const reservePidsSet = new Set();
       for (const rf of (seasonObj.rosters_final || [])) {
         finalPlayersByRid[rf.roster_id] = new Set([...(rf.players || []), ...(rf.reserve || [])]);
         if (rf.owner_id) {
           finalPlayersByUid[rf.owner_id] = new Set([...(rf.players || []), ...(rf.reserve || [])]);
+        }
+        for (const rPid of (rf.reserve || [])) {
+          if (rPid) reservePidsSet.add(String(rPid));
         }
       }
 
@@ -16217,6 +16232,11 @@
 
         const cleanName = (pk.player_name || getPlayerNameOnly(pid)).replace(/\s*\([A-Z]+\)$/, "");
         const shortName = formatDraftBoardShortName(cleanName, pos);
+        const liveInj = getPlayerLiveInjury(pid);
+        const isOnIr = Boolean(
+          reservePidsSet.has(String(pid)) ||
+          (liveInj && String(liveInj).toUpperCase() === "IR")
+        );
         return {
           ...pk,
           pos,
@@ -16227,6 +16247,7 @@
           totPts,
           wks,
           ppg,
+          isOnIr,
           moveStatus,
           moveLabel,
           moveTooltip
@@ -16324,7 +16345,6 @@
       const draftIdx = Number(draftIdxStr || 0);
       const s = appData.seasons.find(item => String(item.season) === String(seasonYr));
       const gridArea = document.getElementById("draftBoardGridArea");
-      const legendStrip = document.getElementById("draftBoardLegendStrip");
       if (!s || !gridArea) return;
 
       const entries = getSeasonDraftEntries(s);
@@ -16333,31 +16353,12 @@
       document.getElementById("draftBoardModalTitle").textContent = `📋 ${s.season} Season Draft Board${draftTitleSuffix}`;
 
       if (!activeDraft || !Array.isArray(activeDraft.picks) || activeDraft.picks.length === 0) {
-        if (legendStrip) legendStrip.innerHTML = "";
         gridArea.innerHTML = `<p style="font-size:13px; color:var(--text-secondary);">No draft pick data available for ${s.season}.</p>`;
         return;
       }
 
-      const { colTeams, grid, maxRound, posMaxPpg, posMinPpg, enrichedPicks } = computeDraftBoardData(s, activeDraft);
+      const { colTeams, grid, maxRound, posMaxPpg, posMinPpg } = computeDraftBoardData(s, activeDraft);
       const hasPosFilter = draftBoardPosHighlight && draftBoardPosHighlight !== "ALL";
-
-      const keptCnt = enrichedPicks.filter(p => p.moveStatus === "KEPT").length;
-      const tradedCnt = enrichedPicks.filter(p => p.moveStatus === "TRADED").length;
-      const droppedCnt = enrichedPicks.filter(p => p.moveStatus === "DROPPED").length;
-
-      if (legendStrip) {
-        if (draftBoardShowMoves) {
-          legendStrip.classList.remove("hidden");
-          legendStrip.innerHTML = `
-            <span class="badge badge-win">Kept: ${keptCnt}</span>
-            <span class="badge badge-gold">Traded: ${tradedCnt}</span>
-            <span class="badge badge-loss">Dropped: ${droppedCnt}</span>
-          `;
-        } else {
-          legendStrip.classList.add("hidden");
-          legendStrip.innerHTML = "";
-        }
-      }
 
       const headerHtml = `
         <thead>
@@ -16381,27 +16382,18 @@
           const rgb = DRAFT_POS_RGB[pk.pos] || DRAFT_POS_RGB.OTHER;
           const maxP = posMaxPpg[pk.pos] || 20;
           const minP = posMinPpg[pk.pos] || 0;
-          const norm = maxP > minP ? Math.max(0, Math.min(1, (pk.ppg - minP) / (maxP - minP))) : (pk.ppg > 0 ? 0.65 : 0.12);
-
-          // When a specific position is highlighted, make the PPG gradient much more extreme; keep ALL mode unchanged
-          let bgStyle = "";
-          if (hasPosFilter && isMatchPos) {
-            const sharpNorm = Math.pow(norm, 1.35);
-            const hiAlpha = (0.08 + sharpNorm * 0.86).toFixed(2);
-            const loAlpha = (0.04 + sharpNorm * 0.52).toFixed(2);
-            const bAlpha = (0.22 + sharpNorm * 0.78).toFixed(2);
-            const topR = Math.min(255, Math.round(rgb[0] + (255 - rgb[0]) * sharpNorm * 0.34));
-            const topG = Math.min(255, Math.round(rgb[1] + (255 - rgb[1]) * sharpNorm * 0.34));
-            const topB = Math.min(255, Math.round(rgb[2] + (255 - rgb[2]) * sharpNorm * 0.34));
-            const botR = Math.round(rgb[0] * (0.14 + sharpNorm * 0.42));
-            const botG = Math.round(rgb[1] * (0.14 + sharpNorm * 0.42));
-            const botB = Math.round(rgb[2] * (0.14 + sharpNorm * 0.42));
-            bgStyle = `background: linear-gradient(155deg, rgba(${topR},${topG},${topB},${hiAlpha}) 0%, rgba(${botR},${botG},${botB},${loAlpha}) 100%); border-color: rgba(${topR},${topG},${topB},${bAlpha});`;
-          } else {
-            const alpha = (0.14 + norm * 0.56).toFixed(2);
-            const borderAlpha = (0.30 + norm * 0.62).toFixed(2);
-            bgStyle = `background: linear-gradient(155deg, rgba(${rgb[0]},${rgb[1]},${rgb[2]},${alpha}) 0%, rgba(${Math.round(rgb[0]*0.45)},${Math.round(rgb[1]*0.45)},${Math.round(rgb[2]*0.45)},${(Number(alpha)*0.85).toFixed(2)}) 100%); border-color: rgba(${rgb[0]},${rgb[1]},${rgb[2]},${borderAlpha});`;
-          }
+          const rawNorm = maxP > minP ? Math.max(0, Math.min(1, (pk.ppg - minP) / (maxP - minP))) : (pk.ppg > 0 ? 0.65 : 0.1);
+          const vividNorm = Math.pow(rawNorm, 1.45);
+          const hiR = Math.min(255, Math.round(rgb[0] + (255 - rgb[0]) * vividNorm * 0.42));
+          const hiG = Math.min(255, Math.round(rgb[1] + (255 - rgb[1]) * vividNorm * 0.42));
+          const hiB = Math.min(255, Math.round(rgb[2] + (255 - rgb[2]) * vividNorm * 0.42));
+          const loR = Math.round(rgb[0] * (0.06 + vividNorm * 0.55));
+          const loG = Math.round(rgb[1] * (0.06 + vividNorm * 0.55));
+          const loB = Math.round(rgb[2] * (0.06 + vividNorm * 0.55));
+          const hiAlpha = (0.06 + vividNorm * 0.88).toFixed(2);
+          const loAlpha = (0.03 + vividNorm * 0.68).toFixed(2);
+          const borderAlpha = (0.16 + vividNorm * 0.84).toFixed(2);
+          const bgStyle = `background: linear-gradient(155deg, rgba(${hiR},${hiG},${hiB},${hiAlpha}) 0%, rgba(${loR},${loG},${loB},${loAlpha}) 100%); border-color: rgba(${hiR},${hiG},${hiB},${borderAlpha});`;
 
           const ppgTxt = pk.wks > 0 ? `${pk.ppg.toFixed(1)} PPG` : "0.0 PPG";
           const isTradedPick = Boolean(slotTeam?.owner_id && pk.pickerUid && pk.pickerUid !== slotTeam.owner_id);
@@ -16412,12 +16404,16 @@
           const inlineMoveHtml = draftBoardShowMoves
             ? `<span class="draft-move-inline ${moveCls}">${pk.moveLabel}</span>`
             : "";
+          const irBadgeHtml = pk.isOnIr
+            ? `<span class="draft-ir-badge" title="On Injured Reserve (IR)">🏥 IR</span>`
+            : "";
 
           return `
             <td class="draft-cell ${!isMatchPos ? "dimmed" : (hasPosFilter ? "pos-highlight" : "")}" style="${bgStyle}"
-              title="#${pk.pick_no} ${pk.cleanName} (${pk.pos}) • Drafted by ${pk.pickerName} • ${ppgTxt} (${pk.totPts.toFixed(1)} total pts) • ${pk.moveTooltip}">
+              title="#${pk.pick_no} ${pk.cleanName} (${pk.pos}${pk.isOnIr ? " • IR" : ""}) • Drafted by ${pk.pickerName} • ${ppgTxt} (${pk.totPts.toFixed(1)} total pts) • ${pk.moveTooltip}">
               <div class="draft-cell-top">
                 <span>${pickCode}</span>
+                ${irBadgeHtml}
                 ${inlineMoveHtml}
                 <span>${pk.pos}</span>
               </div>
