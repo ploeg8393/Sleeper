@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="League Ledger" />
-  <title>League Ledger V5.53 — Multi-Season Analytics</title>
+  <title>League Ledger V5.54 — Multi-Season Analytics</title>
   <style>
     :root {
       color-scheme: dark;
@@ -3140,7 +3140,7 @@
 
   <div class="app-top-banner" id="topAppBanner">
     <span>League Ledger</span>
-    <span class="version-pill" id="appVersionBadge">V5.53</span>
+    <span class="version-pill" id="appVersionBadge">V5.54</span>
   </div>
 
   <div id="loadingSplashScreen" class="loading-splash hidden" role="status" aria-live="polite">
@@ -4676,7 +4676,7 @@
     /* ==========================================================================
        1. HARDCODED LEAGUE ID, CACHE KEYS & AUTOMATIC THEME SYNC
        ========================================================================== */
-    const APP_VERSION = "V5.53";
+    const APP_VERSION = "V5.54";
     const CUSTOM_RULES_LEAGUE_ID = "1389754082821947392";
     const SLEEPER_BASE = "https://api.sleeper.app/v1";
     const ESPN_BASE = "https://lm-api-reads.fantasy.espn.com/apis/v3/games/ffl";
@@ -16264,12 +16264,15 @@
         const shortName = formatDraftBoardShortName(cleanName, pos, pid);
 
         const liveInj = pidVariants.map(v => getPlayerLiveInjury(v)).find(Boolean) || null;
+        const injAbbr = formatInjuryAbbrev(liveInj);
         const injUpper = String(liveInj || "").toUpperCase();
+        const isCurrentSeasonBoard = String(seasonObj.season) === String(appData.nflState?.season || "");
         const isOnIr = Boolean(
           pidVariants.some(v => reservePidsSet.has(v)) ||
+          injAbbr === "IR" ||
           injUpper === "IR" ||
-          injUpper === "PUP" ||
-          injUpper.includes("IR")
+          injUpper.includes("IR") ||
+          (isCurrentSeasonBoard && injAbbr === "PUP")
         );
         return {
           ...pk,
@@ -16439,7 +16442,7 @@
             ? `<span class="draft-move-inline ${moveCls}">${pk.moveLabel}</span>`
             : "";
           const irBadgeHtml = pk.isOnIr
-            ? `<span class="draft-ir-badge" title="On Injured Reserve (IR)">🏥 IR</span>`
+            ? `<span class="draft-ir-badge" title="On Injured Reserve (IR)">IR</span>`
             : "";
 
           return `
