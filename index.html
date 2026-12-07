@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="League Ledger" />
-  <title>League Ledger V5.50 — Multi-Season Analytics</title>
+  <title>League Ledger V5.51 — Multi-Season Analytics</title>
   <style>
     :root {
       color-scheme: dark;
@@ -3128,7 +3128,7 @@
 
   <div class="app-top-banner" id="topAppBanner">
     <span>League Ledger</span>
-    <span class="version-pill" id="appVersionBadge">V5.50</span>
+    <span class="version-pill" id="appVersionBadge">V5.51</span>
   </div>
 
   <div id="loadingSplashScreen" class="loading-splash hidden" role="status" aria-live="polite">
@@ -4667,7 +4667,7 @@
     /* ==========================================================================
        1. HARDCODED LEAGUE ID, CACHE KEYS & AUTOMATIC THEME SYNC
        ========================================================================== */
-    const APP_VERSION = "V5.50";
+    const APP_VERSION = "V5.51";
     const CUSTOM_RULES_LEAGUE_ID = "1389754082821947392";
     const SLEEPER_BASE = "https://api.sleeper.app/v1";
     const ESPN_BASE = "https://lm-api-reads.fantasy.espn.com/apis/v3/games/ffl";
@@ -10564,6 +10564,7 @@
         playerRows.push({
           pid,
           modalPid,
+          eid: meta.eid ? String(meta.eid) : "",
           name: meta.n || getPlayerNameOnly(pid),
           pos,
           nflTeam: normalizeNflTeamAbbr(meta.t || ""),
@@ -10577,6 +10578,58 @@
           trending
         });
       }
+
+      // Deduplicate by canonical ESPN ID or normalized (pos + name + nflTeam) so the same player never appears twice
+      const dedupedByKey = new Map();
+      const normalizePlayerDedupKey = (r) => {
+        const cleanName = String(r.name || "")
+          .toLowerCase()
+          .replace(/[^a-z0-9]/g, "");
+        return `${String(r.pos || "").toUpperCase()}_${cleanName}_${normalizeNflTeamAbbr(r.nflTeam || "")}`;
+      };
+      const eidToCanonicalKey = new Map();
+
+      for (const r of playerRows) {
+        const nameTeamKey = normalizePlayerDedupKey(r);
+        let canonKey = nameTeamKey;
+        if (r.eid && eidToCanonicalKey.has(r.eid)) {
+          canonKey = eidToCanonicalKey.get(r.eid);
+        } else if (r.eid && dedupedByKey.has(nameTeamKey)) {
+          canonKey = nameTeamKey;
+          eidToCanonicalKey.set(r.eid, canonKey);
+        } else if (r.eid) {
+          canonKey = `EID_${r.eid}`;
+          eidToCanonicalKey.set(r.eid, canonKey);
+        }
+
+        const existing = dedupedByKey.get(canonKey);
+        if (!existing) {
+          dedupedByKey.set(canonKey, { ...r });
+        } else {
+          if (!existing.leagueOwner && r.leagueOwner) existing.leagueOwner = r.leagueOwner;
+          if (!existing.injAbbr && r.injAbbr) existing.injAbbr = r.injAbbr;
+          if (!existing.nflTeam && r.nflTeam) existing.nflTeam = r.nflTeam;
+          if (!existing.eid && r.eid) existing.eid = r.eid;
+          if (Math.abs(r.trending) > Math.abs(existing.trending)) existing.trending = r.trending;
+          if (r.rosterPct > existing.rosterPct) existing.rosterPct = r.rosterPct;
+
+          const preferNew = (r.pts > existing.pts + 0.05) ||
+            (Math.abs(r.pts - existing.pts) <= 0.05 && !String(r.pid || "").startsWith("espn_") && String(existing.pid || "").startsWith("espn_"));
+          if (preferNew) {
+            existing.pid = r.pid;
+            existing.modalPid = r.modalPid;
+            existing.pts = r.pts;
+            existing.gp = r.gp || existing.gp;
+            existing.ppg = existing.gp > 0 ? existing.pts / existing.gp : r.ppg;
+            existing.yds = Math.max(existing.yds, r.yds);
+          } else {
+            existing.yds = Math.max(existing.yds, r.yds);
+          }
+        }
+      }
+
+      playerRows.length = 0;
+      playerRows.push(...dedupedByKey.values());
 
       const searchQ = (document.getElementById("playersSearchInput")?.value || "").trim().toLowerCase();
       const availFilter = document.getElementById("playersAvailFilter")?.value || "ALL";
