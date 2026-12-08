@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="League Ledger" />
-  <title>League Ledger V5.70 — Multi-Season Analytics</title>
+  <title>League Ledger V5.71 — Multi-Season Analytics</title>
   <style>
     :root {
       color-scheme: dark;
@@ -2845,7 +2845,7 @@
 
   <div class="app-top-banner" id="topAppBanner">
     <span>League Ledger</span>
-    <span class="version-pill" id="appVersionBadge">V5.70</span>
+    <span class="version-pill" id="appVersionBadge">V5.71</span>
   </div>
 
   <div id="loadingSplashScreen" class="loading-splash hidden" role="status" aria-live="polite">
@@ -4383,7 +4383,7 @@
     /* ==========================================================================
        1. HARDCODED LEAGUE ID, CACHE KEYS & AUTOMATIC THEME SYNC
        ========================================================================== */
-    const APP_VERSION = "V5.70";
+    const APP_VERSION = "V5.71";
     const CUSTOM_RULES_LEAGUE_ID = "1389754082821947392";
     const SLEEPER_BASE = "https://api.sleeper.app/v1";
     const ESPN_BASE = "https://lm-api-reads.fantasy.espn.com/apis/v3/games/ffl";
@@ -6612,20 +6612,27 @@
             for (const tx of rawTxList) {
               const txId = String(tx.id || `${yrNum}_${wk}_${seenTxIds.size}`);
               if (seenTxIds.has(txId)) continue;
-              const statusStr = String(tx.status || "EXECUTED").toUpperCase();
-              const txType = String(tx.type || tx.executionType || "").toUpperCase();
+              const statusStr = String(tx.status || tx.tradeStatus || "EXECUTED").toUpperCase();
+              const txType = String(tx.type || tx.executionType || tx.transactionType || "").toUpperCase();
+              const itemsArr = Array.isArray(tx.items) ? tx.items : [];
+              const hasTradeItemOrType = txType.includes("TRADE") ||
+                itemsArr.some(it => String(it.type || "").toUpperCase() === "TRADE");
+
               const isFailedWaiver = (statusStr.includes("FAILED") || statusStr.includes("INVALID")) && txType.includes("WAIVER");
-              const isCompleteTx = statusStr === "EXECUTED" || statusStr === "COMPLETE";
+              const isRejectedOrCancelled = statusStr.includes("CANCEL") || statusStr.includes("REJECT") || statusStr.includes("VETO") || statusStr.includes("DENIED") || statusStr.includes("FAIL");
+              const isCompleteTx = hasTradeItemOrType
+                ? (!isRejectedOrCancelled && statusStr !== "PENDING")
+                : (statusStr === "EXECUTED" || statusStr === "COMPLETE");
               if (!isCompleteTx && !isFailedWaiver) continue;
               seenTxIds.add(txId);
 
-              const txWk = Number(tx.scoringPeriodId || wk);
+              const txWk = Number(tx.scoringPeriodId || tx.scoringPeriod || wk);
               const adds = {};
               const drops = {};
               const rosterIdsSet = new Set();
               if (tx.teamId) rosterIdsSet.add(Number(tx.teamId));
+              if (tx.proposingTeamId) rosterIdsSet.add(Number(tx.proposingTeamId));
 
-              const itemsArr = Array.isArray(tx.items) ? tx.items : [];
               for (const item of itemsArr) {
                 const rawPid = String(item.playerId || "");
                 if (!rawPid) continue;
@@ -6670,9 +6677,7 @@
                 continue;
               }
 
-              const isTradeTx = txType.includes("TRADE") ||
-                itemsArr.some(it => String(it.type || "").toUpperCase() === "TRADE") ||
-                (rosterIds.length >= 2 && Object.keys(adds).length >= 2);
+              const isTradeTx = hasTradeItemOrType || (rosterIds.length >= 2 && Object.keys(adds).length >= 2);
 
               if (isTradeTx && rosterIds.length >= 2) {
                 trades.push({
@@ -6979,6 +6984,8 @@
             ...ls,
             name: ls.name || existing.name,
             status: ls.status || existing.status,
+            trades: (Array.isArray(ls.trades) && ls.trades.length > 0) ? ls.trades : (existing.trades || []),
+            wire_transactions: (Array.isArray(ls.wire_transactions) && ls.wire_transactions.length > 0) ? ls.wire_transactions : (existing.wire_transactions || []),
             users: (ls.users && ls.users.length > 0) ? ls.users : existing.users,
             roster_owner_map: (ls.roster_owner_map && Object.keys(ls.roster_owner_map).length > 0)
               ? ls.roster_owner_map
