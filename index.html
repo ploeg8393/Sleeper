@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="League Ledger" />
-  <title>League Ledger V5.72 — Multi-Season Analytics</title>
+  <title>League Ledger V5.73 — Multi-Season Analytics</title>
   <style>
     :root {
       color-scheme: dark;
@@ -2845,7 +2845,7 @@
 
   <div class="app-top-banner" id="topAppBanner">
     <span>League Ledger</span>
-    <span class="version-pill" id="appVersionBadge">V5.72</span>
+    <span class="version-pill" id="appVersionBadge">V5.73</span>
   </div>
 
   <div id="loadingSplashScreen" class="loading-splash hidden" role="status" aria-live="polite">
@@ -4383,7 +4383,7 @@
     /* ==========================================================================
        1. HARDCODED LEAGUE ID, CACHE KEYS & AUTOMATIC THEME SYNC
        ========================================================================== */
-    const APP_VERSION = "V5.72";
+    const APP_VERSION = "V5.73";
     const CUSTOM_RULES_LEAGUE_ID = "1389754082821947392";
     const SLEEPER_BASE = "https://api.sleeper.app/v1";
     const ESPN_BASE = "https://lm-api-reads.fantasy.espn.com/apis/v3/games/ffl";
@@ -13843,6 +13843,24 @@
         activeNflTeamsByWeek[wk] = activeSet;
       }
 
+      const pMetaObj = appData.players?.[pid];
+      const eidVal = (pMetaObj && typeof pMetaObj === "object" && pMetaObj.eid)
+        ? String(pMetaObj.eid)
+        : (String(pid).match(/^espn_(-?\d+)$/)?.[1] || "");
+      const altEspnId = eidVal ? `espn_${eidVal}` : "";
+      const sleeperMappedId = !String(pid).startsWith("espn_")
+        ? String(pid)
+        : (eidVal ? (ensurePlayerIndexes().byEspnId[eidVal] || "") : "");
+      const pidVariants = [...new Set([String(pid), altEspnId, sleeperMappedId].filter(Boolean))];
+      const hasIdVariant = (arr) => Array.isArray(arr) && arr.some(item => pidVariants.includes(String(item)));
+      const getVariantPts = (ptsMap) => {
+        if (!ptsMap || typeof ptsMap !== "object") return undefined;
+        for (const v of pidVariants) {
+          if (ptsMap[v] !== undefined) return Number(ptsMap[v] || 0);
+        }
+        return undefined;
+      };
+
       // First pass: gather raw weekly facts for each week
       const rawTimeline = weeks.map(wk => {
         const wkStr = String(wk);
@@ -13855,16 +13873,17 @@
         let leaguePts = null;
 
         for (const e of entries) {
-          const inPlayers = Array.isArray(e.players) && e.players.includes(pid);
-          const inStarters = Array.isArray(e.starters) && e.starters.includes(pid);
-          if (inPlayers || inStarters) {
+          const inPlayers = hasIdVariant(e.players);
+          const inStarters = hasIdVariant(e.starters);
+          const vPts = getVariantPts(e.players_points);
+          if (inPlayers || inStarters || (vPts !== undefined && vPts !== 0)) {
             ownerUid = e.owner_id;
             const meta = getManagerMeta(ownerUid);
             ownerName = meta.name;
             ownerAvatar = renderAvatar(meta);
             lineupRole = inStarters ? "STARTED" : "BENCHED";
-            if (e.players_points && e.players_points[pid] !== undefined) {
-              leaguePts = Number(e.players_points[pid] || 0);
+            if (vPts !== undefined) {
+              leaguePts = vPts;
             }
             break;
           }
@@ -13915,12 +13934,13 @@
           : null;
         const hasRealStatActivity = Boolean(
           (actualPts !== null && actualPts !== 0) ||
+          (leaguePts !== null && leaguePts !== 0) ||
           gmsActiveVal === 1 ||
           (rawActualStats && Object.entries(rawActualStats).some(([k, v]) => !k.startsWith("pts_") && k !== "gms_active" && Number(v || 0) !== 0))
         );
 
         const rf = ownerUid ? (seasonObj.rosters_final || []).find(r => r.owner_id === ownerUid) : null;
-        const onFinalReserve = Boolean(rf && Array.isArray(rf.reserve) && rf.reserve.includes(pid));
+        const onFinalReserve = Boolean(rf && hasIdVariant(rf.reserve));
         const weekInjRaw = String(
           actEntry?.injury_status ||
           projEntry?.injury_status ||
