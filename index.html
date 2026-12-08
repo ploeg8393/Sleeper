@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="League Ledger" />
-  <title>League Ledger V5.64 — Multi-Season Analytics</title>
+  <title>League Ledger V5.65 — Multi-Season Analytics</title>
   <style>
     :root {
       color-scheme: dark;
@@ -2823,7 +2823,7 @@
 
   <div class="app-top-banner" id="topAppBanner">
     <span>League Ledger</span>
-    <span class="version-pill" id="appVersionBadge">V5.64</span>
+    <span class="version-pill" id="appVersionBadge">V5.65</span>
   </div>
 
   <div id="loadingSplashScreen" class="loading-splash hidden" role="status" aria-live="polite">
@@ -4361,7 +4361,7 @@
     /* ==========================================================================
        1. HARDCODED LEAGUE ID, CACHE KEYS & AUTOMATIC THEME SYNC
        ========================================================================== */
-    const APP_VERSION = "V5.64";
+    const APP_VERSION = "V5.65";
     const CUSTOM_RULES_LEAGUE_ID = "1389754082821947392";
     const SLEEPER_BASE = "https://api.sleeper.app/v1";
     const ESPN_BASE = "https://lm-api-reads.fantasy.espn.com/apis/v3/games/ffl";
@@ -18538,7 +18538,7 @@
     async function loadMatchupReplayTimeline(seasonObj, weekNum, boxA, boxB, metaA, metaB) {
       const yr = String(seasonObj.season);
       const wk = Number(weekNum);
-      const cacheKey = `${yr}_${wk}_${metaA.user_id}_${metaB.user_id}_v12`;
+      const cacheKey = `${yr}_${wk}_${metaA.user_id}_${metaB.user_id}_v13`;
       if (matchupReplayCache[cacheKey]) {
         return matchupReplayCache[cacheKey];
       }
@@ -18879,6 +18879,70 @@
           if (seen.has(st)) continue;
           seen.add(st);
           if (st.events.length === 0) {
+            // Fallback scan across rawWeekGames plays for this starter's last name if primary drive pass missed
+            const nameTokens = String(st.name || "").replace(/\b(jr|sr|ii|iii|iv|v)\.?\b/gi, "").trim().split(/\s+/).filter(Boolean);
+            const lastTok = nameTokens.length > 0 ? nameTokens[nameTokens.length - 1] : "";
+            const firstInitTok = nameTokens.length > 0 ? nameTokens[0][0] : "";
+            const fallbackEvents = [];
+            if (lastTok.length >= 2 && st.pos !== "DEF" && st.pos !== "K") {
+              const lastEsc = lastTok.replace(/[-/\\^$*+?.()[\]{}]/g, "\\$&");
+              const initEsc = firstInitTok.replace(/[-/\\^$*+?.()[\]{}]/g, "\\$&");
+              const pRx = new RegExp(`\b(?:${initEsc}[a-z]*\.?\s*)?${lastEsc}\b`, "i");
+              for (const g of rawWeekGames) {
+                const win = gameWindowByEventId[g.eventId] || sundayWindow;
+                const span = Math.max(3600000, win.endTs - win.kickoffMs);
+                for (const drv of (g.drives || [])) {
+                  for (const p of (drv.plays || [])) {
+                    const pText = String(p.text || "");
+                    if (!pRx.test(pText)) continue;
+                    const qtr = Number(p.period || 1);
+                    const clkParts = String(p.clock || "15:00").split(":");
+                    const secsLeft = (Number(clkParts[0] || 0) * 60) + Number(clkParts[1] || 0);
+                    const elapsedGameSecs = Math.max(0, (qtr - 1) * 900 + (900 - secsLeft));
+                    const frac = Math.min(1.15, elapsedGameSecs / 3600);
+                    const isTd = Boolean(p.scoringPlay) || /\btouchdown\b/i.test(pText);
+                    const ydM = pText.match(/\bfor\s+(-?\d+)\s+yard/i);
+                    const yds = ydM ? Number(ydM[1]) : Number(p.statYardage || 0);
+                    const isPassRec = /\bpass\b.*?\bto\b/i.test(pText) && !/\bincomplete\b/i.test(pText) && !/\bintercepted\b/i.test(pText);
+                    const isRush = !isPassRec && /\b(up the middle|left end|right end|left tackle|right tackle|left guard|right guard|scrambles)\b/i.test(pText);
+                    if (!isPassRec && !isRush) continue;
+                    const rawP = isPassRec
+                      ? (1 + yds * 0.1 + (isTd ? 6 : 0))
+                      : (yds * 0.1 + (isTd ? 6 : 0));
+                    fallbackEvents.push({
+                      realTs: win.kickoffMs + frac * span,
+                      elapsedGameSecs,
+                      clockTag: `Q${qtr} ${p.clock || ""}`.trim(),
+                      gameLabel: g.shortName || win.gameLabel || "NFL Game",
+                      playerName: st.name,
+                      desc: isPassRec
+                        ? (isTd ? `${yds}yd TD rec` : `${yds}yd rec`)
+                        : (isTd ? `${yds}yd TD rush` : `${yds}yd rush`),
+                      rawPts: rawP,
+                      side,
+                      playText: pText
+                    });
+                  }
+                }
+              }
+            }
+            if (fallbackEvents.length > 0) {
+              const fbRawSum = fallbackEvents.reduce((accV, evV) => accV + Number(evV.rawPts || 0), 0);
+              const fbScale = Math.abs(fbRawSum) > 0.05 ? (st.finalPts / fbRawSum) : 1;
+              let fbAcc = 0;
+              fallbackEvents.forEach((ev, idx) => {
+                const delta = idx === fallbackEvents.length - 1
+                  ? (st.finalPts - fbAcc)
+                  : Number((Number(ev.rawPts || 0) * fbScale).toFixed(4));
+                fbAcc += delta;
+                rawScoringEvents.push({
+                  ...ev,
+                  playText: ev.playText || "",
+                  ptsDelta: delta
+                });
+              });
+              continue;
+            }
             if (Math.abs(st.finalPts) > 0.001) {
               const win = (st.nflTeam && gameWindowByTeam[st.nflTeam]) ? gameWindowByTeam[st.nflTeam] : sundayWindow;
               const span = Math.max(3600000, win.endTs - win.kickoffMs);
