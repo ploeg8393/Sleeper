@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="League Ledger" />
-  <title>League Ledger V5.57 — Multi-Season Analytics</title>
+  <title>League Ledger V5.59 — Multi-Season Analytics</title>
   <style>
     :root {
       color-scheme: dark;
@@ -2823,7 +2823,7 @@
 
   <div class="app-top-banner" id="topAppBanner">
     <span>League Ledger</span>
-    <span class="version-pill" id="appVersionBadge">V5.57</span>
+    <span class="version-pill" id="appVersionBadge">V5.59</span>
   </div>
 
   <div id="loadingSplashScreen" class="loading-splash hidden" role="status" aria-live="polite">
@@ -4361,7 +4361,7 @@
     /* ==========================================================================
        1. HARDCODED LEAGUE ID, CACHE KEYS & AUTOMATIC THEME SYNC
        ========================================================================== */
-    const APP_VERSION = "V5.57";
+    const APP_VERSION = "V5.59";
     const CUSTOM_RULES_LEAGUE_ID = "1389754082821947392";
     const SLEEPER_BASE = "https://api.sleeper.app/v1";
     const ESPN_BASE = "https://lm-api-reads.fantasy.espn.com/apis/v3/games/ffl";
@@ -18145,6 +18145,16 @@
       return { byEspnId, byNormName, defByTeam };
     }
 
+    function tagLookupSide(lookup, side) {
+      const seen = new Set();
+      for (const item of [...Object.values(lookup.byEspnId), ...Object.values(lookup.byNormName), ...Object.values(lookup.defByTeam)]) {
+        if (!item || seen.has(item)) continue;
+        seen.add(item);
+        item.side = side;
+        item.fullNorm = normalizePlayerKeyForReplay(item.name);
+      }
+    }
+
     function buildStarterTextMatchers(lookupA, lookupB) {
       const matchers = [];
       const seen = new Set();
@@ -18434,7 +18444,7 @@
     async function loadMatchupReplayTimeline(seasonObj, weekNum, boxA, boxB, metaA, metaB) {
       const yr = String(seasonObj.season);
       const wk = Number(weekNum);
-      const cacheKey = `${yr}_${wk}_${metaA.user_id}_${metaB.user_id}_v5`;
+      const cacheKey = `${yr}_${wk}_${metaA.user_id}_${metaB.user_id}_v7`;
       if (matchupReplayCache[cacheKey]) {
         return matchupReplayCache[cacheKey];
       }
@@ -18462,17 +18472,44 @@
       const lookupB = buildStarterLookupForReplay(boxB.starterRows, seasonObj);
       const textMatchers = buildStarterTextMatchers(lookupA, lookupB);
 
+      tagLookupSide(lookupA, "A");
+      tagLookupSide(lookupB, "B");
+
       const targetEvents = sbData.events || [];
       const rawScoringEvents = [];
       const nullifiedEvents = [];
       const gameWindowByTeam = {};
       const allGameWindows = [];
 
-      const matchStarter = (lookup, credit) => {
+      const matchStarterForSide = (lookup, credit) => {
         if (credit.eid && lookup.byEspnId[credit.eid]) return lookup.byEspnId[credit.eid];
         const nk = normalizePlayerKeyForReplay(credit.name);
         if (nk && lookup.byNormName[nk]) return lookup.byNormName[nk];
         return null;
+      };
+
+      const resolveCreditStarterPair = (credit) => {
+        // Ignore stray XP/FG credit lines if they somehow appear without a K/FG/XP play
+        if (!credit) return { stA: null, stB: null };
+        let stA = matchStarterForSide(lookupA, credit);
+        let stB = matchStarterForSide(lookupB, credit);
+
+        // If both matched due to a shared initial+last key, prefer exact ESPN ID or full normalized name match
+        if (stA && stB) {
+          const cNorm = normalizePlayerKeyForReplay(credit.name);
+          const aExact = (credit.eid && stA.eid === credit.eid) || (cNorm && stA.fullNorm === cNorm);
+          const bExact = (credit.eid && stB.eid === credit.eid) || (cNorm && stB.fullNorm === cNorm);
+          if (aExact && !bExact) stB = null;
+          else if (bExact && !aExact) stA = null;
+          else stB = null;
+        }
+
+        if (!stA && !stB && credit.bodyText) {
+          const roleRes = matchStarterByRoleText(credit, textMatchers);
+          stA = roleRes.stA;
+          stB = roleRes.stB;
+        }
+        return { stA, stB };
       };
 
       await Promise.all(targetEvents.map(async (ev) => {
@@ -18532,42 +18569,22 @@
 
               const credits = parsePlayFantasyCredits(play, seasonObj.scoring_settings, textMatchers, true);
               for (const cr of credits) {
-                let stA = matchStarter(lookupA, cr);
-                let stB = matchStarter(lookupB, cr);
-
-                if (!stA && !stB && cr.bodyText) {
-                  const roleRes = matchStarterByRoleText(cr, textMatchers);
-                  stA = roleRes.stA;
-                  stB = roleRes.stB;
-                }
+                const { stA, stB } = resolveCreditStarterPair(cr);
+                const chosenSt = stA || stB;
+                const chosenSide = stA ? "A" : (stB ? "B" : "");
+                if (!chosenSt || !chosenSide) continue;
 
                 if (cr.nullified) {
-                  if (stA && Math.abs(cr.pts) > 0.001) {
+                  if (Math.abs(cr.pts) > 0.001) {
                     nullifiedEvents.push({
                       realTs,
                       elapsedGameSecs,
                       clockTag,
                       gameLabel,
-                      side: "A",
-                      ownerName: metaA.name,
-                      playerName: stA.name,
-                      pos: stA.pos,
-                      desc: cr.desc,
-                      ptsLost: cr.pts,
-                      penaltyReason: cr.penaltyReason || "Penalty",
-                      playText: cr.fullText || String(play.text || "")
-                    });
-                  }
-                  if (stB && Math.abs(cr.pts) > 0.001) {
-                    nullifiedEvents.push({
-                      realTs,
-                      elapsedGameSecs,
-                      clockTag,
-                      gameLabel,
-                      side: "B",
-                      ownerName: metaB.name,
-                      playerName: stB.name,
-                      pos: stB.pos,
+                      side: chosenSide,
+                      ownerName: chosenSide === "A" ? metaA.name : metaB.name,
+                      playerName: chosenSt.name,
+                      pos: chosenSt.pos,
                       desc: cr.desc,
                       ptsLost: cr.pts,
                       penaltyReason: cr.penaltyReason || "Penalty",
@@ -18577,16 +18594,18 @@
                   continue;
                 }
 
-                if (stA) {
-                  if (!stA.nflTeam && offTeam) stA.nflTeam = offTeam;
-                  stA.rawPts += cr.pts;
-                  stA.events.push({ realTs, elapsedGameSecs, clockTag, gameLabel, playerName: stA.name, desc: cr.desc, rawPts: cr.pts, side: "A" });
-                }
-                if (stB) {
-                  if (!stB.nflTeam && offTeam) stB.nflTeam = offTeam;
-                  stB.rawPts += cr.pts;
-                  stB.events.push({ realTs, elapsedGameSecs, clockTag, gameLabel, playerName: stB.name, desc: cr.desc, rawPts: cr.pts, side: "B" });
-                }
+                if (!chosenSt.nflTeam && offTeam) chosenSt.nflTeam = offTeam;
+                chosenSt.rawPts += cr.pts;
+                chosenSt.events.push({
+                  realTs,
+                  elapsedGameSecs,
+                  clockTag,
+                  gameLabel,
+                  playerName: chosenSt.name,
+                  desc: cr.desc,
+                  rawPts: cr.pts,
+                  side: chosenSide
+                });
               }
 
               const penStatus = isNullifiedPlay(play);
@@ -18718,18 +18737,17 @@
             if (Math.abs(st.finalPts) > 0.001) {
               const win = (st.nflTeam && gameWindowByTeam[st.nflTeam]) ? gameWindowByTeam[st.nflTeam] : sundayWindow;
               const span = Math.max(3600000, win.endTs - win.kickoffMs);
-              const steps = 8;
+              const steps = 4;
               const slice = st.finalPts / steps;
               for (let sIdx = 1; sIdx <= steps; sIdx++) {
                 const frac = sIdx / steps;
-                const qNum = Math.min(4, Math.ceil(frac * 4));
                 rawScoringEvents.push({
                   realTs: win.kickoffMs + frac * span,
-                  elapsedGameSecs: Math.round(frac * 3600),
-                  clockTag: `Q${qNum}`,
+                  elapsedGameSecs: sIdx * 900,
+                  clockTag: `Q${sIdx}`,
                   gameLabel: win.gameLabel || st.nflTeam || "Game Pace",
                   playerName: st.name,
-                  desc: "Game Pace",
+                  desc: `${st.pos} quarter pace`,
                   ptsDelta: slice,
                   side
                 });
@@ -18757,16 +18775,32 @@
       collectCalibrated(lookupA, "A");
       collectCalibrated(lookupB, "B");
 
-      rawScoringEvents.sort((a, b) => a.realTs - b.realTs || a.elapsedGameSecs - b.elapsedGameSecs);
       nullifiedEvents.sort((a, b) => a.realTs - b.realTs || a.elapsedGameSecs - b.elapsedGameSecs);
+      const combinedTimelineEvents = [
+        ...rawScoringEvents.map(ev => ({ ...ev, isNullified: false, nullifiedPtsLost: 0, penaltyReason: "", playText: "" })),
+        ...nullifiedEvents.map(nev => ({
+          realTs: nev.realTs,
+          elapsedGameSecs: nev.elapsedGameSecs,
+          clockTag: nev.clockTag,
+          gameLabel: nev.gameLabel,
+          playerName: nev.playerName,
+          desc: nev.desc,
+          ptsDelta: 0,
+          side: nev.side,
+          isNullified: true,
+          nullifiedPtsLost: Number(nev.ptsLost || 0),
+          penaltyReason: nev.penaltyReason || "Penalty",
+          playText: nev.playText || ""
+        }))
+      ].sort((a, b) => a.realTs - b.realTs || a.elapsedGameSecs - b.elapsedGameSecs || (a.isNullified ? -1 : 1));
 
       const MAX_IDLE_GAP_MS = 15 * 60 * 1000;
       const effectivePosMs = [];
-      for (let i = 0; i < rawScoringEvents.length; i++) {
+      for (let i = 0; i < combinedTimelineEvents.length; i++) {
         if (i === 0) {
           effectivePosMs.push(0);
         } else {
-          const rawGap = Math.max(0, rawScoringEvents[i].realTs - rawScoringEvents[i - 1].realTs);
+          const rawGap = Math.max(0, combinedTimelineEvents[i].realTs - combinedTimelineEvents[i - 1].realTs);
           const cappedGap = Math.min(rawGap, MAX_IDLE_GAP_MS);
           effectivePosMs.push(effectivePosMs[i - 1] + cappedGap);
         }
@@ -18780,8 +18814,8 @@
         minute: "2-digit"
       });
 
-      const firstTimeLabel = rawScoringEvents.length > 0 && rawScoringEvents[0].realTs > 100000000000
-        ? `${fmtClock.format(new Date(rawScoringEvents[0].realTs))} ET`
+      const firstTimeLabel = combinedTimelineEvents.length > 0 && combinedTimelineEvents[0].realTs > 100000000000
+        ? `${fmtClock.format(new Date(combinedTimelineEvents[0].realTs))} ET`
         : "Kickoff";
 
       let cumA = 0;
@@ -18797,17 +18831,23 @@
           desc: "Matchup begins",
           ptsDelta: 0,
           side: "",
+          isNullified: false,
+          nullifiedPtsLost: 0,
+          penaltyReason: "",
+          playText: "",
           cumA: 0,
           cumB: 0
         }
       ];
 
-      rawScoringEvents.forEach((ev, i) => {
-        if (ev.side === "A") cumA += ev.ptsDelta;
-        else cumB += ev.ptsDelta;
+      combinedTimelineEvents.forEach((ev, i) => {
+        if (!ev.isNullified) {
+          if (ev.side === "A") cumA += ev.ptsDelta;
+          else cumB += ev.ptsDelta;
+        }
         const tNorm = totalEffectiveSpan > 1000
           ? (effectivePosMs[i] / totalEffectiveSpan)
-          : ((i + 1) / Math.max(1, rawScoringEvents.length));
+          : ((i + 1) / Math.max(1, combinedTimelineEvents.length));
         const timeStr = ev.realTs > 100000000000
           ? `${fmtClock.format(new Date(ev.realTs))} ET`
           : ev.clockTag;
@@ -18821,6 +18861,10 @@
           desc: ev.desc,
           ptsDelta: ev.ptsDelta,
           side: ev.side,
+          isNullified: Boolean(ev.isNullified),
+          nullifiedPtsLost: Number(ev.nullifiedPtsLost || 0),
+          penaltyReason: ev.penaltyReason || "",
+          playText: ev.playText || "",
           cumA: Math.max(0, cumA),
           cumB: Math.max(0, cumB)
         });
@@ -18925,24 +18969,45 @@
         `;
       }).join("");
 
+      // Render small red penalty markers on the timeline for nullified plays reached so far
+      const nullifiedMarkersSvg = st.events
+        .slice(1, clampedIdx + 1)
+        .filter(ev => ev.isNullified)
+        .map(ev => {
+          const nx = toX(ev.tNorm).toFixed(1);
+          const ny = toY(ev.side === "A" ? ev.cumA : ev.cumB).toFixed(1);
+          const isCur = ev.idx === clampedIdx;
+          return `<circle cx="${nx}" cy="${ny}" r="${isCur ? "5.2" : "3.2"}" fill="#e57373" stroke="#161a1f" stroke-width="1.3" />`;
+        })
+        .join("");
+
       wrap.innerHTML = `
         <svg viewBox="0 0 ${W} ${H}" style="width:100%; height:auto; display:block;">
           ${yTicks}
           ${xLabels}
-          <line x1="${curX}" y1="${padT}" x2="${curX}" y2="${padT + plotH}" stroke="rgba(255,255,255,0.28)" stroke-dasharray="3 3" stroke-width="1" />
+          <line x1="${curX}" y1="${padT}" x2="${curX}" y2="${padT + plotH}" stroke="${cur.isNullified ? "rgba(229,115,115,0.65)" : "rgba(255,255,255,0.28)"}" stroke-dasharray="3 3" stroke-width="1.2" />
           <path d="${pathA}" fill="none" stroke="#63a4db" stroke-width="2.5" stroke-linejoin="round" />
           <path d="${pathB}" fill="none" stroke="#e0b354" stroke-width="2.5" stroke-linejoin="round" />
+          ${nullifiedMarkersSvg}
           <circle cx="${curX}" cy="${curYA}" r="4.2" fill="#63a4db" stroke="#161a1f" stroke-width="1.5" />
           <circle cx="${curX}" cy="${curYB}" r="4.2" fill="#e0b354" stroke="#161a1f" stroke-width="1.5" />
         </svg>
       `;
 
       if (banner) {
-        const sign = cur.ptsDelta >= 0 ? "+" : "";
         const ownerTag = cur.side === "A" ? st.metaA.name : (cur.side === "B" ? st.metaB.name : "");
-        const playSummary = cur.side
-          ? `<strong>${ownerTag}</strong> • ${cur.playerName} (${cur.desc}, <span style="color:${cur.ptsDelta >= 0 ? "var(--win)" : "var(--loss)"}; font-weight:700;">${sign}${cur.ptsDelta.toFixed(2)}</span>)`
-          : `<strong>Kickoff</strong> • Ready to replay`;
+        let playSummary = `<strong>Kickoff</strong> • Ready to replay`;
+        let nullifiedDetailHtml = "";
+        if (cur.side && cur.isNullified) {
+          const voidedSign = cur.nullifiedPtsLost >= 0 ? "+" : "";
+          playSummary = `<span class="badge badge-loss" style="font-size:9.5px; padding:1px 5px; margin-right:4px;">🚩 NULLIFIED (0.00 pts)</span><strong>${ownerTag}</strong> • ${cur.playerName} (${cur.desc}, <span style="color:var(--loss); text-decoration:line-through; font-weight:700;">${voidedSign}${cur.nullifiedPtsLost.toFixed(2)} voided</span> — ${cur.penaltyReason})`;
+          if (cur.playText) {
+            nullifiedDetailHtml = `<div style="font-size:10.5px; color:var(--text-secondary); margin-top:4px; padding-top:4px; border-top:1px dashed var(--border); line-height:1.3;">${cur.playText}</div>`;
+          }
+        } else if (cur.side) {
+          const sign = cur.ptsDelta >= 0 ? "+" : "";
+          playSummary = `<strong>${ownerTag}</strong> • ${cur.playerName} (${cur.desc}, <span style="color:${cur.ptsDelta >= 0 ? "var(--win)" : "var(--loss)"}; font-weight:700;">${sign}${cur.ptsDelta.toFixed(2)}</span>)`;
+        }
         banner.innerHTML = `
           <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; font-size:11.5px;">
             <div>${playSummary}</div>
@@ -18955,6 +19020,7 @@
           <div style="font-size:10px; color:var(--text-muted); margin-top:2px;">
             Play ${clampedIdx} of ${st.events.length - 1}${cur.gameLabel ? ` • ${cur.gameLabel}` : ""}${cur.clockTag ? ` (${cur.clockTag})` : ""}
           </div>
+          ${nullifiedDetailHtml}
         `;
       }
     }
