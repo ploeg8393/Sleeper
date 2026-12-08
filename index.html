@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="League Ledger" />
-  <title>League Ledger V5.59 — Multi-Season Analytics</title>
+  <title>League Ledger V5.60 — Multi-Season Analytics</title>
   <style>
     :root {
       color-scheme: dark;
@@ -2823,7 +2823,7 @@
 
   <div class="app-top-banner" id="topAppBanner">
     <span>League Ledger</span>
-    <span class="version-pill" id="appVersionBadge">V5.59</span>
+    <span class="version-pill" id="appVersionBadge">V5.60</span>
   </div>
 
   <div id="loadingSplashScreen" class="loading-splash hidden" role="status" aria-live="polite">
@@ -4361,7 +4361,7 @@
     /* ==========================================================================
        1. HARDCODED LEAGUE ID, CACHE KEYS & AUTOMATIC THEME SYNC
        ========================================================================== */
-    const APP_VERSION = "V5.59";
+    const APP_VERSION = "V5.60";
     const CUSTOM_RULES_LEAGUE_ID = "1389754082821947392";
     const SLEEPER_BASE = "https://api.sleeper.app/v1";
     const ESPN_BASE = "https://lm-api-reads.fantasy.espn.com/apis/v3/games/ffl";
@@ -18444,7 +18444,7 @@
     async function loadMatchupReplayTimeline(seasonObj, weekNum, boxA, boxB, metaA, metaB) {
       const yr = String(seasonObj.season);
       const wk = Number(weekNum);
-      const cacheKey = `${yr}_${wk}_${metaA.user_id}_${metaB.user_id}_v7`;
+      const cacheKey = `${yr}_${wk}_${metaA.user_id}_${metaB.user_id}_v8`;
       if (matchupReplayCache[cacheKey]) {
         return matchupReplayCache[cacheKey];
       }
@@ -18480,6 +18480,7 @@
       const nullifiedEvents = [];
       const gameWindowByTeam = {};
       const allGameWindows = [];
+      const rawWeekGames = [];
 
       const matchStarterForSide = (lookup, credit) => {
         if (credit.eid && lookup.byEspnId[credit.eid]) return lookup.byEspnId[credit.eid];
@@ -18489,10 +18490,18 @@
       };
 
       const resolveCreditStarterPair = (credit) => {
-        // Ignore stray XP/FG credit lines if they somehow appear without a K/FG/XP play
         if (!credit) return { stA: null, stB: null };
         let stA = matchStarterForSide(lookupA, credit);
         let stB = matchStarterForSide(lookupB, credit);
+
+        // Enforce position compatibility on K credits so an XP/FG can never attach to a non-kicker
+        if (credit.role === "K") {
+          if (stA && stA.pos !== "K") stA = null;
+          if (stB && stB.pos !== "K") stB = null;
+        } else if (credit.role === "PASS" || credit.role === "RUSH" || credit.role === "REC") {
+          if (stA && (stA.pos === "K" || stA.pos === "DEF")) stA = null;
+          if (stB && (stB.pos === "K" || stB.pos === "DEF")) stB = null;
+        }
 
         // If both matched due to a shared initial+last key, prefer exact ESPN ID or full normalized name match
         if (stA && stB) {
@@ -18518,6 +18527,39 @@
           const sumRes = await fetch(sumUrl, { credentials: "omit" });
           if (!sumRes.ok) return;
           const sumData = await sumRes.json();
+          rawWeekGames.push({
+            eventId: ev.id,
+            shortName: ev.shortName || "",
+            date: ev.date || "",
+            status: ev.status?.type?.description || "",
+            competitors: (ev.competitions?.[0]?.competitors || []).map(c => ({
+              team: c.team?.abbreviation || "",
+              homeAway: c.homeAway || "",
+              score: c.score || "0"
+            })),
+            boxscorePlayers: sumData.boxscore?.players || [],
+            drives: [
+              ...(sumData.drives?.previous || []),
+              ...(sumData.drives?.current ? [sumData.drives.current] : [])
+            ].map(d => ({
+              team: d.team?.abbreviation || "",
+              description: d.description || "",
+              result: d.result || "",
+              plays: (d.plays || []).map(p => ({
+                id: p.id,
+                period: p.period?.number || 1,
+                clock: p.clock?.displayValue || "",
+                type: p.type?.text || "",
+                text: p.text || "",
+                statYardage: p.statYardage ?? 0,
+                scoringPlay: Boolean(p.scoringPlay),
+                participants: (p.participants || []).map(pt => ({
+                  id: pt.athlete?.id || "",
+                  name: pt.athlete?.displayName || pt.athlete?.shortName || ""
+                }))
+              }))
+            }))
+          });
 
           const kickoffMs = ev.date ? new Date(ev.date).getTime() : 0;
           const comps = ev.competitions?.[0]?.competitors || [];
@@ -18604,7 +18646,8 @@
                   playerName: chosenSt.name,
                   desc: cr.desc,
                   rawPts: cr.pts,
-                  side: chosenSide
+                  side: chosenSide,
+                  playText: cr.fullText || String(play.text || "")
                 });
               }
 
@@ -18747,7 +18790,7 @@
                   clockTag: `Q${sIdx}`,
                   gameLabel: win.gameLabel || st.nflTeam || "Game Pace",
                   playerName: st.name,
-                  desc: `${st.pos} quarter pace`,
+                  desc: `${st.pos} unmapped boxscore pace (est.)`,
                   ptsDelta: slice,
                   side
                 });
@@ -18870,7 +18913,13 @@
         });
       });
 
-      const result = { timeline, nullifiedEvents };
+      const result = {
+        timeline,
+        nullifiedEvents,
+        rawWeekGames,
+        starterDebugA: lookupA,
+        starterDebugB: lookupB
+      };
       matchupReplayCache[cacheKey] = result;
       return result;
     }
@@ -19007,6 +19056,9 @@
         } else if (cur.side) {
           const sign = cur.ptsDelta >= 0 ? "+" : "";
           playSummary = `<strong>${ownerTag}</strong> • ${cur.playerName} (${cur.desc}, <span style="color:${cur.ptsDelta >= 0 ? "var(--win)" : "var(--loss)"}; font-weight:700;">${sign}${cur.ptsDelta.toFixed(2)}</span>)`;
+          if (cur.playText) {
+            nullifiedDetailHtml = `<div style="font-size:10.5px; color:var(--text-secondary); margin-top:4px; padding-top:4px; border-top:1px dashed var(--border); line-height:1.3;">${cur.playText}</div>`;
+          }
         }
         banner.innerHTML = `
           <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; font-size:11.5px;">
@@ -19129,6 +19181,50 @@
       `;
     }
 
+    function exportActiveMatchupReplayJson() {
+      const st = activeMatchupReplayState;
+      if (!st || !st.key) return;
+      const payload = {
+        exportedAt: new Date().toISOString(),
+        appVersion: APP_VERSION,
+        season: st.season,
+        week: st.week,
+        scoringSettings: st.scoringSettings,
+        teamA: {
+          userId: st.metaA?.user_id || "",
+          name: st.metaA?.name || "",
+          finalPts: st.finalA,
+          boxscore: st.boxA,
+          rawEntry: st.entryA
+        },
+        teamB: {
+          userId: st.metaB?.user_id || "",
+          name: st.metaB?.name || "",
+          finalPts: st.finalB,
+          boxscore: st.boxB,
+          rawEntry: st.entryB
+        },
+        replayTimeline: st.events || [],
+        nullifiedEvents: st.nullifiedEvents || [],
+        starterMappingDebug: {
+          teamA: st.starterDebugA,
+          teamB: st.starterDebugB
+        },
+        allWeekNflGames: st.rawWeekGames || []
+      };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      const safeA = String(st.metaA?.name || "TeamA").replace(/[^a-z0-9]+/gi, "_");
+      const safeB = String(st.metaB?.name || "TeamB").replace(/[^a-z0-9]+/gi, "_");
+      a.download = `Matchup_${st.season}_Wk${st.week}_${safeA}_vs_${safeB}.json`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+    }
+
     async function launchMatchupReplay(seasonStr, weekNum, uidA, uidB, viewMode = "GRAPH") {
       const graphContainer = document.getElementById("matchupReplaySectionBody");
       const nullifiedContainer = document.getElementById("matchupNullifiedSectionBody");
@@ -19183,11 +19279,23 @@
 
         const boxA = buildSlimBox(entryA);
         const boxB = buildSlimBox(entryB);
-        const { timeline, nullifiedEvents } = await loadMatchupReplayTimeline(s, weekNum, boxA, boxB, metaA, metaB);
+        const replayData = await loadMatchupReplayTimeline(s, weekNum, boxA, boxB, metaA, metaB);
+        const { timeline, nullifiedEvents } = replayData;
 
         activeMatchupReplayState = {
           key: `${seasonStr}_${weekNum}_${uidA}_${uidB}`,
+          season: String(seasonStr),
+          week: Number(weekNum),
+          scoringSettings: s.scoring_settings || {},
+          entryA,
+          entryB,
+          boxA,
+          boxB,
           events: timeline,
+          nullifiedEvents,
+          rawWeekGames: replayData.rawWeekGames || [],
+          starterDebugA: replayData.starterDebugA || null,
+          starterDebugB: replayData.starterDebugB || null,
           metaA,
           metaB,
           finalA: boxA.actualPts,
@@ -19208,6 +19316,7 @@
               <button type="button" class="btn-icon" id="matchupReplayPrevBtn" onclick="stepMatchupReplayPlay(-1)" style="padding:4px 8px; font-size:11px;" title="Previous play">◀ Last Play</button>
               <button type="button" class="btn-primary" id="matchupReplayPlayBtn" onclick="toggleMatchupReplayPlay()" style="padding:4px 10px; font-size:11.5px;">▶ Play</button>
               <button type="button" class="btn-icon" id="matchupReplayNextBtn" onclick="stepMatchupReplayPlay(1)" style="padding:4px 8px; font-size:11px;" title="Next play">Next Play ▶</button>
+              <button type="button" class="btn-icon" onclick="exportActiveMatchupReplayJson()" style="padding:4px 8px; font-size:11px; border-color:rgba(99,164,219,0.5); color:var(--accent);" title="Download matchup, timeline, and full NFL week play-by-play JSON">⬇ JSON</button>
             </div>
           </div>
           <div id="matchupReplayChartWrap" style="background:var(--bg-canvas); border:1px solid var(--border); border-radius:8px; padding:6px;"></div>
