@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="League Ledger" />
-  <title>League Ledger V5.62 — Multi-Season Analytics</title>
+  <title>League Ledger V5.63 — Multi-Season Analytics</title>
   <style>
     :root {
       color-scheme: dark;
@@ -2823,7 +2823,7 @@
 
   <div class="app-top-banner" id="topAppBanner">
     <span>League Ledger</span>
-    <span class="version-pill" id="appVersionBadge">V5.62</span>
+    <span class="version-pill" id="appVersionBadge">V5.63</span>
   </div>
 
   <div id="loadingSplashScreen" class="loading-splash hidden" role="status" aria-live="polite">
@@ -4361,7 +4361,7 @@
     /* ==========================================================================
        1. HARDCODED LEAGUE ID, CACHE KEYS & AUTOMATIC THEME SYNC
        ========================================================================== */
-    const APP_VERSION = "V5.62";
+    const APP_VERSION = "V5.63";
     const CUSTOM_RULES_LEAGUE_ID = "1389754082821947392";
     const SLEEPER_BASE = "https://api.sleeper.app/v1";
     const ESPN_BASE = "https://lm-api-reads.fantasy.espn.com/apis/v3/games/ffl";
@@ -18198,9 +18198,14 @@
       // and that player wasn't in lookupA/lookupB, do NOT re-scan the whole play text and steal the other player's credit!
       if (cr.name && cr.name.trim().length >= 3) {
         const extractedNorm = normalizePlayerKeyForReplay(cr.name);
-        if (extractedNorm.length >= 3) {
+        const abbrParts = String(cr.name || "").trim().match(/^([A-Za-z])[a-zA-Z'.-]*[.\s]+([A-Za-z'-]{2,})$/);
+        const extractedInitLast = abbrParts ? normalizePlayerKeyForReplay(`${abbrParts[1]}${abbrParts[2]}`) : "";
+        if (extractedNorm.length >= 3 || extractedInitLast.length >= 3) {
           for (const m of textMatchers) {
-            if (m.normKey === extractedNorm || m.initLastKey === extractedNorm) {
+            if (
+              (extractedNorm.length >= 3 && (m.normKey === extractedNorm || m.initLastKey === extractedNorm)) ||
+              (extractedInitLast.length >= 3 && (m.initLastKey === extractedInitLast || m.normKey === extractedInitLast))
+            ) {
               return m.side === "A" ? { stA: m.starter, stB: null } : { stA: null, stB: m.starter };
             }
           }
@@ -18531,7 +18536,7 @@
     async function loadMatchupReplayTimeline(seasonObj, weekNum, boxA, boxB, metaA, metaB) {
       const yr = String(seasonObj.season);
       const wk = Number(weekNum);
-      const cacheKey = `${yr}_${wk}_${metaA.user_id}_${metaB.user_id}_v10`;
+      const cacheKey = `${yr}_${wk}_${metaA.user_id}_${metaB.user_id}_v11`;
       if (matchupReplayCache[cacheKey]) {
         return matchupReplayCache[cacheKey];
       }
@@ -18573,6 +18578,11 @@
         if (credit.eid && lookup.byEspnId[credit.eid]) return lookup.byEspnId[credit.eid];
         const nk = normalizePlayerKeyForReplay(credit.name);
         if (nk && lookup.byNormName[nk]) return lookup.byNormName[nk];
+        const abbrMatch = String(credit.name || "").trim().match(/^([A-Za-z])[a-zA-Z'.-]*[.\s]+([A-Za-z'-]{2,})$/);
+        if (abbrMatch) {
+          const initLast = normalizePlayerKeyForReplay(`${abbrMatch[1]}${abbrMatch[2]}`);
+          if (initLast && lookup.byNormName[initLast]) return lookup.byNormName[initLast];
+        }
         return null;
       };
 
