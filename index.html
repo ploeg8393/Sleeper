@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="League Ledger" />
-  <title>League Ledger V5.71 — Multi-Season Analytics</title>
+  <title>League Ledger V5.72 — Multi-Season Analytics</title>
   <style>
     :root {
       color-scheme: dark;
@@ -2845,7 +2845,7 @@
 
   <div class="app-top-banner" id="topAppBanner">
     <span>League Ledger</span>
-    <span class="version-pill" id="appVersionBadge">V5.71</span>
+    <span class="version-pill" id="appVersionBadge">V5.72</span>
   </div>
 
   <div id="loadingSplashScreen" class="loading-splash hidden" role="status" aria-live="polite">
@@ -4383,7 +4383,7 @@
     /* ==========================================================================
        1. HARDCODED LEAGUE ID, CACHE KEYS & AUTOMATIC THEME SYNC
        ========================================================================== */
-    const APP_VERSION = "V5.71";
+    const APP_VERSION = "V5.72";
     const CUSTOM_RULES_LEAGUE_ID = "1389754082821947392";
     const SLEEPER_BASE = "https://api.sleeper.app/v1";
     const ESPN_BASE = "https://lm-api-reads.fantasy.espn.com/apis/v3/games/ffl";
@@ -6858,6 +6858,152 @@
       return { seasons, cachedCount, lockedHistoryCount };
     }
 
+    function normalizeMultiTeamOwnersInSeasons(seasons) {
+      if (!Array.isArray(seasons)) return seasons;
+
+      for (const s of seasons) {
+        if (!s || typeof s !== "object") continue;
+        const ownerMap = { ...(s.roster_owner_map || {}) };
+        const rostersFinal = Array.isArray(s.rosters_final) ? s.rosters_final : [];
+        const usersList = Array.isArray(s.users) ? s.users : [];
+        const matchupsByWeek = s.matchups_by_week || {};
+        const draftPicks = Array.isArray(s.draft_picks) ? s.draft_picks : [];
+
+        // Collect all roster_ids associated with each owner_id in this season
+        const ridsByOwner = {};
+        const addOwnerRoster = (uid, rid) => {
+          const u = String(uid || "").trim();
+          const r = Number(rid);
+          if (!u || !Number.isFinite(r) || r <= 0) return;
+          if (!ridsByOwner[u]) ridsByOwner[u] = new Set();
+          ridsByOwner[u].add(r);
+        };
+
+        for (const [ridStr, uid] of Object.entries(ownerMap)) {
+          addOwnerRoster(uid, ridStr);
+        }
+        for (const rf of rostersFinal) {
+          addOwnerRoster(rf?.owner_id, rf?.roster_id);
+        }
+        for (const entries of Object.values(matchupsByWeek)) {
+          if (!Array.isArray(entries)) continue;
+          for (const e of entries) {
+            addOwnerRoster(e?.owner_id, e?.roster_id);
+          }
+        }
+        for (const pk of draftPicks) {
+          addOwnerRoster(pk?.owner_id, pk?.roster_id);
+        }
+
+        // Identify any owner_id controlling 2+ rosters in this season
+        const multiOwners = new Set(
+          Object.entries(ridsByOwner)
+            .filter(([, rSet]) => rSet.size > 1)
+            .map(([uid]) => uid)
+        );
+        if (multiOwners.size === 0) continue;
+
+        const usersByUid = {};
+        for (const u of usersList) {
+          if (!u?.user_id) continue;
+          if (!usersByUid[u.user_id]) usersByUid[u.user_id] = [];
+          usersByUid[u.user_id].push(u);
+        }
+
+        const makeTeamUid = (baseUid, rid) => `${baseUid}__r${Number(rid)}`;
+        const rosterToTeamUid = {};
+
+        for (const uid of multiOwners) {
+          const sortedRids = Array.from(ridsByOwner[uid]).sort((a, b) => a - b);
+          const matchingUsers = usersByUid[uid] || [];
+          sortedRids.forEach((rid, idx) => {
+            const tUid = makeTeamUid(uid, rid);
+            rosterToTeamUid[rid] = tUid;
+            ownerMap[String(rid)] = tUid;
+
+            const uEntry = matchingUsers[idx] || matchingUsers[0] || {};
+            const baseName = String(uEntry.display_name || uEntry.team_name || `Team ${rid}`).trim();
+            const teamName = String(uEntry.team_name || "").trim();
+            const distinctLabel = (teamName && teamName.toLowerCase() !== baseName.toLowerCase())
+              ? `${baseName} (${teamName})`
+              : (teamName || `${baseName} #${rid}`);
+
+            uEntry._assignedTeamUid = tUid;
+            uEntry._assignedDisplayName = distinctLabel;
+            uEntry._assignedTeamName = teamName || distinctLabel;
+          });
+        }
+
+        s.roster_owner_map = ownerMap;
+
+        if (usersList.length > 0) {
+          const expandedUsers = [];
+          const usedAssigned = new Set();
+          for (const u of usersList) {
+            if (u?._assignedTeamUid) {
+              if (usedAssigned.has(u._assignedTeamUid)) continue;
+              usedAssigned.add(u._assignedTeamUid);
+              expandedUsers.push({
+                ...u,
+                user_id: u._assignedTeamUid,
+                display_name: u._assignedDisplayName,
+                team_name: u._assignedTeamName
+              });
+            } else if (u?.user_id && multiOwners.has(u.user_id)) {
+              const rids = Array.from(ridsByOwner[u.user_id] || []).sort((a, b) => a - b);
+              for (const rid of rids) {
+                const tUid = makeTeamUid(u.user_id, rid);
+                if (usedAssigned.has(tUid)) continue;
+                usedAssigned.add(tUid);
+                const tName = String(u.team_name || "").trim();
+                const dName = (tName && tName.toLowerCase() !== String(u.display_name || "").toLowerCase())
+                  ? `${u.display_name} (${tName})`
+                  : (tName || `${u.display_name} #${rid}`);
+                expandedUsers.push({
+                  ...u,
+                  user_id: tUid,
+                  display_name: dName,
+                  team_name: tName || dName
+                });
+              }
+            } else {
+              expandedUsers.push(u);
+            }
+          }
+          s.users = expandedUsers;
+        }
+
+        for (const rf of rostersFinal) {
+          if (!rf) continue;
+          const mapped = rosterToTeamUid[Number(rf.roster_id)] || ownerMap[String(rf.roster_id)];
+          if (mapped && multiOwners.has(rf.owner_id)) {
+            rf.owner_id = mapped;
+          }
+        }
+
+        for (const entries of Object.values(matchupsByWeek)) {
+          if (!Array.isArray(entries)) continue;
+          for (const e of entries) {
+            if (!e) continue;
+            const mapped = rosterToTeamUid[Number(e.roster_id)] || ownerMap[String(e.roster_id)];
+            if (mapped && multiOwners.has(e.owner_id)) {
+              e.owner_id = mapped;
+            }
+          }
+        }
+
+        for (const pk of draftPicks) {
+          if (!pk) continue;
+          const mapped = rosterToTeamUid[Number(pk.roster_id)] || ownerMap[String(pk.roster_id)];
+          if (mapped && multiOwners.has(pk.owner_id)) {
+            pk.owner_id = mapped;
+          }
+        }
+      }
+
+      return seasons;
+    }
+
     function buildManagerDirectory(seasons) {
       const dir = {};
       for (const s of seasons) {
@@ -7109,6 +7255,7 @@
         } catch (e) {
           console.warn("LocalStorage quota reached; running in-memory.", e);
         }
+        normalizeMultiTeamOwnersInSeasons(seasons);
         appData.nflState = nflState;
         appData.seasons = seasons;
         hydratePlayersFromSeasons(seasons);
