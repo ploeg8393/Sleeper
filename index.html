@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="League Ledger" />
-  <title>League Ledger V5.68 — Multi-Season Analytics</title>
+  <title>League Ledger V5.70 — Multi-Season Analytics</title>
   <style>
     :root {
       color-scheme: dark;
@@ -967,34 +967,16 @@
       background: rgba(22, 26, 31, 0.96);
       border: 1px solid var(--border-strong);
       border-radius: 8px;
-      padding: 6px 9px;
+      padding: 5px 10px;
       font-size: 11px;
-      line-height: 1.35;
+      line-height: 1.3;
       color: var(--text-primary);
-      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.48);
-      max-width: 230px;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.52);
+      width: max-content;
+      min-width: 200px;
+      max-width: min(460px, calc(100% - 12px));
       white-space: normal;
-      transform: translate(-50%, -115%);
-    }
-
-    .trade-viz-hover-tip.flip-down {
-      transform: translate(-50%, 16px);
-    }
-
-    .trade-viz-hover-tip.align-left {
-      transform: translate(-8%, -115%);
-    }
-
-    .trade-viz-hover-tip.align-left.flip-down {
-      transform: translate(-8%, 16px);
-    }
-
-    .trade-viz-hover-tip.align-right {
-      transform: translate(-92%, -115%);
-    }
-
-    .trade-viz-hover-tip.align-right.flip-down {
-      transform: translate(-92%, 16px);
+      box-sizing: border-box;
     }
 
     .bracket-team-slot {
@@ -1198,6 +1180,45 @@
       background: var(--bg-subtle);
       white-space: nowrap;
       transition: opacity 0.15s ease, transform 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    @media (min-width: 900px) {
+      #draftBoardModalBackdrop {
+        padding: 12px 16px;
+      }
+
+      #draftBoardModalBackdrop .modal-window {
+        width: calc(100vw - 32px);
+        max-width: none !important;
+        height: calc(100dvh - 24px);
+        max-height: calc(100dvh - 24px);
+      }
+
+      .draftboard-table {
+        width: 100%;
+        table-layout: fixed;
+      }
+
+      .draftboard-table th.rd-col,
+      .draftboard-table td.rd-cell {
+        width: 42px;
+        min-width: 42px;
+        max-width: 42px;
+      }
+
+      .draftboard-table th:not(.rd-col) {
+        width: auto;
+        max-width: none;
+        font-size: 11.5px;
+        padding: 7px 6px;
+      }
+
+      .draft-cell {
+        width: auto;
+        min-width: 0;
+        max-width: none;
+        padding: 6px 7px;
+      }
     }
 
     .draft-cell.dimmed {
@@ -1824,12 +1845,13 @@
     .trade-viz-svg-wrap {
       position: relative;
       width: 100%;
-      overflow-x: auto;
+      overflow: visible;
     }
 
     .trade-viz-svg {
       width: 100%;
-      min-width: 320px;
+      min-width: 0;
+      max-width: 100%;
       height: auto;
       display: block;
       user-select: none;
@@ -2823,7 +2845,7 @@
 
   <div class="app-top-banner" id="topAppBanner">
     <span>League Ledger</span>
-    <span class="version-pill" id="appVersionBadge">V5.68</span>
+    <span class="version-pill" id="appVersionBadge">V5.70</span>
   </div>
 
   <div id="loadingSplashScreen" class="loading-splash hidden" role="status" aria-live="polite">
@@ -3288,7 +3310,7 @@
             <div>
               <div class="card-title">📋 Season Draft Board &amp; Pick Outcomes</div>
               <div style="font-size:11.5px; color:var(--text-secondary); margin-top:2px;">
-                Inspect full year-by-year draft boards, position PPG heatmaps, and kept/traded/dropped status.
+                Inspect full year-by-year draft boards, position total points heatmaps, and kept/traded/dropped status.
               </div>
             </div>
             <button type="button" class="btn-primary" onclick="openDraftBoardModal()" style="white-space:nowrap;">
@@ -4223,7 +4245,7 @@
       <div class="modal-head">
         <div>
           <div class="card-title" id="draftBoardModalTitle">📋 Season Draft Board</div>
-          <div style="font-size:11px; color:var(--text-secondary);" id="draftBoardModalSub">Full snake/linear draft grid with PPG heatmap &amp; roster moves</div>
+          <div style="font-size:11px; color:var(--text-secondary);" id="draftBoardModalSub">Full snake/linear draft grid with total points heatmap &amp; roster moves</div>
         </div>
         <button class="btn-icon" onclick="closeDraftBoardModal()">✕ Close</button>
       </div>
@@ -4361,7 +4383,7 @@
     /* ==========================================================================
        1. HARDCODED LEAGUE ID, CACHE KEYS & AUTOMATIC THEME SYNC
        ========================================================================== */
-    const APP_VERSION = "V5.68";
+    const APP_VERSION = "V5.70";
     const CUSTOM_RULES_LEAGUE_ID = "1389754082821947392";
     const SLEEPER_BASE = "https://api.sleeper.app/v1";
     const ESPN_BASE = "https://lm-api-reads.fantasy.espn.com/apis/v3/games/ffl";
@@ -14744,13 +14766,38 @@
     function showTradeVizPointTip(panelId, xPct, yPct, headTxt, bodyTxt, isTap = false) {
       const tip = document.getElementById(`${panelId}_tip`);
       if (!tip) return;
-      tip.classList.remove("hidden", "flip-down", "align-left", "align-right");
-      if (Number(yPct) < 34) tip.classList.add("flip-down");
-      if (Number(xPct) < 22) tip.classList.add("align-left");
-      else if (Number(xPct) > 78) tip.classList.add("align-right");
-      tip.style.left = `${xPct}%`;
-      tip.style.top = `${yPct}%`;
-      tip.innerHTML = `<div style="font-weight:800; color:var(--accent);">${headTxt}</div><div style="font-size:10.5px; color:var(--text-secondary); margin-top:2px;">${bodyTxt}</div>`;
+      const wrap = tip.parentElement;
+      tip.innerHTML = `<div style="font-weight:800; color:var(--accent); white-space:nowrap;">${headTxt}</div><div style="font-size:10.5px; color:var(--text-secondary); margin-top:2px;">${bodyTxt}</div>`;
+      tip.classList.remove("hidden");
+
+      const wrapW = wrap ? wrap.clientWidth : 340;
+      const wrapH = wrap ? wrap.clientHeight : 140;
+      const tipW = tip.offsetWidth || 220;
+      const tipH = tip.offsetHeight || 42;
+
+      const ptX = (Number(xPct) / 100) * wrapW;
+      const ptY = (Number(yPct) / 100) * wrapH;
+
+      // Prefer placing horizontally opposite the point's side if near edges, otherwise centered and clamped inside wrapW
+      let leftPx = ptX - tipW / 2;
+      if (ptX > wrapW * 0.72) {
+        leftPx = ptX - tipW - 10;
+      } else if (ptX < wrapW * 0.28) {
+        leftPx = ptX + 10;
+      }
+      leftPx = Math.max(6, Math.min(Math.max(6, wrapW - tipW - 6), leftPx));
+
+      // Prefer placing above the point; if near the top edge, flip below the point; clamp strictly inside wrapH
+      let topPx = ptY - tipH - 10;
+      if (topPx < 4) {
+        topPx = ptY + 12;
+      }
+      const maxTop = Math.max(4, wrapH - tipH - 4);
+      topPx = Math.max(4, Math.min(maxTop, topPx));
+
+      tip.style.left = `${leftPx.toFixed(1)}px`;
+      tip.style.top = `${topPx.toFixed(1)}px`;
+
       if (isTap) {
         clearTimeout(tip._hideTimer);
         tip._hideTimer = setTimeout(() => tip.classList.add("hidden"), 4500);
@@ -15866,8 +15913,8 @@
         }
       }
 
-      // Compute position PPG range so brightness gradient scales cleanly within each position
-      const posPpgList = {};
+      // Compute position total-points range so brightness gradient scales cleanly within each position
+      const posPtsList = {};
       const enrichedPicks = picks.map(pk => {
         const pid = pk.player_id;
         const pos = pk.pos && pk.pos !== "OTHER" ? pk.pos : getPlayerPos(pid);
@@ -15887,8 +15934,8 @@
           ppg = totPts / estDivisor;
         }
 
-        if (!posPpgList[pos]) posPpgList[pos] = [];
-        if (ppg > 0) posPpgList[pos].push(ppg);
+        if (!posPtsList[pos]) posPtsList[pos] = [];
+        if (totPts > 0) posPtsList[pos].push(totPts);
 
         const rid = Number(pk.roster_id);
         const uid = pk.owner_id || ownerMap[rid];
@@ -15955,11 +16002,11 @@
         };
       });
 
-      const posMaxPpg = {};
-      const posMinPpg = {};
-      for (const [pos, arr] of Object.entries(posPpgList)) {
-        posMaxPpg[pos] = arr.length ? Math.max(...arr) : 20;
-        posMinPpg[pos] = arr.length ? Math.min(...arr) : 0;
+      const posMaxPts = {};
+      const posMinPts = {};
+      for (const [pos, arr] of Object.entries(posPtsList)) {
+        posMaxPts[pos] = arr.length ? Math.max(...arr) : 250;
+        posMinPts[pos] = arr.length ? Math.min(...arr) : 0;
       }
 
       // Place EVERY pick into its exact (round, draft_slot) cell — never dropping traded picks!
@@ -16037,7 +16084,7 @@
         };
       });
 
-      return { colTeams, grid, maxRound, posMaxPpg, posMinPpg, enrichedPicks, isLinearDraft };
+      return { colTeams, grid, maxRound, posMaxPts, posMinPts, enrichedPicks, isLinearDraft };
     }
 
     function renderDraftBoardModal() {
@@ -16058,7 +16105,7 @@
         return;
       }
 
-      const { colTeams, grid, maxRound, posMaxPpg, posMinPpg } = computeDraftBoardData(s, activeDraft);
+      const { colTeams, grid, maxRound, posMaxPts, posMinPts } = computeDraftBoardData(s, activeDraft);
       const hasPosFilter = draftBoardPosHighlight && draftBoardPosHighlight !== "ALL";
 
       const headerHtml = `
@@ -16081,9 +16128,9 @@
 
           const isMatchPos = !hasPosFilter || pk.pos === draftBoardPosHighlight;
           const rgb = DRAFT_POS_RGB[pk.pos] || DRAFT_POS_RGB.OTHER;
-          const maxP = posMaxPpg[pk.pos] || 20;
-          const minP = posMinPpg[pk.pos] || 0;
-          const rawNorm = maxP > minP ? Math.max(0, Math.min(1, (pk.ppg - minP) / (maxP - minP))) : (pk.ppg > 0 ? 0.65 : 0.1);
+          const maxP = posMaxPts[pk.pos] || 250;
+          const minP = posMinPts[pk.pos] || 0;
+          const rawNorm = maxP > minP ? Math.max(0, Math.min(1, (pk.totPts - minP) / (maxP - minP))) : (pk.totPts > 0 ? 0.65 : 0.1);
           const vividNorm = Math.pow(rawNorm, 1.45);
           const hiR = Math.min(255, Math.round(rgb[0] + (255 - rgb[0]) * vividNorm * 0.42));
           const hiG = Math.min(255, Math.round(rgb[1] + (255 - rgb[1]) * vividNorm * 0.42));
@@ -16096,7 +16143,8 @@
           const borderAlpha = (0.16 + vividNorm * 0.84).toFixed(2);
           const bgStyle = `background: linear-gradient(155deg, rgba(${hiR},${hiG},${hiB},${hiAlpha}) 0%, rgba(${loR},${loG},${loB},${loAlpha}) 100%); border-color: rgba(${hiR},${hiG},${hiB},${borderAlpha});`;
 
-          const ppgTxt = pk.wks > 0 ? `${pk.ppg.toFixed(1)} PPG` : "0.0 PPG";
+          const ptsTxt = `${pk.totPts.toFixed(1)} pts`;
+          const ppgTipTxt = pk.wks > 0 ? `${pk.ppg.toFixed(1)} PPG` : "0.0 PPG";
           const isTradedPick = Boolean(slotTeam?.owner_id && pk.pickerUid && pk.pickerUid !== slotTeam.owner_id);
           const tradedPickHtml = isTradedPick
             ? `<div class="draft-traded-owner" title="Traded pick — drafted by ${pk.pickerName}">⇄ ${pk.pickerName}</div>`
@@ -16111,7 +16159,7 @@
 
           return `
             <td class="draft-cell ${!isMatchPos ? "dimmed" : (hasPosFilter ? "pos-highlight" : "")}" style="${bgStyle}"
-              title="#${pk.pick_no} ${pk.cleanName} (${pk.pos}${pk.isOnIr ? " • IR" : ""}) • Drafted by ${pk.pickerName} • ${ppgTxt} (${pk.totPts.toFixed(1)} total pts) • ${pk.moveTooltip}">
+              title="#${pk.pick_no} ${pk.cleanName} (${pk.pos}${pk.isOnIr ? " • IR" : ""}) • Drafted by ${pk.pickerName} • ${ptsTxt} (${ppgTipTxt}) • ${pk.moveTooltip}">
               <div class="draft-cell-top">
                 <span>${pickCode}</span>
                 ${irBadgeHtml}
@@ -16119,7 +16167,7 @@
                 <span>${pk.pos}</span>
               </div>
               <div class="draft-cell-name">${pk.shortName}</div>
-              <div class="draft-cell-ppg">${ppgTxt}</div>
+              <div class="draft-cell-ppg">${ptsTxt}</div>
               ${tradedPickHtml}
             </td>
           `;
