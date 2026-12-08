@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="League Ledger" />
-  <title>League Ledger V5.61 — Multi-Season Analytics</title>
+  <title>League Ledger V5.62 — Multi-Season Analytics</title>
   <style>
     :root {
       color-scheme: dark;
@@ -2823,7 +2823,7 @@
 
   <div class="app-top-banner" id="topAppBanner">
     <span>League Ledger</span>
-    <span class="version-pill" id="appVersionBadge">V5.61</span>
+    <span class="version-pill" id="appVersionBadge">V5.62</span>
   </div>
 
   <div id="loadingSplashScreen" class="loading-splash hidden" role="status" aria-live="polite">
@@ -4361,7 +4361,7 @@
     /* ==========================================================================
        1. HARDCODED LEAGUE ID, CACHE KEYS & AUTOMATIC THEME SYNC
        ========================================================================== */
-    const APP_VERSION = "V5.61";
+    const APP_VERSION = "V5.62";
     const CUSTOM_RULES_LEAGUE_ID = "1389754082821947392";
     const SLEEPER_BASE = "https://api.sleeper.app/v1";
     const ESPN_BASE = "https://lm-api-reads.fantasy.espn.com/apis/v3/games/ffl";
@@ -18313,7 +18313,7 @@
       const xpmPts = Number(sc.xpm ?? 1);
 
       const text = String(play.text || "");
-      const typeText = String(play.type?.text || "");
+      const typeText = typeof play.type === "string" ? play.type : String(play.type?.text || "");
       const typeLower = typeText.toLowerCase();
       const participants = Array.isArray(play.participants) ? play.participants : [];
       const credits = [];
@@ -18336,7 +18336,7 @@
         ? text.split(/\.\s*PENALTY\b|\bPENALTY\s+on\b/i)[0].trim()
         : text;
 
-      // Strip trailing bundled XP / Two-Point conversion text so a TD play isn't misclassified as an XP
+      // Strip trailing bundled XP / Two-Point conversion text so a TD play is parsed as a TD, not an XP
       const mainPlayText = prePenaltyText
         .replace(/\.\s*[A-Z][a-zA-Z'.-]+\s+extra\s+point\s+is\s+(?:good|no\s+good|blocked)[^.]*\.?$/i, "")
         .replace(/\.\s*TWO-POINT\s+CONVERSION\s+ATTEMPT[\s\S]*$/i, "")
@@ -18355,10 +18355,10 @@
 
       const getPartInfo = (idx) => {
         const p = participants[idx];
-        const ath = p?.athlete || {};
+        const ath = p?.athlete || p || {};
         return {
           eid: ath.id ? String(ath.id) : "",
-          name: ath.displayName || ath.shortName || ""
+          name: ath.displayName || ath.shortName || ath.name || ""
         };
       };
 
@@ -18383,7 +18383,7 @@
         return credits;
       }
 
-      // Standalone extra point play (only when NOT a bundled touchdown play)
+      // Standalone extra point play only (never when a touchdown is part of the play)
       if (!isScoring && /\b(?:extra\s+point|xp)\s+is\s+good\b/i.test(bodyText)) {
         const kicker = getPartInfo(0);
         const xpNameMatch = bodyText.match(/^([A-Z][a-zA-Z'.-]+(?:\s+[A-Z][a-zA-Z'.-]+)?)\s+(?:extra\s+point|xp)/i);
@@ -18401,7 +18401,8 @@
         return credits;
       }
 
-      const passMatch = bodyText.match(/^([A-Z][a-zA-Z'.-]+(?:\s+[A-Z][a-zA-Z'.-]+)?)\s+pass\b(?:.*?\bto\s+([A-Z][a-zA-Z'.-]+(?:\s+(?:Jr\.?|Sr\.?|II|III|IV|V|[A-Z][a-zA-Z'.-]+))?))?/i);
+      // Match passer and receiver including abbreviated names like "B.Nix" and "C.Sutton"
+      const passMatch = bodyText.match(/^([A-Z][a-zA-Z0-9'.-]*(?:\s+[A-Z][a-zA-Z0-9'.-]+)?)\s+pass\b(?:.*?\bto\s+([A-Z][a-zA-Z0-9'.-]*(?:\s+(?:Jr\.?|Sr\.?|II|III|IV|V|[A-Z][a-zA-Z0-9'.-]+))?))?/i);
       if (typeLower.includes("pass") || passMatch) {
         const passer = getPartInfo(0);
         const receiver = getPartInfo(1);
@@ -18459,7 +18460,7 @@
         /\b(up the middle|left end|right end|left tackle|right tackle|left guard|right guard|scrambles|kneels)\b/i.test(bodyText)
       ) {
         const rusher = getPartInfo(0);
-        const rushNameMatch = bodyText.match(/^([A-Z][a-zA-Z'.-]+(?:\s+[A-Z][a-zA-Z'.-]+)?)\s+(?:up the middle|left|right|scrambles|rush|run)/i);
+        const rushNameMatch = bodyText.match(/^([A-Z][a-zA-Z0-9'.-]*(?:\s+[A-Z][a-zA-Z0-9'.-]+)?)\s+(?:up the middle|left|right|scrambles|rush|run)/i);
         if (!rusher.name && rushNameMatch?.[1]) rusher.name = rushNameMatch[1];
         const isTd = isScoring && (typeLower.includes("touchdown") || /\btouchdown\b/i.test(mainLower));
         const rPts = yards * rushYdPts + (isTd ? rushTdPts : 0);
@@ -18479,7 +18480,7 @@
 
       if (/\bfumble\b/i.test(mainLower) && /\brecovered by\b/i.test(mainLower) && /\blost\b/i.test(mainLower)) {
         const fumbler = getPartInfo(0);
-        const fumNameMatch = bodyText.match(/^([A-Z][a-zA-Z'.-]+(?:\s+[A-Z][a-zA-Z'.-]+)?)\s+.*fumble/i);
+        const fumNameMatch = bodyText.match(/^([A-Z][a-zA-Z0-9'.-]*(?:\s+[A-Z][a-zA-Z0-9'.-]+)?)\s+.*fumble/i);
         if (!fumbler.name && fumNameMatch?.[1]) fumbler.name = fumNameMatch[1];
         if (fumbler.eid || fumbler.name) {
           credits.push({
@@ -18530,7 +18531,7 @@
     async function loadMatchupReplayTimeline(seasonObj, weekNum, boxA, boxB, metaA, metaB) {
       const yr = String(seasonObj.season);
       const wk = Number(weekNum);
-      const cacheKey = `${yr}_${wk}_${metaA.user_id}_${metaB.user_id}_v9`;
+      const cacheKey = `${yr}_${wk}_${metaA.user_id}_${metaB.user_id}_v10`;
       if (matchupReplayCache[cacheKey]) {
         return matchupReplayCache[cacheKey];
       }
@@ -18644,7 +18645,9 @@
                   name: pt.athlete?.displayName || pt.athlete?.shortName || ""
                 }))
               }))
-            }))
+            })),
+            rawEspnEvent: ev,
+            rawEspnSummary: sumData
           });
 
           const kickoffMs = ev.date ? new Date(ev.date).getTime() : 0;
@@ -19272,6 +19275,7 @@
     function exportActiveMatchupReplayJson() {
       const st = activeMatchupReplayState;
       if (!st || !st.key) return;
+      const gamesList = st.rawWeekGames || [];
       const payload = {
         exportedAt: new Date().toISOString(),
         appVersion: APP_VERSION,
@@ -19298,7 +19302,13 @@
           teamA: st.starterDebugA,
           teamB: st.starterDebugB
         },
-        allWeekNflGames: st.rawWeekGames || []
+        allWeekNflGames: gamesList.map(({ rawEspnEvent, rawEspnSummary, ...rest }) => rest),
+        rawEspnResponses: gamesList.map(g => ({
+          eventId: g.eventId,
+          shortName: g.shortName,
+          event: g.rawEspnEvent || null,
+          summary: g.rawEspnSummary || null
+        }))
       };
       const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
       const url = URL.createObjectURL(blob);
