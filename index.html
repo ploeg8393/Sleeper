@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="League Ledger" />
-  <title>League Ledger V5.55 — Multi-Season Analytics</title>
+  <title>League Ledger V5.56 — Multi-Season Analytics</title>
   <style>
     :root {
       color-scheme: dark;
@@ -2823,7 +2823,7 @@
 
   <div class="app-top-banner" id="topAppBanner">
     <span>League Ledger</span>
-    <span class="version-pill" id="appVersionBadge">V5.55</span>
+    <span class="version-pill" id="appVersionBadge">V5.56</span>
   </div>
 
   <div id="loadingSplashScreen" class="loading-splash hidden" role="status" aria-live="polite">
@@ -3480,7 +3480,7 @@
                   <th rowspan="2" data-col="name" onclick="sortTable('closeGames', 'name')">Manager</th>
                   <th colspan="3" class="grp-hdr-blue grp-divider" style="text-align:center;">Close Games</th>
                   <th colspan="2" class="grp-hdr-gold grp-divider" style="text-align:center;">Comeback</th>
-                  <th colspan="2" class="grp-hdr-red grp-divider" style="text-align:center;">Nullified Flip</th>
+                  <th colspan="3" class="grp-hdr-red grp-divider" style="text-align:center;">Nullified Points</th>
                 </tr>
                 <tr class="grp-sub-row">
                   <th class="grp-divider" style="text-align:center;" data-col="closeWins" onclick="sortTable('closeGames', 'closeWins')">W</th>
@@ -3490,6 +3490,7 @@
                   <th style="text-align:center;" data-col="comebackLosses" onclick="sortTable('closeGames', 'comebackLosses')">L</th>
                   <th class="grp-divider" style="text-align:center;" data-col="nullifiedFlipWins" onclick="sortTable('closeGames', 'nullifiedFlipWins')">W</th>
                   <th style="text-align:center;" data-col="nullifiedFlipLosses" onclick="sortTable('closeGames', 'nullifiedFlipLosses')">L</th>
+                  <th style="text-align:center; white-space:normal; line-height:1.1;" data-col="nullifiedPtsLost" onclick="sortTable('closeGames', 'nullifiedPtsLost')">Pts<br>Lost</th>
                 </tr>
               </thead>
               <tbody id="closeGamesBody"></tbody>
@@ -4013,8 +4014,9 @@
             <option value="CLOSE_LOSS">Close Losses (&lt; 5 pts)</option>
             <option value="COMEBACK_WIN">Comeback Wins (MNF)</option>
             <option value="COMEBACK_LOSS">Comeback Losses (MNF)</option>
-            <option value="NULLIFIED_FLIP_WIN">Nullified Flip Wins (Would Have Won)</option>
-            <option value="NULLIFIED_FLIP_LOSS">Nullified Flip Losses (Would Have Lost)</option>
+            <option value="NULLIFIED_FLIP_WIN">Nullified Points Wins (Would Have Won)</option>
+            <option value="NULLIFIED_FLIP_LOSS">Nullified Points Losses (Would Have Lost)</option>
+            <option value="NULLIFIED_PTS_LOST">Nullified Points Lost to Penalties</option>
           </select>
           <select id="modalCloseSeasonSelect" onchange="renderCloseGamesModalContent()"></select>
         </div>
@@ -4359,7 +4361,7 @@
     /* ==========================================================================
        1. HARDCODED LEAGUE ID, CACHE KEYS & AUTOMATIC THEME SYNC
        ========================================================================== */
-    const APP_VERSION = "V5.55";
+    const APP_VERSION = "V5.56";
     const CUSTOM_RULES_LEAGUE_ID = "1389754082821947392";
     const SLEEPER_BASE = "https://api.sleeper.app/v1";
     const ESPN_BASE = "https://lm-api-reads.fantasy.espn.com/apis/v3/games/ffl";
@@ -7118,6 +7120,13 @@
             renderCloseGamesModalContent();
           }
         });
+        ensureNullifiedFlipsForSeasons(seasons).then(() => {
+          invalidateComputeCache();
+          markTabsDirty(["home", "luck"], false);
+          if (activeAppSectionState !== "landing" && (activeAppTabState === "home" || activeAppTabState === "luck")) {
+            renderTabIfDirty(activeAppTabState);
+          }
+        });
         if (isWaiverUnlocked()) {
           refreshWaiverWireIntel(false);
         }
@@ -8934,6 +8943,9 @@
             luck: 0,
             closeWins: 0,
             comebackWins: 0,
+            nullifiedPtsLost: 0,
+            nullifiedGames: 0,
+            nullifiedPtsPerGame: 0,
             mostPtsSeasons: [],
             mostWinsSeasons: [],
             toughestScheduleSeasons: [],
@@ -8972,6 +8984,9 @@
         const m = ensure(c.user_id);
         m.closeWins = Number(c.closeWins || 0);
         m.comebackWins = Number(c.comebackWins || 0);
+        m.nullifiedPtsLost = Number(c.nullifiedPtsLost || 0);
+        m.nullifiedGames = Number(c.nullifiedGames || 0);
+        m.nullifiedPtsPerGame = m.nullifiedGames > 0 ? (m.nullifiedPtsLost / m.nullifiedGames) : 0;
       }
 
       // Per-season accolades, podium years & single-season records (single unified pass)
@@ -9418,6 +9433,16 @@
       }
       for (const [uid, yrs] of Object.entries(completeFailureYearsByUid)) {
         addAccolade(uid, `Complete Failure (${yrs.join(", ")})`, "loss", 23);
+      }
+
+      // 24. Most Penalized Team (highest nullified points lost per scanned game)
+      for (const m of getLeaders(allList.filter(x => x.nullifiedGames > 0), x => x.nullifiedPtsPerGame, 0.01)) {
+        addAccolade(
+          m.user_id,
+          `Most Penalized Team (${m.nullifiedPtsPerGame.toFixed(2)} Pts Lost/Gm • ${m.nullifiedPtsLost.toFixed(1)} Pts / ${m.nullifiedGames} Gms)`,
+          "loss",
+          24
+        );
       }
 
       const podiumMedalRows = [...allList]
@@ -17178,7 +17203,9 @@
             comebackWins: 0,
             comebackLosses: 0,
             nullifiedFlipWins: 0,
-            nullifiedFlipLosses: 0
+            nullifiedFlipLosses: 0,
+            nullifiedPtsLost: 0,
+            nullifiedGames: 0
           };
         }
         return managerMap[uid];
@@ -17315,10 +17342,50 @@
               }
             }
 
-            // Check Nullified Play Outcome Flip
+            // Check Nullified Play Points & Outcome Flip
+            if (Array.isArray(cachedWeekNullified)) {
+              wRec.nullifiedGames += 1;
+              lRec.nullifiedGames += 1;
+            }
             if (Array.isArray(cachedWeekNullified) && cachedWeekNullified.length > 0) {
               const wNull = matchWeekNullifiedEventsToEntry(winner, s, cachedWeekNullified);
               const lNull = matchWeekNullifiedEventsToEntry(loser, s, cachedWeekNullified);
+              wRec.nullifiedPtsLost += Number(wNull.lostPts || 0);
+              lRec.nullifiedPtsLost += Number(lNull.lostPts || 0);
+
+              if (wNull.matchedPlays.length > 0) {
+                events.push({
+                  type: "NULLIFIED_PTS_LOST",
+                  season: s.season,
+                  week: wk,
+                  isPlayoff,
+                  ownerId: winner.owner_id,
+                  ownerName: wRec.name,
+                  oppId: loser.owner_id,
+                  oppName: lRec.name,
+                  pts: Number(winner.points || 0),
+                  oppPts: Number(loser.points || 0),
+                  lostPts: wNull.lostPts,
+                  nullifiedPlays: wNull.matchedPlays
+                });
+              }
+              if (lNull.matchedPlays.length > 0) {
+                events.push({
+                  type: "NULLIFIED_PTS_LOST",
+                  season: s.season,
+                  week: wk,
+                  isPlayoff,
+                  ownerId: loser.owner_id,
+                  ownerName: lRec.name,
+                  oppId: winner.owner_id,
+                  oppName: wRec.name,
+                  pts: Number(loser.points || 0),
+                  oppPts: Number(winner.points || 0),
+                  lostPts: lNull.lostPts,
+                  nullifiedPlays: lNull.matchedPlays
+                });
+              }
+
               const whatIfWinnerPts = Number(winner.points || 0) + wNull.lostPts;
               const whatIfLoserPts = Number(loser.points || 0) + lNull.lostPts;
 
@@ -17442,7 +17509,7 @@
 
       const descEl = document.getElementById("closeGamesCardDesc");
       if (descEl) {
-        descEl.innerHTML = `Tracks games decided by less than <strong>${threshold.toFixed(1)} pt${threshold === 1 ? "" : "s"}</strong>, <strong>Comeback</strong> results (trailed entering MNF), and <strong>Nullified Flips</strong> (outcome flips if penalty-voided plays stood). Tap any count to view the games.`;
+        descEl.innerHTML = `Tracks games decided by less than <strong>${threshold.toFixed(1)} pt${threshold === 1 ? "" : "s"}</strong>, <strong>Comeback</strong> results (trailed entering MNF), and <strong>Nullified Points</strong> (outcome flips &amp; total points lost to penalties). Tap any value to view the games.`;
       }
 
       const rows = sortRowsGeneric(rawRows.filter(r => isIncludedTeam(r.user_id)), "closeGames", {
@@ -17452,11 +17519,13 @@
       document.getElementById("closeGamesBody").innerHTML = rows.map((r, rowIdx) => {
         const totalClose = r.closeWins + r.closeLosses;
         const pctLabel = totalClose > 0 ? `${r.closeWinPct.toFixed(0)}%` : "-";
+        const ptsLostVal = Number(r.nullifiedPtsLost || 0);
+        const ptsLostCls = ptsLostVal > 0.05 ? "loss" : ptsLostVal < -0.05 ? "win" : "zero";
         let nullifiedColsHtml = "";
         if (showNullifiedOverlay) {
           if (rowIdx === 0) {
             nullifiedColsHtml = `
-              <td colspan="2" rowspan="${rows.length}" class="nullified-col-loading-cell grp-divider">
+              <td colspan="3" rowspan="${rows.length}" class="nullified-col-loading-cell grp-divider">
                 <div class="nullified-col-loader-box">
                   <div class="nullified-col-spinner"></div>
                   <div style="font-size:11px; font-weight:800; color:var(--accent);">${scopeProg.pct}% Loaded</div>
@@ -17479,6 +17548,10 @@
             <td style="text-align:center;">
               <button type="button" class="luck-pill-btn ${r.nullifiedFlipLosses > 0 ? "loss" : "zero"}"
                 onclick="openCloseGamesModal('${r.user_id}', 'NULLIFIED_FLIP_LOSS')">${r.nullifiedFlipLosses}</button>
+            </td>
+            <td style="text-align:center;">
+              <button type="button" class="luck-pill-btn ${ptsLostCls}"
+                onclick="openCloseGamesModal('${r.user_id}', 'NULLIFIED_PTS_LOST')">${ptsLostVal.toFixed(1)}</button>
             </td>
           `;
         }
@@ -17539,8 +17612,9 @@
         CLOSE_LOSS: `Close Losses (< ${threshold.toFixed(1)} pts)`,
         COMEBACK_WIN: "Comeback Wins (MNF)",
         COMEBACK_LOSS: "Comeback Losses (MNF)",
-        NULLIFIED_FLIP_WIN: "Nullified Flip Wins (Would Have Won)",
-        NULLIFIED_FLIP_LOSS: "Nullified Flip Losses (Would Have Lost)"
+        NULLIFIED_FLIP_WIN: "Nullified Points Wins (Would Have Won)",
+        NULLIFIED_FLIP_LOSS: "Nullified Points Losses (Would Have Lost)",
+        NULLIFIED_PTS_LOST: "Nullified Points Lost to Penalties"
       };
 
       const typeSel = document.getElementById("modalCloseTypeSelect");
@@ -17559,13 +17633,22 @@
             ? "Games actually lost that would have been won if penalty-nullified plays stood"
             : eventType === "NULLIFIED_FLIP_LOSS"
               ? "Games actually won that would have been lost if penalty-nullified plays stood"
-              : `Matchups decided by less than ${threshold.toFixed(1)} point${threshold === 1 ? "" : "s"}`;
+              : eventType === "NULLIFIED_PTS_LOST"
+                ? "All games with fantasy points wiped out by NFL penalties"
+                : `Matchups decided by less than ${threshold.toFixed(1)} point${threshold === 1 ? "" : "s"}`;
 
       const { events } = computeCloseGamesAndComebacks(seasonFilter, threshold);
       const matching = events.filter(ev => ev.ownerId === ownerUid && ev.type === eventType);
 
       if (matching.length > 0) {
-        if (eventType === "NULLIFIED_FLIP_WIN" || eventType === "NULLIFIED_FLIP_LOSS") {
+        if (eventType === "NULLIFIED_PTS_LOST") {
+          const totalLost = matching.reduce((sum, ev) => sum + Number(ev.lostPts || 0), 0);
+          document.getElementById("closeGamesModalSummary").innerHTML = `
+            <span class="badge ${totalLost > 0 ? "badge-loss" : "badge-win"}">${totalLost.toFixed(2)} Total Pts Lost</span>
+            <span class="badge badge-neutral">${matching.length} Game${matching.length === 1 ? "" : "s"} Affected</span>
+            <span class="badge badge-neutral">Avg: ${(totalLost / matching.length).toFixed(2)} pts/gm</span>
+          `;
+        } else if (eventType === "NULLIFIED_FLIP_WIN" || eventType === "NULLIFIED_FLIP_LOSS") {
           const isFlipWin = eventType === "NULLIFIED_FLIP_WIN";
           const avgSwing = matching.reduce((sum, ev) => sum + Math.abs((ev.whatIfPts - ev.whatIfOppPts) - (ev.pts - ev.oppPts)), 0) / matching.length;
           document.getElementById("closeGamesModalSummary").innerHTML = `
@@ -17598,6 +17681,26 @@
 
       document.getElementById("closeGamesModalContainer").innerHTML = matching.length > 0
         ? matching.map(ev => {
+            if (ev.type === "NULLIFIED_PTS_LOST") {
+              const playsHtml = (ev.nullifiedPlays || []).map(p =>
+                `<div style="margin-top:4px;"><strong style="color:var(--gold);">${p.playerName}</strong> (${p.desc}, ${p.ptsLost >= 0 ? "+" : ""}${p.ptsLost.toFixed(2)} pts) — <span style="color:var(--loss);">${p.penaltyReason}</span></div>`
+              ).join("");
+              return `
+                <div class="inj-detail-card" style="cursor:pointer;" onclick="closeCloseGamesModal(); openMatchupDetailModal('${ev.season}', ${ev.week}, '${ev.ownerId}', '${ev.oppId}')" title="Open full matchup & nullified plays">
+                  <div class="inj-detail-top">
+                    <div>
+                      <strong style="font-size:13px;">${ev.season} • Week ${ev.week}</strong>
+                      ${ev.isPlayoff ? `<span class="badge badge-gold" style="margin-left:5px;">Playoff</span>` : ""}
+                      <span style="font-size:11.5px; color:var(--text-secondary); margin-left:6px;">vs ${ev.oppName} (${ev.pts.toFixed(2)}–${ev.oppPts.toFixed(2)})</span>
+                    </div>
+                    <span class="badge ${ev.lostPts > 0 ? "badge-loss" : "badge-win"}">${ev.lostPts >= 0 ? "-" : "+"}${Math.abs(ev.lostPts).toFixed(2)} pts</span>
+                  </div>
+                  <div style="font-size:11px; color:var(--text-secondary); margin-top:4px; padding-top:4px; border-top:1px dashed var(--border);">
+                    ${playsHtml}
+                  </div>
+                </div>
+              `;
+            }
             if (ev.type === "NULLIFIED_FLIP_WIN" || ev.type === "NULLIFIED_FLIP_LOSS") {
               const isFlipWin = ev.type === "NULLIFIED_FLIP_WIN";
               const badgeCls = isFlipWin ? "badge-win" : "badge-loss";
