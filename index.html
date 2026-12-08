@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="League Ledger" />
-  <title>League Ledger V5.67 — Multi-Season Analytics</title>
+  <title>League Ledger V5.68 — Multi-Season Analytics</title>
   <style>
     :root {
       color-scheme: dark;
@@ -2823,7 +2823,7 @@
 
   <div class="app-top-banner" id="topAppBanner">
     <span>League Ledger</span>
-    <span class="version-pill" id="appVersionBadge">V5.67</span>
+    <span class="version-pill" id="appVersionBadge">V5.68</span>
   </div>
 
   <div id="loadingSplashScreen" class="loading-splash hidden" role="status" aria-live="polite">
@@ -4361,7 +4361,7 @@
     /* ==========================================================================
        1. HARDCODED LEAGUE ID, CACHE KEYS & AUTOMATIC THEME SYNC
        ========================================================================== */
-    const APP_VERSION = "V5.67";
+    const APP_VERSION = "V5.68";
     const CUSTOM_RULES_LEAGUE_ID = "1389754082821947392";
     const SLEEPER_BASE = "https://api.sleeper.app/v1";
     const ESPN_BASE = "https://lm-api-reads.fantasy.espn.com/apis/v3/games/ffl";
@@ -19175,7 +19175,117 @@
       return result;
     }
 
-    function renderMatchupReplayChart(stepIdx) {
+    function findReplayIndexForTNorm(events, targetTNorm) {
+      if (!Array.isArray(events) || events.length === 0) return 0;
+      const t = Math.max(0, Math.min(1, Number(targetTNorm) || 0));
+      if (t <= 0) return 0;
+      if (t >= 1) return events.length - 1;
+      // Binary search for last play at or before targetTNorm so the scrubber mirrors the time x-axis
+      let lo = 0;
+      let hi = events.length - 1;
+      let best = 0;
+      while (lo <= hi) {
+        const mid = (lo + hi) >> 1;
+        if (Number(events[mid].tNorm || 0) <= t + 1e-6) {
+          best = mid;
+          lo = mid + 1;
+        } else {
+          hi = mid - 1;
+        }
+      }
+      return best;
+    }
+
+    function onMatchupReplayTimeScrub(rawSliderVal) {
+      const st = activeMatchupReplayState;
+      if (!st || !st.events || st.events.length === 0) return;
+      stopMatchupReplayTimer();
+      const tNorm = Math.max(0, Math.min(1, Number(rawSliderVal) / 1000));
+      const idx = findReplayIndexForTNorm(st.events, tNorm);
+      renderMatchupReplayChart(idx, tNorm);
+    }
+
+    function onMatchupReplayChartInteract(evt, isClick = false) {
+      const st = activeMatchupReplayState;
+      const svgEl = document.getElementById("matchupReplaySvg");
+      const tipEl = document.getElementById("matchupReplayHoverTip");
+      if (!st || !st.events || st.events.length === 0 || !svgEl) return;
+
+      const rect = svgEl.getBoundingClientRect();
+      if (!rect || rect.width <= 0) return;
+      const clientX = evt.touches?.[0]?.clientX ?? evt.changedTouches?.[0]?.clientX ?? evt.clientX;
+      const clientY = evt.touches?.[0]?.clientY ?? evt.changedTouches?.[0]?.clientY ?? evt.clientY;
+      if (typeof clientX !== "number") return;
+
+      const W = 620;
+      const padL = 42;
+      const padR = 16;
+      const plotW = W - padL - padR;
+
+      const svgX = ((clientX - rect.left) / rect.width) * W;
+      const frac = Math.max(0, Math.min(1, (svgX - padL) / plotW));
+
+      // Find nearest event along the time x-axis
+      let nearestIdx = 0;
+      let minDiff = Infinity;
+      for (let i = 0; i < st.events.length; i++) {
+        const d = Math.abs(Number(st.events[i].tNorm || 0) - frac);
+        if (d <= minDiff) {
+          minDiff = d;
+          nearestIdx = i;
+        }
+      }
+
+      if (isClick) {
+        stopMatchupReplayTimer();
+        renderMatchupReplayChart(nearestIdx);
+      }
+
+      if (tipEl) {
+        const ev = st.events[nearestIdx];
+        const ownerTag = ev.side === "A" ? st.metaA.name : (ev.side === "B" ? st.metaB.name : "Kickoff");
+        const ownerColor = ev.side === "A" ? "#63a4db" : (ev.side === "B" ? "#e0b354" : "var(--text-primary)");
+        const displayName = ev.shortPlayerName || ev.playerName || "";
+        const sign = ev.ptsDelta >= 0 ? "+" : "";
+        const ptsColor = ev.isNullified ? "var(--loss)" : (ev.ptsDelta >= 0 ? "var(--win)" : "var(--loss)");
+        const ptsBadge = ev.side
+          ? (ev.isNullified
+              ? `<span style="color:var(--loss); text-decoration:line-through; font-weight:700;">🚩 ${ev.nullifiedPtsLost >= 0 ? "+" : ""}${ev.nullifiedPtsLost.toFixed(2)}</span>`
+              : `<span style="color:${ptsColor}; font-weight:800;">${sign}${ev.ptsDelta.toFixed(2)}</span>`)
+          : "";
+        const playLine = ev.side
+          ? `${displayName}, ${ev.desc} ${ptsBadge}`
+          : `Kickoff • Matchup begins`;
+
+        tipEl.innerHTML = `
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; font-size:10px; margin-bottom:2px;">
+            <strong style="color:${ownerColor};">${ownerTag}</strong>
+            <span style="color:var(--text-muted);">${ev.timeLabel || ev.clockTag || ""}</span>
+          </div>
+          <div style="font-size:11.5px; font-weight:700; color:var(--text-primary); white-space:nowrap;">${playLine}</div>
+          <div style="font-size:10px; color:var(--text-secondary); margin-top:2px; font-variant-numeric:tabular-nums;">
+            ${st.metaA.name}: <strong>${ev.cumA.toFixed(2)}</strong> &nbsp;|&nbsp; ${st.metaB.name}: <strong>${ev.cumB.toFixed(2)}</strong>
+          </div>
+        `;
+
+        const wrapEl = document.getElementById("matchupReplayChartWrap");
+        const wrapRect = wrapEl ? wrapEl.getBoundingClientRect() : rect;
+        const relX = clientX - wrapRect.left;
+        const relY = typeof clientY === "number" ? (clientY - wrapRect.top) : 40;
+        const clampedLeft = Math.max(8, Math.min(wrapRect.width - 235, relX - 110));
+        const topPos = relY > 75 ? Math.max(6, relY - 64) : Math.min(wrapRect.height - 62, relY + 14);
+        tipEl.style.left = `${clampedLeft}px`;
+        tipEl.style.top = `${topPos}px`;
+        tipEl.classList.remove("hidden");
+      }
+    }
+
+    function hideMatchupReplayHoverTip() {
+      const tipEl = document.getElementById("matchupReplayHoverTip");
+      if (tipEl) tipEl.classList.add("hidden");
+    }
+
+    function renderMatchupReplayChart(stepIdx, explicitTNorm = null) {
       const st = activeMatchupReplayState;
       const wrap = document.getElementById("matchupReplayChartWrap");
       const banner = document.getElementById("matchupReplayCallout");
@@ -19185,13 +19295,20 @@
       const maxIdx = st.events.length - 1;
       const clampedIdx = Math.max(0, Math.min(maxIdx, Number(stepIdx)));
       st.stepIdx = clampedIdx;
-      if (slider) slider.value = String(clampedIdx);
+      const cur = st.events[clampedIdx];
+      const activeTNorm = explicitTNorm !== null
+        ? Math.max(0, Math.min(1, Number(explicitTNorm)))
+        : Math.max(0, Math.min(1, Number(cur.tNorm || 0)));
+      st.currentTNorm = activeTNorm;
+
+      if (slider) {
+        slider.value = String(Math.round(activeTNorm * 1000));
+      }
       const prevBtn = document.getElementById("matchupReplayPrevBtn");
       const nextBtn = document.getElementById("matchupReplayNextBtn");
       if (prevBtn) prevBtn.disabled = clampedIdx <= 0;
       if (nextBtn) nextBtn.disabled = clampedIdx >= maxIdx;
 
-      const cur = st.events[clampedIdx];
       const maxY = Math.max(20, st.finalA, st.finalB, ...st.events.map(e => Math.max(e.cumA, e.cumB))) * 1.08;
 
       const W = 620;
@@ -19219,12 +19336,18 @@
             d += ` L ${x} ${prevY} L ${x} ${y}`;
           }
         }
+        // Extend horizontal step line to the exact scrubbed time cursor position
+        if (activeTNorm > Number(cur.tNorm || 0)) {
+          const cursorX = toX(activeTNorm).toFixed(1);
+          const curY = toY(cur[key]).toFixed(1);
+          d += ` L ${cursorX} ${curY}`;
+        }
         return d;
       };
 
       const pathA = buildStepPath("cumA");
       const pathB = buildStepPath("cumB");
-      const curX = toX(cur.tNorm).toFixed(1);
+      const curX = toX(activeTNorm).toFixed(1);
       const curYA = toY(cur.cumA).toFixed(1);
       const curYB = toY(cur.cumB).toFixed(1);
 
@@ -19279,7 +19402,13 @@
         .join("");
 
       wrap.innerHTML = `
-        <svg viewBox="0 0 ${W} ${H}" style="width:100%; height:auto; display:block;">
+        <div id="matchupReplayHoverTip" class="hidden" style="position:absolute; z-index:20; pointer-events:none; background:rgba(22,26,31,0.96); border:1px solid var(--border-strong); border-radius:8px; padding:6px 9px; box-shadow:0 6px 18px rgba(0,0,0,0.48); min-width:190px; max-width:240px;"></div>
+        <svg id="matchupReplaySvg" viewBox="0 0 ${W} ${H}" style="width:100%; height:auto; display:block; cursor:crosshair;"
+          onmousemove="onMatchupReplayChartInteract(event, false)"
+          onclick="onMatchupReplayChartInteract(event, true)"
+          ontouchstart="onMatchupReplayChartInteract(event, true)"
+          ontouchmove="onMatchupReplayChartInteract(event, false)"
+          onmouseleave="hideMatchupReplayHoverTip()">
           ${yTicks}
           ${xLabels}
           <line x1="${curX}" y1="${padT}" x2="${curX}" y2="${padT + plotH}" stroke="${cur.isNullified ? "rgba(229,115,115,0.65)" : "rgba(255,255,255,0.28)"}" stroke-dasharray="3 3" stroke-width="1.2" />
@@ -19339,7 +19468,7 @@
               <span style="color:var(--text-muted); margin:0 5px;">|</span>
               <span style="color:#e0b354;">${st.metaB.name}: ${cur.cumB.toFixed(2)}</span>
             </div>
-            <div style="font-size:10px; color:var(--text-muted); white-space:nowrap;">Play ${clampedIdx} of ${st.events.length - 1}</div>
+            <div style="font-size:10px; color:var(--text-muted); white-space:nowrap;">${cur.timeLabel || ""} • Play ${clampedIdx} of ${st.events.length - 1}</div>
           </div>
         `;
       }
@@ -19594,10 +19723,12 @@
               <button type="button" class="btn-icon" onclick="exportActiveMatchupReplayJson()" style="padding:4px 8px; font-size:11px; border-color:rgba(99,164,219,0.5); color:var(--accent);" title="Download matchup, timeline, and full NFL week play-by-play JSON">⬇ JSON</button>
             </div>
           </div>
-          <div id="matchupReplayChartWrap" style="background:var(--bg-canvas); border:1px solid var(--border); border-radius:8px; padding:6px;"></div>
-          <input type="range" id="matchupReplayScrubber" min="0" max="${Math.max(0, timeline.length - 1)}" value="${Math.max(0, timeline.length - 1)}"
-            oninput="stopMatchupReplayTimer(); renderMatchupReplayChart(this.value)"
-            style="width:100%; margin:8px 0 6px 0; accent-color:var(--accent); cursor:pointer;" />
+          <div id="matchupReplayChartWrap" style="position:relative; background:var(--bg-canvas); border:1px solid var(--border); border-radius:8px; padding:6px;"></div>
+          <div style="padding:0 2.58% 0 6.77%; margin:8px 0 6px 0;">
+            <input type="range" id="matchupReplayScrubber" min="0" max="1000" step="1" value="1000"
+              oninput="onMatchupReplayTimeScrub(this.value)"
+              style="width:100%; display:block; accent-color:var(--accent); cursor:pointer;" />
+          </div>
           <div id="matchupReplayCallout" style="background:var(--bg-surface); border:1px solid var(--border); border-radius:7px; padding:7px 9px;"></div>
         `;
 
