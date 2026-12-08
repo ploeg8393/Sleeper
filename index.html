@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="League Ledger" />
-  <title>League Ledger V5.63 — Multi-Season Analytics</title>
+  <title>League Ledger V5.64 — Multi-Season Analytics</title>
   <style>
     :root {
       color-scheme: dark;
@@ -2823,7 +2823,7 @@
 
   <div class="app-top-banner" id="topAppBanner">
     <span>League Ledger</span>
-    <span class="version-pill" id="appVersionBadge">V5.63</span>
+    <span class="version-pill" id="appVersionBadge">V5.64</span>
   </div>
 
   <div id="loadingSplashScreen" class="loading-splash hidden" role="status" aria-live="polite">
@@ -4361,7 +4361,7 @@
     /* ==========================================================================
        1. HARDCODED LEAGUE ID, CACHE KEYS & AUTOMATIC THEME SYNC
        ========================================================================== */
-    const APP_VERSION = "V5.63";
+    const APP_VERSION = "V5.64";
     const CUSTOM_RULES_LEAGUE_ID = "1389754082821947392";
     const SLEEPER_BASE = "https://api.sleeper.app/v1";
     const ESPN_BASE = "https://lm-api-reads.fantasy.espn.com/apis/v3/games/ffl";
@@ -18348,7 +18348,9 @@
         .trim();
 
       const mainLower = mainPlayText.toLowerCase();
-      const bodyText = mainPlayText.replace(/^\([^)]*\)\s*/, "").trim();
+      const reversedSplit = mainPlayText.split(/was\s+REVERSED\./i);
+      const effectivePlayText = reversedSplit.length > 1 ? reversedSplit[reversedSplit.length - 1].trim() : mainPlayText;
+      const bodyText = effectivePlayText.replace(/^\([^)]*\)\s*/, "").trim();
 
       const ydMatch = bodyText.match(/\bfor\s+(-?\d+)\s+yard/i);
       let yards = ydMatch ? Number(ydMatch[1]) : Number(play.statYardage || 0);
@@ -18536,7 +18538,7 @@
     async function loadMatchupReplayTimeline(seasonObj, weekNum, boxA, boxB, metaA, metaB) {
       const yr = String(seasonObj.season);
       const wk = Number(weekNum);
-      const cacheKey = `${yr}_${wk}_${metaA.user_id}_${metaB.user_id}_v11`;
+      const cacheKey = `${yr}_${wk}_${metaA.user_id}_${metaB.user_id}_v12`;
       if (matchupReplayCache[cacheKey]) {
         return matchupReplayCache[cacheKey];
       }
