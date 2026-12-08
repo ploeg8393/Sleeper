@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="League Ledger" />
-  <title>League Ledger V5.56 — Multi-Season Analytics</title>
+  <title>League Ledger V5.57 — Multi-Season Analytics</title>
   <style>
     :root {
       color-scheme: dark;
@@ -2823,7 +2823,7 @@
 
   <div class="app-top-banner" id="topAppBanner">
     <span>League Ledger</span>
-    <span class="version-pill" id="appVersionBadge">V5.56</span>
+    <span class="version-pill" id="appVersionBadge">V5.57</span>
   </div>
 
   <div id="loadingSplashScreen" class="loading-splash hidden" role="status" aria-live="polite">
@@ -4361,7 +4361,7 @@
     /* ==========================================================================
        1. HARDCODED LEAGUE ID, CACHE KEYS & AUTOMATIC THEME SYNC
        ========================================================================== */
-    const APP_VERSION = "V5.56";
+    const APP_VERSION = "V5.57";
     const CUSTOM_RULES_LEAGUE_ID = "1389754082821947392";
     const SLEEPER_BASE = "https://api.sleeper.app/v1";
     const ESPN_BASE = "https://lm-api-reads.fantasy.espn.com/apis/v3/games/ffl";
@@ -18838,9 +18838,14 @@
       const slider = document.getElementById("matchupReplayScrubber");
       if (!wrap || !st.events || st.events.length === 0) return;
 
-      const clampedIdx = Math.max(0, Math.min(st.events.length - 1, Number(stepIdx)));
+      const maxIdx = st.events.length - 1;
+      const clampedIdx = Math.max(0, Math.min(maxIdx, Number(stepIdx)));
       st.stepIdx = clampedIdx;
       if (slider) slider.value = String(clampedIdx);
+      const prevBtn = document.getElementById("matchupReplayPrevBtn");
+      const nextBtn = document.getElementById("matchupReplayNextBtn");
+      if (prevBtn) prevBtn.disabled = clampedIdx <= 0;
+      if (nextBtn) nextBtn.disabled = clampedIdx >= maxIdx;
 
       const cur = st.events[clampedIdx];
       const maxY = Math.max(20, st.finalA, st.finalB, ...st.events.map(e => Math.max(e.cumA, e.cumB))) * 1.08;
@@ -18952,6 +18957,13 @@
           </div>
         `;
       }
+    }
+
+    function stepMatchupReplayPlay(delta) {
+      const st = activeMatchupReplayState;
+      if (!st.events || st.events.length === 0) return;
+      stopMatchupReplayTimer();
+      renderMatchupReplayChart(Number(st.stepIdx || 0) + Number(delta || 0));
     }
 
     function toggleMatchupReplayPlay() {
@@ -19125,9 +19137,11 @@
               <span style="display:inline-flex; align-items:center; gap:4px;"><span style="width:10px; height:10px; border-radius:50%; background:#63a4db; display:inline-block;"></span>${metaA.name}</span>
               <span style="display:inline-flex; align-items:center; gap:4px;"><span style="width:10px; height:10px; border-radius:50%; background:#e0b354; display:inline-block;"></span>${metaB.name}</span>
             </div>
-            <div style="display:flex; align-items:center; gap:6px;">
-              <button type="button" class="btn-icon" onclick="renderMatchupReplayChart(0)" style="padding:4px 8px; font-size:11px;">⏮ Reset</button>
-              <button type="button" class="btn-primary" id="matchupReplayPlayBtn" onclick="toggleMatchupReplayPlay()" style="padding:4px 11px; font-size:11.5px;">▶ Play</button>
+            <div style="display:flex; align-items:center; gap:5px; flex-wrap:wrap;">
+              <button type="button" class="btn-icon" onclick="renderMatchupReplayChart(0)" style="padding:4px 7px; font-size:11px;" title="Jump to kickoff">⏮ Reset</button>
+              <button type="button" class="btn-icon" id="matchupReplayPrevBtn" onclick="stepMatchupReplayPlay(-1)" style="padding:4px 8px; font-size:11px;" title="Previous play">◀ Last Play</button>
+              <button type="button" class="btn-primary" id="matchupReplayPlayBtn" onclick="toggleMatchupReplayPlay()" style="padding:4px 10px; font-size:11.5px;">▶ Play</button>
+              <button type="button" class="btn-icon" id="matchupReplayNextBtn" onclick="stepMatchupReplayPlay(1)" style="padding:4px 8px; font-size:11px;" title="Next play">Next Play ▶</button>
             </div>
           </div>
           <div id="matchupReplayChartWrap" style="background:var(--bg-canvas); border:1px solid var(--border); border-radius:8px; padding:6px;"></div>
