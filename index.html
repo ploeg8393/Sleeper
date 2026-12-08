@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="League Ledger" />
-  <title>League Ledger V5.54 — Multi-Season Analytics</title>
+  <title>League Ledger V5.55 — Multi-Season Analytics</title>
   <style>
     :root {
       color-scheme: dark;
@@ -177,14 +177,6 @@
       color: var(--accent);
       border: 1px solid var(--border-strong);
       flex-shrink: 0;
-    }
-
-    .brand-sub {
-      font-size: 11px;
-      color: var(--text-secondary);
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
     }
 
     .league-id-trigger {
@@ -593,24 +585,6 @@
       text-decoration: none;
     }
 
-    .luck-bar-track {
-      width: 72px;
-      height: 8px;
-      background: var(--bg-subtle);
-      border-radius: 4px;
-      position: relative;
-      display: inline-block;
-      vertical-align: middle;
-      overflow: hidden;
-      border: 1px solid var(--border);
-    }
-
-    .luck-bar-fill {
-      height: 100%;
-      position: absolute;
-      top: 0;
-    }
-
     td.nullified-col-loading-cell {
       background: rgba(34, 53, 71, 0.55) !important;
       text-align: center;
@@ -861,29 +835,6 @@
       margin-bottom: 8px;
     }
 
-    .matchup-row {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      padding: 4px 0;
-    }
-
-    .matchup-row.winner .m-team,
-    .matchup-row.winner .m-score {
-      font-weight: 700;
-      color: var(--win);
-    }
-
-    .matchup-meta {
-      margin-top: 6px;
-      padding-top: 6px;
-      border-top: 1px dashed var(--border);
-      font-size: 11px;
-      color: var(--text-secondary);
-      display: flex;
-      justify-content: space-between;
-    }
-
     .podium-grid {
       display: grid;
       grid-template-columns: 1fr;
@@ -914,50 +865,6 @@
       overflow-x: auto;
       padding-bottom: 6px;
       -webkit-overflow-scrolling: touch;
-    }
-
-    .bracket-tree {
-      display: flex;
-      align-items: stretch;
-      gap: 22px;
-      min-width: max-content;
-      padding: 4px 2px;
-    }
-
-    .bracket-round-col {
-      display: flex;
-      flex-direction: column;
-      min-width: 205px;
-      max-width: 230px;
-      flex: 1 0 205px;
-    }
-
-    .bracket-round-header {
-      font-size: 10.5px;
-      font-weight: 800;
-      text-transform: uppercase;
-      letter-spacing: 0.04em;
-      color: var(--text-secondary);
-      text-align: center;
-      padding: 5px 8px;
-      margin-bottom: 10px;
-      background: var(--bg-subtle);
-      border: 1px solid var(--border);
-      border-radius: 6px;
-    }
-
-    .bracket-round-header.final {
-      color: var(--gold);
-      border-color: var(--gold);
-      background: var(--gold-bg);
-    }
-
-    .bracket-matches-col {
-      display: flex;
-      flex-direction: column;
-      justify-content: space-around;
-      flex: 1;
-      gap: 14px;
     }
 
     .bracket-node {
@@ -1051,10 +958,6 @@
       height: 32px;
       padding: 0 8px;
       font-size: 11.5px;
-    }
-
-    .trade-viz-svg-wrap {
-      position: relative;
     }
 
     .trade-viz-hover-tip {
@@ -1489,115 +1392,6 @@
       border-color: var(--accent);
     }
 
-    /* Player Weekly Ownership & Start/Bench/IR/OUT/BYE Strip */
-    .player-timeline-strip-wrap {
-      overflow-x: auto;
-      padding-bottom: 4px;
-      margin-bottom: 6px;
-      -webkit-overflow-scrolling: touch;
-    }
-
-    .player-timeline-grid {
-      display: grid;
-      min-width: max-content;
-      border: 1px solid var(--border-strong);
-      border-radius: 8px;
-      overflow: hidden;
-      background: var(--bg-surface);
-    }
-
-    .pt-wk-hdr {
-      font-size: 9.5px;
-      font-weight: 700;
-      color: var(--text-muted);
-      text-align: center;
-      padding: 3px 2px;
-      background: var(--bg-subtle);
-      border-bottom: 1px solid var(--border);
-      border-right: 1px solid rgba(54, 62, 74, 0.55);
-      cursor: pointer;
-    }
-
-    .pt-wk-hdr:last-child {
-      border-right: none;
-    }
-
-    .pt-wk-hdr.active {
-      color: var(--accent);
-      background: var(--accent-soft);
-      font-weight: 800;
-    }
-
-    .pt-team-span {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 4px;
-      padding: 4px 6px;
-      font-size: 10.5px;
-      font-weight: 800;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      border-bottom: 1px solid var(--border-strong);
-      border-right: 2px solid var(--bg-canvas);
-      letter-spacing: 0.01em;
-    }
-
-    .pt-team-span:last-child {
-      border-right: none;
-    }
-
-    .pt-status-cell {
-      min-width: 28px;
-      padding: 5px 2px;
-      text-align: center;
-      font-size: 10px;
-      font-weight: 800;
-      border-right: 1px solid rgba(54, 62, 74, 0.65);
-      cursor: pointer;
-      user-select: none;
-      transition: filter 0.12s ease;
-    }
-
-    .pt-status-cell:last-child {
-      border-right: none;
-    }
-
-    .pt-status-cell:hover {
-      filter: brightness(1.18);
-    }
-
-    .pt-status-cell.selected {
-      box-shadow: inset 0 0 0 1.5px #ffffff;
-    }
-
-    .pt-status-cell.st-S {
-      background: rgba(76, 195, 138, 0.22);
-      color: #6ee7b7;
-    }
-
-    .pt-status-cell.st-B {
-      background: rgba(224, 179, 84, 0.20);
-      color: #fcd34d;
-    }
-
-    .pt-status-cell.st-IR,
-    .pt-status-cell.st-OUT {
-      background: rgba(229, 115, 115, 0.24);
-      color: #fca5a5;
-    }
-
-    .pt-status-cell.st-BYE {
-      background: rgba(99, 164, 219, 0.18);
-      color: #93c5fd;
-    }
-
-    .pt-status-cell.st-FA {
-      background: rgba(39, 45, 54, 0.55);
-      color: var(--text-muted);
-    }
-
     .badge-bye {
       background: rgba(99, 164, 219, 0.18);
       color: #93c5fd;
@@ -1739,15 +1533,12 @@
       color: var(--text-secondary);
       background: var(--bg-subtle);
       border-bottom: 1px solid var(--border-strong);
+      border-right: 1px solid var(--border-strong);
     }
 
     table.player-gamelog-table th.gl-group-start,
     table.player-gamelog-table td.gl-group-start {
       border-left: 1px solid var(--border-strong);
-    }
-
-    table.player-gamelog-table tr.gl-sub-row th {
-      border-right: 1px solid var(--border-strong);
     }
 
     table.player-gamelog-table td {
@@ -1903,35 +1694,6 @@
       font-variant-numeric: tabular-nums;
     }
 
-    .draft-move-tag {
-      display: inline-block;
-      margin-top: 4px;
-      padding: 1px 5px;
-      border-radius: 4px;
-      font-size: 9px;
-      font-weight: 800;
-      text-transform: uppercase;
-      letter-spacing: 0.02em;
-    }
-
-    .draft-move-tag.kept {
-      background: rgba(76, 195, 138, 0.22);
-      color: #6ee7b7;
-      border: 1px solid rgba(76, 195, 138, 0.45);
-    }
-
-    .draft-move-tag.traded {
-      background: rgba(224, 179, 84, 0.22);
-      color: #fcd34d;
-      border: 1px solid rgba(224, 179, 84, 0.45);
-    }
-
-    .draft-move-tag.dropped {
-      background: rgba(229, 115, 115, 0.22);
-      color: #fca5a5;
-      border: 1px solid rgba(229, 115, 115, 0.45);
-    }
-
     .pos-filter-pill {
       padding: 4px 9px;
       border-radius: 999px;
@@ -2060,6 +1822,7 @@
     }
 
     .trade-viz-svg-wrap {
+      position: relative;
       width: 100%;
       overflow-x: auto;
     }
@@ -2813,77 +2576,6 @@
       border: 1px solid rgba(217, 119, 6, 0.42);
     }
 
-    .accolade-list {
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-    }
-
-    .accolade-manager-card {
-      background: var(--bg-subtle);
-      border: 1px solid var(--border);
-      border-radius: 9px;
-      padding: 9px 11px;
-      cursor: pointer;
-      transition: border-color 0.15s, background-color 0.15s;
-    }
-
-    .accolade-manager-card:hover {
-      background: var(--bg-hover);
-      border-color: var(--accent);
-    }
-
-    .accolade-manager-card.top-champ {
-      border-color: rgba(224, 179, 84, 0.55);
-    }
-
-    .accolade-manager-head {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 8px;
-      margin-bottom: 6px;
-      flex-wrap: wrap;
-    }
-
-    .accolade-badges-wrap {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 5px;
-    }
-
-    .accolade-chip {
-      display: inline-flex;
-      align-items: center;
-      gap: 4px;
-      padding: 3px 7px;
-      border-radius: 6px;
-      font-size: 11px;
-      font-weight: 700;
-      background: var(--bg-surface);
-      color: var(--text-primary);
-      border: 1px solid var(--border-strong);
-      line-height: 1.25;
-    }
-
-    .accolade-chip.gold {
-      background: var(--gold-bg);
-      color: var(--gold);
-      border-color: rgba(224, 179, 84, 0.5);
-    }
-
-    .accolade-chip.win {
-      background: var(--win-bg);
-      color: var(--win);
-      border-color: rgba(76, 195, 138, 0.45);
-    }
-
-    .accolade-chip.blue {
-      background: var(--accent-soft);
-      color: #93c5fd;
-      border-color: rgba(99, 164, 219, 0.45);
-    }
-
     .podium-medal-chart {
       background: var(--bg-subtle);
       border: 1px solid var(--border);
@@ -2992,7 +2684,6 @@
       border-color: rgba(99, 164, 219, 0.45);
     }
 
-
     /* Home Landing Hub & Future Logo/Banner Frame */
     body.view-landing {
       padding-bottom: 24px;
@@ -3031,14 +2722,6 @@
       position: relative;
       overflow: hidden;
       box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
-    }
-
-    .home-banner-hero img.home-banner-img {
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-      border-radius: 12px;
-      display: block;
     }
 
     .home-banner-logo-mark {
@@ -3140,7 +2823,7 @@
 
   <div class="app-top-banner" id="topAppBanner">
     <span>League Ledger</span>
-    <span class="version-pill" id="appVersionBadge">V5.54</span>
+    <span class="version-pill" id="appVersionBadge">V5.55</span>
   </div>
 
   <div id="loadingSplashScreen" class="loading-splash hidden" role="status" aria-live="polite">
@@ -3371,7 +3054,7 @@
 
           <div class="controls-row" style="margin-bottom:8px;">
             <input type="text" id="playersSearchInput" class="grow" placeholder="Search player, NFL team, or fantasy manager..."
-              oninput="renderPlayersTab()" />
+              oninput="debouncedRenderPlayersTab()" />
             <select id="playersAvailFilter" onchange="renderPlayersTab()" aria-label="Player Roster Availability Filter">
               <option value="ALL">All Players</option>
               <option value="AVAILABLE">Available (FA)</option>
@@ -4166,7 +3849,7 @@
   </aside>
 
   <!-- MODAL WINDOW 1: TRADES BETWEEN TWO SPECIFIC OWNERS -->
-  <div id="tradeModalBackdrop" class="modal-backdrop hidden" onclick="closeTradeModalOnBackdrop(event)">
+  <div id="tradeModalBackdrop" class="modal-backdrop hidden" onclick="closeModalBackdrop(event, 'tradeModalBackdrop')">
     <div class="modal-window" onclick="event.stopPropagation()">
       <div class="modal-head">
         <div>
@@ -4188,7 +3871,7 @@
   </div>
 
   <!-- MODAL WINDOW 1B: TRADE VISUALIZER POPUP -->
-  <div id="tradeVizModalBackdrop" class="modal-backdrop hidden" onclick="closeTradeVizModalOnBackdrop(event)">
+  <div id="tradeVizModalBackdrop" class="modal-backdrop hidden" onclick="closeModalBackdrop(event, 'tradeVizModalBackdrop')">
     <div class="modal-window" onclick="event.stopPropagation()" style="max-width:780px;">
       <div class="modal-head">
         <div>
@@ -4208,7 +3891,7 @@
   </div>
 
   <!-- MODAL WINDOW 1C: DRAFT CAPITAL TRADE ANALYZER -->
-  <div id="draftCapitalModalBackdrop" class="modal-backdrop hidden" onclick="closeDraftCapitalModalOnBackdrop(event)">
+  <div id="draftCapitalModalBackdrop" class="modal-backdrop hidden" onclick="closeModalBackdrop(event, 'draftCapitalModalBackdrop')">
     <div class="modal-window" onclick="event.stopPropagation()" style="max-width:700px;">
       <div class="modal-head">
         <div>
@@ -4222,7 +3905,7 @@
   </div>
 
   <!-- MODAL WINDOW 4B: PROCESSED WAIVERS, ADDS & DROPS POPUP -->
-  <div id="wireMovesModalBackdrop" class="modal-backdrop hidden" onclick="closeWireMovesModalOnBackdrop(event)">
+  <div id="wireMovesModalBackdrop" class="modal-backdrop hidden" onclick="closeModalBackdrop(event, 'wireMovesModalBackdrop')">
     <div class="modal-window" onclick="event.stopPropagation()">
       <div class="modal-head">
         <div>
@@ -4249,7 +3932,7 @@
   </div>
 
   <!-- MODAL WINDOW 2: ROSTERED PLAYERS LOST TO IR / SEASON-ENDING INJURY (SORTABLE) -->
-  <div id="injuryModalBackdrop" class="modal-backdrop hidden" onclick="closeInjuryModalOnBackdrop(event)">
+  <div id="injuryModalBackdrop" class="modal-backdrop hidden" onclick="closeModalBackdrop(event, 'injuryModalBackdrop')">
     <div class="modal-window" onclick="event.stopPropagation()">
       <div class="modal-head">
         <div>
@@ -4285,7 +3968,7 @@
   </div>
 
   <!-- MODAL WINDOW 3: LUCK CUTOFF & LEAGUE MEDIAN BREAKDOWN -->
-  <div id="luckModalBackdrop" class="modal-backdrop hidden" onclick="closeLuckModalOnBackdrop(event)">
+  <div id="luckModalBackdrop" class="modal-backdrop hidden" onclick="closeModalBackdrop(event, 'luckModalBackdrop')">
     <div class="modal-window" onclick="event.stopPropagation()">
       <div class="modal-head">
         <div>
@@ -4313,7 +3996,7 @@
   </div>
 
   <!-- MODAL WINDOW 3B: CLOSE GAMES & MNF COMEBACK WINS POPUP -->
-  <div id="closeGamesModalBackdrop" class="modal-backdrop hidden" onclick="closeCloseGamesModalOnBackdrop(event)">
+  <div id="closeGamesModalBackdrop" class="modal-backdrop hidden" onclick="closeModalBackdrop(event, 'closeGamesModalBackdrop')">
     <div class="modal-window" onclick="event.stopPropagation()">
       <div class="modal-head">
         <div>
@@ -4342,7 +4025,7 @@
   </div>
 
   <!-- MODAL WINDOW 4: COMMISSIONER TRANSACTIONS DETAILS POPUP -->
-  <div id="commishModalBackdrop" class="modal-backdrop hidden" onclick="closeCommishModalOnBackdrop(event)">
+  <div id="commishModalBackdrop" class="modal-backdrop hidden" onclick="closeModalBackdrop(event, 'commishModalBackdrop')">
     <div class="modal-window" onclick="event.stopPropagation()">
       <div class="modal-head">
         <div>
@@ -4363,7 +4046,7 @@
   </div>
 
   <!-- MODAL WINDOW 5: SETTINGS (LEAGUE ID & FONT SIZE) -->
-  <div id="leagueIdModalBackdrop" class="modal-backdrop hidden" onclick="closeSettingsModalOnBackdrop(event)">
+  <div id="leagueIdModalBackdrop" class="modal-backdrop hidden" onclick="closeModalBackdrop(event, 'leagueIdModalBackdrop')">
     <div class="modal-window" onclick="event.stopPropagation()" style="max-width:480px;">
       <div class="modal-head">
         <div>
@@ -4441,7 +4124,7 @@
   </div>
 
   <!-- MODAL WINDOW 8: CONNECT ESPN ACCOUNT & HISTORY IMPORT/EXPORT -->
-  <div id="espnConnectModalBackdrop" class="modal-backdrop hidden" onclick="closeEspnConnectModalOnBackdrop(event)">
+  <div id="espnConnectModalBackdrop" class="modal-backdrop hidden" onclick="closeModalBackdrop(event, 'espnConnectModalBackdrop')">
     <div class="modal-window" onclick="event.stopPropagation()" style="max-width:500px;">
       <div class="modal-head">
         <div>
@@ -4503,7 +4186,7 @@
   </div>
 
   <!-- MODAL WINDOW 6: FANTASY MATCHUP BOX SCORE & STATS -->
-  <div id="matchupDetailModalBackdrop" class="modal-backdrop hidden" onclick="closeMatchupDetailModalOnBackdrop(event)">
+  <div id="matchupDetailModalBackdrop" class="modal-backdrop hidden" onclick="closeModalBackdrop(event, 'matchupDetailModalBackdrop')">
     <div class="modal-window" onclick="event.stopPropagation()">
       <div class="modal-head">
         <div>
@@ -4517,7 +4200,7 @@
   </div>
 
   <!-- MODAL WINDOW 7: TEAM VISUALIZATIONS & CAREER ANALYTICS PAGE -->
-  <div id="teamProfileModalBackdrop" class="modal-backdrop hidden" onclick="closeTeamProfileModalOnBackdrop(event)">
+  <div id="teamProfileModalBackdrop" class="modal-backdrop hidden" onclick="closeModalBackdrop(event, 'teamProfileModalBackdrop')">
     <div class="modal-window" onclick="event.stopPropagation()" style="max-width:780px;">
       <div class="modal-head" style="flex-wrap:nowrap;">
         <div style="display:flex; align-items:center; gap:6px; min-width:0; flex:1; overflow:hidden;">
@@ -4533,7 +4216,7 @@
   </div>
 
   <!-- MODAL WINDOW 9: FULL SEASON DRAFT BOARD POPUP -->
-  <div id="draftBoardModalBackdrop" class="modal-backdrop hidden" onclick="closeDraftBoardModalOnBackdrop(event)">
+  <div id="draftBoardModalBackdrop" class="modal-backdrop hidden" onclick="closeModalBackdrop(event, 'draftBoardModalBackdrop')">
     <div class="modal-window" onclick="event.stopPropagation()" style="max-width:960px;">
       <div class="modal-head">
         <div>
@@ -4563,7 +4246,7 @@
   </div>
 
   <!-- MODAL WINDOW 10: PLAYER WEEKLY TIMELINE, ACTUAL VS PROJECTED & GAME LOG -->
-  <div id="playerDetailModalBackdrop" class="modal-backdrop hidden" onclick="closePlayerDetailModalOnBackdrop(event)">
+  <div id="playerDetailModalBackdrop" class="modal-backdrop hidden" onclick="closeModalBackdrop(event, 'playerDetailModalBackdrop')">
     <div class="modal-window" onclick="event.stopPropagation()" style="max-width:760px;">
       <div class="modal-head">
         <div>
@@ -4580,7 +4263,7 @@
   </div>
 
   <!-- MODAL WINDOW 10B: SMALL POPUP FOR INDIVIDUAL WEEK POINT BREAKDOWN -->
-  <div id="playerWeekBreakdownModalBackdrop" class="modal-backdrop hidden" style="z-index:92;" onclick="closePlayerWeekBreakdownModalOnBackdrop(event)">
+  <div id="playerWeekBreakdownModalBackdrop" class="modal-backdrop hidden" style="z-index:92;" onclick="closeModalBackdrop(event, 'playerWeekBreakdownModalBackdrop')">
     <div class="modal-window" onclick="event.stopPropagation()" style="max-width:440px;">
       <div class="modal-head">
         <div>
@@ -4594,7 +4277,7 @@
   </div>
 
   <!-- MODAL WINDOW 11: START / SIT LUCK & TERRIBLE BENCHES POPUP -->
-  <div id="startSitModalBackdrop" class="modal-backdrop hidden" onclick="closeStartSitModalOnBackdrop(event)">
+  <div id="startSitModalBackdrop" class="modal-backdrop hidden" onclick="closeModalBackdrop(event, 'startSitModalBackdrop')">
     <div class="modal-window" onclick="event.stopPropagation()">
       <div class="modal-head">
         <div>
@@ -4676,7 +4359,7 @@
     /* ==========================================================================
        1. HARDCODED LEAGUE ID, CACHE KEYS & AUTOMATIC THEME SYNC
        ========================================================================== */
-    const APP_VERSION = "V5.54";
+    const APP_VERSION = "V5.55";
     const CUSTOM_RULES_LEAGUE_ID = "1389754082821947392";
     const SLEEPER_BASE = "https://api.sleeper.app/v1";
     const ESPN_BASE = "https://lm-api-reads.fantasy.espn.com/apis/v3/games/ffl";
@@ -4870,16 +4553,8 @@
       } catch (e) {}
     }
 
-    function syncUrlWithLeagueId(leagueId) {
-      syncBrowserRouteState(false);
-    }
-
     function getActiveLeagueId() {
       return activeLeagueIdState;
-    }
-
-    function getActiveLeagueSource() {
-      return activeLeagueSourceState;
     }
 
     function hasCustomLeagueRules() {
@@ -5057,8 +4732,10 @@
 
       activeAppTabState = targetTab;
       applyLeagueModeUI();
-      syncSectionSeasonScope(secKey, true);
+      syncSectionSeasonScope(secKey, false);
+      markTabsDirty(ALL_RENDERABLE_TABS, false);
       switchTab(targetTab, null, false);
+      renderTabIfDirty(targetTab);
       syncBrowserRouteState(pushHistory);
       window.scrollTo({ top: 0, behavior: "smooth" });
     }
@@ -5111,6 +4788,13 @@
     }
 
     /* Settings Modal (Change League ID & Font Size) */
+    function closeModalBackdrop(e, backdropId) {
+      if (!e || e.target.id !== backdropId) return;
+      if (backdropId === "matchupDetailModalBackdrop") { closeMatchupDetailModal(); return; }
+      if (backdropId === "playerDetailModalBackdrop") { closePlayerDetailModal(); return; }
+      document.getElementById(backdropId)?.classList.add("hidden");
+    }
+
     function openSettingsModal() {
       const activeId = getActiveLeagueId();
       const inp = document.getElementById("leagueIdInput");
@@ -5130,16 +4814,8 @@
       document.getElementById("leagueIdModalBackdrop").classList.remove("hidden");
     }
 
-    function openLeagueIdModal() {
-      openSettingsModal();
-    }
-
     function closeSettingsModal() {
       document.getElementById("leagueIdModalBackdrop").classList.add("hidden");
-    }
-
-    function closeSettingsModalOnBackdrop(e) {
-      if (e.target.id === "leagueIdModalBackdrop") closeSettingsModal();
     }
 
     async function setActiveLeagueId(newIdRaw, errorTargetId = "leagueIdError", explicitHint = "") {
@@ -5158,10 +4834,12 @@
       activeLeagueIdState = cleaned;
       preferredLeagueSourceHint = parsed.sourceHint || explicitHint || "";
       activeLeagueSourceState = preferredLeagueSourceHint;
-      syncUrlWithLeagueId(cleaned);
+      syncBrowserRouteState(false);
 
       appData.seasons = [];
       appData.managers = {};
+      invalidateComputeCache();
+      clearPlayersBaseRowsCache();
       appData.currentTeamIds = new Set();
       appData.waiverIntel.liveRostersLoaded = false;
       appData.waiverIntel.ownerByPid = {};
@@ -5199,12 +4877,14 @@
       preferredLeagueSourceHint = "";
       appData.seasons = [];
       appData.managers = {};
+      invalidateComputeCache();
+      clearPlayersBaseRowsCache();
       appData.currentTeamIds = new Set();
       appData.waiverIntel.liveRostersLoaded = false;
       appData.waiverIntel.ownerByPid = {};
       appData.waiverIntel.ownerByNormName = {};
 
-      syncUrlWithLeagueId("");
+      syncBrowserRouteState(false);
       hideError();
       document.getElementById("statusBanner").classList.add("hidden");
       closeSettingsModal();
@@ -5254,6 +4934,86 @@
         trendingLoaded: false
       }
     };
+
+    /* ==========================================================================
+       1B. PERFORMANCE ENGINE: COMPUTE MEMOIZATION, PLAYER INDEXES & LAZY TABS
+       ========================================================================== */
+    const computeMemoCache = new Map();
+    const ALL_RENDERABLE_TABS = ["home", "standings", "players", "positions", "trades", "adds", "draft", "injuries", "luck", "h2h"];
+    const dirtyTabs = new Set(ALL_RENDERABLE_TABS);
+    const playersTabBaseRowsCache = {};
+    let playersSearchDebounceTimer = null;
+
+    function invalidateComputeCache() {
+      computeMemoCache.clear();
+    }
+
+    function memoCompute(key, fn) {
+      if (computeMemoCache.has(key)) return computeMemoCache.get(key);
+      const val = fn();
+      computeMemoCache.set(key, val);
+      return val;
+    }
+
+    function markTabsDirty(tabs = ALL_RENDERABLE_TABS, clearMemo = false) {
+      if (clearMemo) invalidateComputeCache();
+      for (const t of tabs) dirtyTabs.add(t);
+    }
+
+    function clearPlayersBaseRowsCache() {
+      for (const k of Object.keys(playersTabBaseRowsCache)) delete playersTabBaseRowsCache[k];
+    }
+
+    let playerIndexesDirty = true;
+    const playerIndexCache = {
+      byEspnId: {},
+      byNormName: {},
+      byNormNamePos: {},
+      defByNormName: {}
+    };
+
+    function invalidatePlayerIndexes() {
+      playerIndexesDirty = true;
+    }
+
+    function ensurePlayerIndexes() {
+      if (!playerIndexesDirty) return playerIndexCache;
+      const byEspnId = {};
+      const byNormName = {};
+      const byNormNamePos = {};
+      const defByNormName = {};
+
+      for (const [k, meta] of Object.entries(appData.players || {})) {
+        if (k.startsWith("espn_") || !meta || typeof meta !== "object") continue;
+        if (meta.eid) byEspnId[String(meta.eid)] = k;
+        const pos = String(meta.p || "").toUpperCase();
+        const norm = String(meta.n || "")
+          .toLowerCase()
+          .replace(/\b(jr|sr|ii|iii|iv|v)\.?\b/g, "")
+          .replace(/[^a-z0-9]/g, "");
+        if (!norm) continue;
+        if (pos === "DEF") {
+          if (!defByNormName[norm]) defByNormName[norm] = k;
+        } else {
+          if (!byNormName[norm]) byNormName[norm] = k;
+          if (pos && !byNormNamePos[`${norm}|${pos}`]) byNormNamePos[`${norm}|${pos}`] = k;
+        }
+      }
+
+      playerIndexCache.byEspnId = byEspnId;
+      playerIndexCache.byNormName = byNormName;
+      playerIndexCache.byNormNamePos = byNormNamePos;
+      playerIndexCache.defByNormName = defByNormName;
+      playerIndexesDirty = false;
+      return playerIndexCache;
+    }
+
+    function debouncedRenderPlayersTab() {
+      clearTimeout(playersSearchDebounceTimer);
+      playersSearchDebounceTimer = setTimeout(() => {
+        renderPlayersTab();
+      }, 120);
+    }
 
     const TEXT_SORT_COLS = new Set(["name", "topPartnerLabel"]);
     const ASC_DEFAULT_COLS = new Set(["rank", "name", "topPartnerLabel"]);
@@ -5352,7 +5112,8 @@
       else if (tableKey === "positions") renderPositions();
       else if (tableKey === "startSitLuck") renderStartSitLuckCard();
       else if (tableKey === "efficiency") renderEfficiencyCard();
-      else if (tableKey === "trades" || tableKey === "adds" || tableKey === "commish" || tableKey === "pickTrades") renderActivityAndWaivers();
+      else if (tableKey === "trades" || tableKey === "pickTrades") renderTradesTab();
+      else if (tableKey === "adds" || tableKey === "commish") renderAddsTab();
       else if (tableKey === "draft") renderDraftAnalysis();
       else if (tableKey === "injuries") renderInjuries();
       else if (tableKey === "luck" || tableKey === "cutoffLuck" || tableKey === "closeGames") renderLuck();
@@ -5446,8 +5207,10 @@
       const cachedRaw = localStorage.getItem(PLAYERS_CACHE_KEY);
 
       if (!force && cachedRaw && (Date.now() - lastTs < sevenDaysMs)) {
-        Object.assign(appData.players, JSON.parse(cachedRaw));
-        hydratePlayersFromSeasons(appData.seasons);
+        if (Object.keys(appData.players || {}).length < 500) {
+          Object.assign(appData.players, JSON.parse(cachedRaw));
+          invalidatePlayerIndexes();
+        }
         return;
       }
 
@@ -5466,7 +5229,7 @@
           };
         }
         Object.assign(appData.players, compact);
-        hydratePlayersFromSeasons(appData.seasons);
+        invalidatePlayerIndexes();
         try {
           localStorage.setItem(PLAYERS_CACHE_KEY, JSON.stringify(compact));
           localStorage.setItem(PLAYERS_TS_KEY, String(Date.now()));
@@ -5517,15 +5280,6 @@
       }
 
       // 2. Cross-populate any missing espn_<id> entries from Sleeper players that carry an `eid`
-      const espnByEid = {};
-      for (const [k, v] of Object.entries(appData.players || {})) {
-        if (k.startsWith("espn_") && v && typeof v === "object") {
-          const m = k.match(/^espn_(-?\d+)$/);
-          const eid = String(v.eid || (m ? m[1] : "")).trim();
-          if (eid) espnByEid[eid] = v;
-        }
-      }
-
       for (const [k, v] of Object.entries(appData.players || {})) {
         if (k.startsWith("espn_") || !v || typeof v !== "object" || !v.eid) continue;
         const eid = String(v.eid).trim();
@@ -5549,6 +5303,7 @@
           if (v.t && !existingEspn.t) existingEspn.t = v.t;
         }
       }
+      invalidatePlayerIndexes();
     }
 
     function isEmptyLineupSlotPid(pid) {
@@ -5619,13 +5374,76 @@
       return "";
     }
 
+    let mnfScheduleStorageCache = null;
+
+    function getMnfScheduleStorageCache() {
+      if (mnfScheduleStorageCache) return mnfScheduleStorageCache;
+      try {
+        mnfScheduleStorageCache = JSON.parse(localStorage.getItem(MNF_SCHEDULE_CACHE_KEY) || "{}");
+      } catch (e) {
+        mnfScheduleStorageCache = {};
+      }
+      return mnfScheduleStorageCache;
+    }
+
+    async function fetchNflSchedulesForJobs(jobs) {
+      if (!Array.isArray(jobs) || jobs.length === 0) return;
+      const cache = getMnfScheduleStorageCache();
+      const etWeekdayFmt = new Intl.DateTimeFormat("en-US", {
+        timeZone: "America/New_York",
+        weekday: "short"
+      });
+
+      const BATCH_SIZE = 6;
+      let mutated = false;
+      for (let i = 0; i < jobs.length; i += BATCH_SIZE) {
+        const batch = jobs.slice(i, i + BATCH_SIZE);
+        await Promise.all(batch.map(async ({ yr, wk, key }) => {
+          try {
+            const seasonType = wk <= 18 ? 2 : 3;
+            const espnWk = wk <= 18 ? wk : wk - 18;
+            const url = `https://site.api.espn.com/apis/site/v2/sports/football/nfl/scoreboard?dates=${yr}&seasontype=${seasonType}&week=${espnWk}`;
+            const res = await fetch(url, { credentials: "omit" });
+            if (!res.ok) return;
+            const data = await res.json();
+            const mnfTeams = new Set();
+            const playingTeams = new Set();
+            const teamStates = {};
+
+            for (const ev of (data.events || [])) {
+              const comps = ev.competitions?.[0]?.competitors || [];
+              const isMon = ev.date ? (etWeekdayFmt.format(new Date(ev.date)) === "Mon") : false;
+              const st = String(ev.status?.type?.state || "").toLowerCase();
+              for (const c of comps) {
+                const abbr = normalizeNflTeamAbbr(c.team?.abbreviation);
+                if (!abbr) continue;
+                playingTeams.add(abbr);
+                if (st) teamStates[abbr] = st;
+                if (isMon) mnfTeams.add(abbr);
+              }
+            }
+
+            const arr = Array.from(mnfTeams);
+            const playingArr = Array.from(playingTeams);
+            appData.mnfTeamsBySeasonWeek[key] = arr;
+            appData.playingTeamsBySeasonWeek[key] = playingArr;
+            appData.teamGameStateBySeasonWeek[key] = teamStates;
+            cache[key] = { teams: arr, playing: playingArr, states: teamStates, ts: Date.now() };
+            mutated = true;
+          } catch (e) {}
+        }));
+      }
+
+      if (mutated) {
+        try {
+          localStorage.setItem(MNF_SCHEDULE_CACHE_KEY, JSON.stringify(cache));
+        } catch (e) {}
+      }
+    }
+
     async function ensureMnfSchedulesForSeasons(seasons) {
       if (!Array.isArray(seasons) || seasons.length === 0) return;
-      let cache = {};
-      try {
-        cache = JSON.parse(localStorage.getItem(MNF_SCHEDULE_CACHE_KEY) || "{}");
-      } catch (e) {}
-
+      const cache = getMnfScheduleStorageCache();
       const currentYr = String(appData.nflState?.season || new Date().getFullYear());
       const currentWk = Number(appData.nflState?.week || 18);
       const jobs = [];
@@ -5645,68 +5463,17 @@
             appData.teamGameStateBySeasonWeek[key] = cachedEntry.states;
             continue;
           }
-
           jobs.push({ yr, wk, key });
         }
       }
 
-      if (jobs.length === 0) return;
-
-      const etWeekdayFmt = new Intl.DateTimeFormat("en-US", {
-        timeZone: "America/New_York",
-        weekday: "short"
-      });
-
-      await Promise.all(jobs.map(async ({ yr, wk, key }) => {
-        try {
-          const seasonType = wk <= 18 ? 2 : 3;
-          const espnWk = wk <= 18 ? wk : wk - 18;
-          const url = `https://site.api.espn.com/apis/site/v2/sports/football/nfl/scoreboard?dates=${yr}&seasontype=${seasonType}&week=${espnWk}`;
-          const res = await fetch(url, { credentials: "omit" });
-          if (!res.ok) return;
-          const data = await res.json();
-          const mnfTeams = new Set();
-          const playingTeams = new Set();
-          const teamStates = {};
-
-          for (const ev of (data.events || [])) {
-            const comps = ev.competitions?.[0]?.competitors || [];
-            const isMon = ev.date ? (etWeekdayFmt.format(new Date(ev.date)) === "Mon") : false;
-            const st = String(ev.status?.type?.state || "").toLowerCase();
-            for (const c of comps) {
-              const abbr = normalizeNflTeamAbbr(c.team?.abbreviation);
-              if (!abbr) continue;
-              playingTeams.add(abbr);
-              if (st) teamStates[abbr] = st;
-              if (isMon) mnfTeams.add(abbr);
-            }
-          }
-
-          const arr = Array.from(mnfTeams);
-          const playingArr = Array.from(playingTeams);
-          appData.mnfTeamsBySeasonWeek[key] = arr;
-          appData.playingTeamsBySeasonWeek[key] = playingArr;
-          appData.teamGameStateBySeasonWeek[key] = teamStates;
-          cache[key] = { teams: arr, playing: playingArr, states: teamStates, ts: Date.now() };
-        } catch (e) {
-          // Skip gracefully if offline or rate-limited
-        }
-      }));
-
-      try {
-        localStorage.setItem(MNF_SCHEDULE_CACHE_KEY, JSON.stringify(cache));
-      } catch (e) {}
+      await fetchNflSchedulesForJobs(jobs);
     }
 
     async function ensureSeasonScheduleForWeeks(seasonYear, weekNums) {
       const yr = String(seasonYear || "");
       if (!yr || !Array.isArray(weekNums) || weekNums.length === 0) return;
-
-      let cache = {};
-      try {
-        cache = JSON.parse(localStorage.getItem(MNF_SCHEDULE_CACHE_KEY) || "{}");
-      } catch (e) {}
-
+      const cache = getMnfScheduleStorageCache();
       const currentYr = String(appData.nflState?.season || new Date().getFullYear());
       const currentWk = Number(appData.nflState?.week || 18);
       const jobs = [];
@@ -5716,11 +5483,9 @@
         if (!wk || wk < 1 || wk > 22) continue;
         const key = `${yr}_${wk}`;
         const isActiveWeek = yr === currentYr && wk >= currentWk;
-
         if (Array.isArray(appData.playingTeamsBySeasonWeek[key]) && appData.playingTeamsBySeasonWeek[key].length >= 2 && appData.teamGameStateBySeasonWeek[key] && !isActiveWeek) {
           continue;
         }
-
         const cachedEntry = cache[key];
         if (cachedEntry && Array.isArray(cachedEntry.playing) && cachedEntry.playing.length >= 2 && cachedEntry.states && (!isActiveWeek || (Date.now() - (cachedEntry.ts || 0) < 3 * 3600 * 1000))) {
           appData.mnfTeamsBySeasonWeek[key] = Array.isArray(cachedEntry.teams) ? cachedEntry.teams : [];
@@ -5728,54 +5493,10 @@
           appData.teamGameStateBySeasonWeek[key] = cachedEntry.states;
           continue;
         }
-
         jobs.push({ yr, wk, key });
       }
 
-      if (jobs.length === 0) return;
-
-      const etWeekdayFmt = new Intl.DateTimeFormat("en-US", {
-        timeZone: "America/New_York",
-        weekday: "short"
-      });
-
-      await Promise.all(jobs.map(async ({ yr, wk, key }) => {
-        try {
-          const seasonType = wk <= 18 ? 2 : 3;
-          const espnWk = wk <= 18 ? wk : wk - 18;
-          const url = `https://site.api.espn.com/apis/site/v2/sports/football/nfl/scoreboard?dates=${yr}&seasontype=${seasonType}&week=${espnWk}`;
-          const res = await fetch(url, { credentials: "omit" });
-          if (!res.ok) return;
-          const data = await res.json();
-          const mnfTeams = new Set();
-          const playingTeams = new Set();
-          const teamStates = {};
-
-          for (const ev of (data.events || [])) {
-            const comps = ev.competitions?.[0]?.competitors || [];
-            const isMon = ev.date ? (etWeekdayFmt.format(new Date(ev.date)) === "Mon") : false;
-            const st = String(ev.status?.type?.state || "").toLowerCase();
-            for (const c of comps) {
-              const abbr = normalizeNflTeamAbbr(c.team?.abbreviation);
-              if (!abbr) continue;
-              playingTeams.add(abbr);
-              if (st) teamStates[abbr] = st;
-              if (isMon) mnfTeams.add(abbr);
-            }
-          }
-
-          const arr = Array.from(mnfTeams);
-          const playingArr = Array.from(playingTeams);
-          appData.mnfTeamsBySeasonWeek[key] = arr;
-          appData.playingTeamsBySeasonWeek[key] = playingArr;
-          appData.teamGameStateBySeasonWeek[key] = teamStates;
-          cache[key] = { teams: arr, playing: playingArr, states: teamStates, ts: Date.now() };
-        } catch (e) {}
-      }));
-
-      try {
-        localStorage.setItem(MNF_SCHEDULE_CACHE_KEY, JSON.stringify(cache));
-      } catch (e) {}
+      await fetchNflSchedulesForJobs(jobs);
     }
 
     function computeAllPlay(weekMatchups) {
@@ -6071,11 +5792,6 @@
       }
     }
 
-    function hasEspnAuthCredentials() {
-      const cfg = getEspnAuthConfig();
-      return Boolean(cfg.espnS2 && cfg.swid);
-    }
-
     function saveEspnAuthConfig({ swid, espnS2, relayUrl = "", method = "manual" }) {
       const cleanSwid = normalizeEspnSwid(swid);
       const cleanS2 = String(espnS2 || "").trim();
@@ -6224,10 +5940,6 @@
 
     function closeEspnConnectModal() {
       document.getElementById("espnConnectModalBackdrop").classList.add("hidden");
-    }
-
-    function closeEspnConnectModalOnBackdrop(e) {
-      if (e.target.id === "espnConnectModalBackdrop") closeEspnConnectModal();
     }
 
     async function launchEspnLoginFlow() {
@@ -6513,6 +6225,7 @@
         inj,
         eid: rawId
       };
+      invalidatePlayerIndexes();
       return pid;
     }
 
@@ -7081,24 +6794,35 @@
       const latestYr = Number(latestSeasonObj.season);
       const olderYears = (latestSeasonObj.previous_espn_seasons || []).filter(y => y < latestYr);
 
+      const yearsToFetch = [];
       for (const yr of olderYears) {
         const cacheKey = `ESPN_${leagueId}_${yr}`;
         const cachedItem = cached[cacheKey];
-        // Ensure cached 2018+ seasons have weekly starter boxscore logs before reusing cache
         const hasWeeklyBoxscores = yr < 2018 || Object.values(cachedItem?.matchups_by_week || {}).some(
           ents => Array.isArray(ents) && ents.some(e => e.points > 0 && Array.isArray(e.starters) && e.starters.length > 0)
         );
         if (!forceFull && cachedItem && cachedItem.status === "complete" && hasWeeklyBoxscores) {
           seasons.push(cachedItem);
           cachedCount++;
-          continue;
+        } else {
+          yearsToFetch.push(yr);
         }
-        try {
-          const histSeason = await fetchSingleEspnSeason(leagueId, yr, nflState);
-          seasons.push(histSeason);
-          cached[cacheKey] = histSeason;
-        } catch (e) {
-          lockedHistoryCount++;
+      }
+
+      for (let i = 0; i < yearsToFetch.length; i += 3) {
+        const batch = yearsToFetch.slice(i, i + 3);
+        const results = await Promise.all(batch.map(async (yr) => {
+          try {
+            const histSeason = await fetchSingleEspnSeason(leagueId, yr, nflState);
+            cached[`ESPN_${leagueId}_${yr}`] = histSeason;
+            return { ok: true, season: histSeason };
+          } catch (e) {
+            return { ok: false };
+          }
+        }));
+        for (const res of results) {
+          if (res.ok) seasons.push(res.season);
+          else lockedHistoryCount++;
         }
       }
 
@@ -7176,8 +6900,7 @@
 
       const bust = `${APP_VERSION}_${Math.floor(Date.now() / 60000)}`;
       const candidateUrls = [
-        `./HistData_${encodeURIComponent(cleanId)}.json?v=${bust}`,
-        `HistData_${encodeURIComponent(cleanId)}.json?v=${bust}`
+        `./HistData_${encodeURIComponent(cleanId)}.json?v=${bust}`
       ];
 
       for (const url of candidateUrls) {
@@ -7255,42 +6978,6 @@
       if (splash) splash.classList.add("hidden");
     }
 
-    async function resolveLeagueDisplayName(activeId, order, nflState, cached) {
-      // 1. Instant lookup from local archive cache if present
-      if (cached && typeof cached === "object") {
-        if (cached[`SLEEPER_${activeId}`]?.name) {
-          return cached[`SLEEPER_${activeId}`].name;
-        }
-        const espnCachedKeys = Object.keys(cached)
-          .filter(k => k.startsWith(`ESPN_${activeId}_`) && cached[k]?.name)
-          .sort()
-          .reverse();
-        if (espnCachedKeys.length > 0) {
-          return cached[espnCachedKeys[0]].name;
-        }
-      }
-
-      // 2. Lightweight metadata lookup to display the actual League Name on the splash screen
-      const currentYr = Number(nflState?.season || new Date().getFullYear());
-      for (const candidate of order) {
-        try {
-          if (candidate === "SLEEPER") {
-            const lg = await fetchJson(`/league/${activeId}`);
-            if (lg && lg.name) return lg.name;
-          } else {
-            for (const yr of [currentYr, currentYr - 1]) {
-              try {
-                const raw = await fetchEspnJson(`${ESPN_BASE}/seasons/${yr}/segments/0/leagues/${activeId}?view=mSettings`);
-                const d = Array.isArray(raw) ? raw[0] : raw;
-                if (d?.settings?.name) return d.settings.name;
-              } catch (e) {}
-            }
-          }
-        } catch (e) {}
-      }
-      return "";
-    }
-
     async function syncNow(forceFull = false) {
       const activeId = getActiveLeagueId();
       if (!activeId) {
@@ -7314,27 +7001,28 @@
       showStatus(initialName ? `Syncing ${initialName}...` : "Detecting host & looking up league...");
 
       try {
+        invalidateComputeCache();
+        clearPlayersBaseRowsCache();
         if (forceFull) {
           for (const k of Object.keys(playersSeasonStatsCache)) delete playersSeasonStatsCache[k];
           for (const k of Object.keys(playerSeasonLogsCache)) delete playerSeasonLogsCache[k];
           playersTrendingLoaded = false;
         }
-        const nflState = await fetchJson("/state/nfl");
         const cached = forceFull ? {} : cachedPreview;
 
         // Auto-detect source: Sleeper IDs are 15-20 digits; ESPN IDs are typically 4-12 digits.
-        // Try primary candidate first, then automatically fall back to the other host if needed.
         const order = preferredLeagueSourceHint === "ESPN"
           ? ["ESPN", "SLEEPER"]
           : preferredLeagueSourceHint === "SLEEPER"
             ? ["SLEEPER", "ESPN"]
             : (activeId.length >= 14 ? ["SLEEPER", "ESPN"] : ["ESPN", "SLEEPER"]);
 
-        const resolvedName = initialName || await resolveLeagueDisplayName(activeId, order, nflState, cached);
-        if (resolvedName) {
-          showLoadingSplash(resolvedName, "Fetching rosters, matchups & season history...");
-          showStatus(`Syncing ${resolvedName}...`);
-        }
+        // Fetch NFL state, player directory, and any repo historical archive in parallel
+        const [nflState, , repoHistorySeasons] = await Promise.all([
+          fetchJson("/state/nfl"),
+          ensurePlayerDirectory(forceFull),
+          loadRepoHistoricalJsonForLeague(activeId, forceFull)
+        ]);
 
         let detectedSource = "";
         let seasons = [];
@@ -7342,17 +7030,13 @@
         let lockedHistoryCount = 0;
         let firstError = null;
 
-        const repoHistorySeasons = await loadRepoHistoricalJsonForLeague(activeId, forceFull);
-
         for (const candidate of order) {
           try {
             if (candidate === "SLEEPER") {
-              await ensurePlayerDirectory(forceFull);
               const res = await fetchAllSleeperSeasons(activeId, nflState, cached, forceFull);
               seasons = res.seasons;
               cachedCount = res.cachedCount;
             } else {
-              await ensurePlayerDirectory(forceFull);
               const res = await fetchAllEspnSeasons(activeId, nflState, cached, forceFull);
               seasons = res.seasons;
               cachedCount = res.cachedCount;
@@ -7425,8 +7109,11 @@
         }
         syncBrowserRouteState(false);
         ensureMnfSchedulesForSeasons(seasons).then(() => {
-          renderLuck();
-          renderLeagueOverviewCard();
+          invalidateComputeCache();
+          markTabsDirty(["home", "luck"], false);
+          if (activeAppSectionState !== "landing" && (activeAppTabState === "home" || activeAppTabState === "luck")) {
+            renderTabIfDirty(activeAppTabState);
+          }
           if (!document.getElementById("closeGamesModalBackdrop").classList.contains("hidden")) {
             renderCloseGamesModalContent();
           }
@@ -7511,6 +7198,7 @@
     }
 
     function computeStatsForSeasons(seasonFilter) {
+      return memoCompute(`stats_${seasonFilter}`, () => {
       const targetSeasons = seasonFilter === "ALL"
         ? appData.seasons
         : appData.seasons.filter(s => s.season === seasonFilter);
@@ -7676,9 +7364,11 @@
       });
 
       return { rows, totalGames, totalTrades, highestScore };
+      });
     }
 
     function computePlayoffHistory() {
+      return memoCompute(`playoffHistory`, () => {
       const board = {};
       const ensure = (uid) => {
         if (!board[uid]) {
@@ -7744,6 +7434,7 @@
         b.wins - a.wins ||
         b.appearances - a.appearances
       );
+      });
     }
 
     function buildSeasonSlotDefs(rawSlots) {
@@ -7771,6 +7462,7 @@
     }
 
     function computePositionsAndActivity(seasonFilter) {
+      return memoCompute(`posAct_${seasonFilter}`, () => {
       const targetSeasons = seasonFilter === "ALL"
         ? appData.seasons
         : appData.seasons.filter(s => s.season === seasonFilter);
@@ -7905,9 +7597,11 @@
       });
 
       return { rows, slotDefs };
+      });
     }
 
     function computeCommissionerActivity(seasonFilter) {
+      return memoCompute(`commish_${seasonFilter}`, () => {
       const targetSeasons = seasonFilter === "ALL"
         ? appData.seasons
         : appData.seasons.filter(s => s.season === seasonFilter);
@@ -7983,9 +7677,11 @@
         managerRows: Object.values(managerStats),
         log
       };
+      });
     }
 
     function computeWaiverBargains(seasonFilter) {
+      return memoCompute(`waiverBargains_${seasonFilter}`, () => {
       const targetSeasons = seasonFilter === "ALL"
         ? appData.seasons
         : appData.seasons.filter(s => s.season === seasonFilter);
@@ -8074,6 +7770,7 @@
 
       bargains.sort((a, b) => b.starterPts - a.starterPts);
       return { managerRows, bargains };
+      });
     }
 
     /**
@@ -8085,6 +7782,7 @@
      * - Worst Healthy Early Picks (Rounds 1-5) & All-Time Worst 1st, 2nd, 3rd Round Picks (ignoring injuries)
      */
     function computeDraftAnalysis(seasonFilter) {
+      return memoCompute(`draftAnalysis_${seasonFilter}`, () => {
       const targetSeasons = seasonFilter === "ALL"
         ? appData.seasons
         : appData.seasons.filter(s => s.season === seasonFilter);
@@ -8350,6 +8048,7 @@
         terribleEarly,
         worstByRoundAllTime
       };
+      });
     }
 
     function formatWeekRanges(weekNumbers) {
@@ -8372,6 +8071,7 @@
     }
 
     function computeInjuryAnalysis(seasonFilter) {
+      return memoCompute(`injuries_${seasonFilter}`, () => {
       const targetSeasons = seasonFilter === "ALL"
         ? appData.seasons
         : appData.seasons.filter(s => s.season === seasonFilter);
@@ -8644,6 +8344,7 @@
       }));
 
       return { rows, casualtyLog };
+      });
     }
 
     function sortCasualtyList(list, sortBy, dir) {
@@ -8734,6 +8435,7 @@
     }
 
     function computeDraftPickTradeAnalysis(seasonFilter) {
+      return memoCompute(`pickTrades_${seasonFilter}`, () => {
       const targetSeasons = seasonFilter === "ALL"
         ? appData.seasons
         : appData.seasons.filter(s => s.season === seasonFilter);
@@ -8902,148 +8604,172 @@
         .sort((a, b) => b.sentCount - a.sentCount || b.acqCount - a.acqCount);
 
       return { managerRows, pickTrades };
+      });
     }
 
-    function computeWeeklyRankLuck(seasonFilter) {
-      const targetSeasons = seasonFilter === "ALL"
-        ? appData.seasons
-        : appData.seasons.filter(s => s.season === seasonFilter);
+    function computeMedianAndRankLuck(seasonFilter, isMedianGame = true) {
+      return memoCompute(`medianLuck_${seasonFilter}_${isMedianGame ? "MED" : "STD"}`, () => {
+        const targetSeasons = seasonFilter === "ALL"
+          ? appData.seasons
+          : appData.seasons.filter(s => s.season === seasonFilter);
 
-      const managerMap = {};
-      const events = [];
+        const managerMap = {};
+        const events = [];
 
-      const ensure = (uid) => {
-        if (!managerMap[uid]) {
-          const meta = getManagerMeta(uid);
-          managerMap[uid] = {
-            user_id: uid,
-            name: meta.name,
-            avatar: meta.avatar,
-            fifthCount: 0,
-            sixthCount: 0,
-            sixthAndLossCount: 0,
-            secondAndLossCount: 0,
-            belowMedWonCount: 0,
-            notes: []
-          };
-        }
-        return managerMap[uid];
-      };
-
-      for (const s of targetSeasons) {
-        const weekKeys = Object.keys(s.matchups_by_week).sort((a, b) => Number(a) - Number(b));
-        for (const wkStr of weekKeys) {
-          const entries = (s.matchups_by_week[wkStr] || []).filter(
-            e => e.matchup_id !== null && e.matchup_id !== undefined
-          );
-          if (entries.length === 0 || entries.every(e => e.points === 0)) continue;
-
-          // Sort descending to compute Sleeper's exact League Median (average of two middle scores) & League Avg
-          const sortedScores = entries.map(e => Number(e.points || 0)).sort((a, b) => b - a);
-          const n = sortedScores.length;
-          const mid = Math.floor(n / 2);
-          const leagueMedian = n % 2 === 0
-            ? (sortedScores[mid - 1] + sortedScores[mid]) / 2
-            : sortedScores[mid];
-          const leagueAvg = sortedScores.reduce((sum, v) => sum + v, 0) / n;
-          const fifthPts = sortedScores[mid - 1] ?? leagueMedian;
-          const sixthPts = sortedScores[mid] ?? leagueMedian;
-
-          // Build H2H matchup lookup
-          const byMatchup = {};
-          for (const e of entries) {
-            if (!byMatchup[e.matchup_id]) byMatchup[e.matchup_id] = [];
-            byMatchup[e.matchup_id].push(e);
-          }
-
-          for (const e of entries) {
-            const rec = ensure(e.owner_id);
-            const ptsRank = 1 + entries.filter(other => other.points > e.points).length;
-            const pair = byMatchup[e.matchup_id] || [];
-            const opp = pair.find(p => p.roster_id !== e.roster_id);
-            const lostH2H = opp ? (e.points < opp.points) : false;
-            const wonH2H = opp ? (e.points > opp.points) : false;
-            const oppName = opp ? getManagerMeta(opp.owner_id).name : "Bye";
-            const oppPts = opp ? opp.points : 0;
-            const diffFromMedian = e.points - leagueMedian;
-            const diffFromAvg = e.points - leagueAvg;
-
-            const baseEvent = {
-              season: s.season,
-              week: Number(wkStr),
-              ownerId: e.owner_id,
-              ownerName: rec.name,
-              pts: e.points,
-              ptsRank,
-              leagueMedian,
-              leagueAvg,
-              fifthPts,
-              sixthPts,
-              diffFromMedian,
-              diffFromAvg,
-              lostH2H,
-              wonH2H,
-              oppName,
-              oppPts
+        const ensure = (uid) => {
+          if (!managerMap[uid]) {
+            const meta = getManagerMeta(uid);
+            managerMap[uid] = {
+              user_id: uid,
+              name: meta.name,
+              avatar: meta.avatar,
+              fifthCount: 0,
+              sixthCount: 0,
+              sixthAndLossCount: 0,
+              secondAndLossCount: 0,
+              belowMedWonCount: 0,
+              notes: []
             };
+          }
+          return managerMap[uid];
+        };
 
-            if (ptsRank === 5) {
-              rec.fifthCount += 1;
-              events.push({
-                ...baseEvent,
-                type: "FIFTH",
-                note: `5th in Pts (2nd W Cutoff) • ${wonH2H ? `Won H2H vs ${oppName} (2-0 wk)` : lostH2H ? `Lost H2H vs ${oppName} (1-1 wk)` : "Tied H2H"}`
-              });
+        for (const s of targetSeasons) {
+          const weekKeys = Object.keys(s.matchups_by_week).sort((a, b) => Number(a) - Number(b));
+          for (const wkStr of weekKeys) {
+            const entries = (s.matchups_by_week[wkStr] || []).filter(
+              e => e.matchup_id !== null && e.matchup_id !== undefined
+            );
+            if (entries.length === 0 || entries.every(e => e.points === 0)) continue;
+
+            const sortedScores = entries.map(e => Number(e.points || 0)).sort((a, b) => b - a);
+            const n = sortedScores.length;
+            const mid = Math.floor(n / 2);
+            const leagueMedian = n % 2 === 0
+              ? (sortedScores[mid - 1] + sortedScores[mid]) / 2
+              : sortedScores[mid];
+            const leagueAvg = sortedScores.reduce((sum, v) => sum + v, 0) / n;
+            const fifthPts = sortedScores[mid - 1] ?? leagueMedian;
+            const sixthPts = sortedScores[mid] ?? leagueMedian;
+
+            const byMatchup = {};
+            for (const e of entries) {
+              if (!byMatchup[e.matchup_id]) byMatchup[e.matchup_id] = [];
+              byMatchup[e.matchup_id].push(e);
             }
 
-            if (ptsRank === 6) {
-              rec.sixthCount += 1;
-              events.push({
-                ...baseEvent,
-                type: "SIXTH",
-                note: `6th in Pts (Extra L Cutoff) • ${wonH2H ? `Won H2H vs ${oppName} (1-1 wk)` : lostH2H ? `Lost H2H vs ${oppName} (0-2 wk)` : "Tied H2H"}`
-              });
-              if (lostH2H) {
-                rec.sixthAndLossCount += 1;
-                rec.notes.push(`${s.season} W${wkStr}: 6th + Loss vs ${oppName}`);
+            for (const e of entries) {
+              const rec = ensure(e.owner_id);
+              const ptsRank = 1 + entries.filter(other => other.points > e.points).length;
+              const pair = byMatchup[e.matchup_id] || [];
+              const opp = pair.find(p => p.roster_id !== e.roster_id);
+              const lostH2H = opp ? (e.points < opp.points) : false;
+              const wonH2H = opp ? (e.points > opp.points) : false;
+              const oppName = opp ? getManagerMeta(opp.owner_id).name : "Bye";
+              const oppPts = opp ? opp.points : 0;
+              const diffFromMedian = e.points - leagueMedian;
+              const diffFromAvg = e.points - leagueAvg;
+
+              const baseEvent = {
+                season: s.season,
+                week: Number(wkStr),
+                ownerId: e.owner_id,
+                ownerName: rec.name,
+                pts: e.points,
+                ptsRank,
+                leagueMedian,
+                leagueAvg,
+                fifthPts,
+                sixthPts,
+                diffFromMedian,
+                diffFromAvg,
+                lostH2H,
+                wonH2H,
+                oppName,
+                oppPts
+              };
+
+              if (isMedianGame) {
+                if (ptsRank === 5) {
+                  rec.fifthCount += 1;
+                  events.push({
+                    ...baseEvent,
+                    type: "FIFTH",
+                    note: `5th in Pts (2nd W Cutoff) • ${wonH2H ? `Won H2H vs ${oppName} (2-0 wk)` : lostH2H ? `Lost H2H vs ${oppName} (1-1 wk)` : "Tied H2H"}`
+                  });
+                }
+                if (ptsRank === 6) {
+                  rec.sixthCount += 1;
+                  events.push({
+                    ...baseEvent,
+                    type: "SIXTH",
+                    note: `6th in Pts (Extra L Cutoff) • ${wonH2H ? `Won H2H vs ${oppName} (1-1 wk)` : lostH2H ? `Lost H2H vs ${oppName} (0-2 wk)` : "Tied H2H"}`
+                  });
+                  if (lostH2H) {
+                    rec.sixthAndLossCount += 1;
+                    rec.notes.push(`${s.season} W${wkStr}: 6th + Loss vs ${oppName}`);
+                    events.push({
+                      ...baseEvent,
+                      type: "EXTRA_UNLUCKY",
+                      note: `6th in Pts (missed median by ${Math.abs(diffFromMedian).toFixed(2)} pts) & lost H2H to ${oppName} (${e.points.toFixed(2)}–${oppPts.toFixed(2)})`
+                    });
+                  }
+                }
+                if (e.points < leagueMedian && wonH2H) {
+                  rec.belowMedWonCount += 1;
+                  events.push({
+                    ...baseEvent,
+                    type: "BELOW_MED_WON",
+                    note: `Below median (${Math.abs(diffFromMedian).toFixed(2)} pts under) & won H2H vs ${oppName} (${e.points.toFixed(2)}–${oppPts.toFixed(2)})`
+                  });
+                }
+              } else {
+                if (e.points > leagueMedian) {
+                  rec.fifthCount += 1;
+                  events.push({ ...baseEvent, type: "FIFTH" });
+                  if (lostH2H) {
+                    rec.sixthAndLossCount += 1;
+                    events.push({ ...baseEvent, type: "EXTRA_UNLUCKY" });
+                  }
+                } else if (e.points < leagueMedian) {
+                  rec.sixthCount += 1;
+                  events.push({ ...baseEvent, type: "SIXTH" });
+                  if (wonH2H) {
+                    rec.belowMedWonCount += 1;
+                    events.push({ ...baseEvent, type: "BELOW_MED_WON" });
+                  }
+                }
+              }
+
+              if (ptsRank === 2 && lostH2H) {
+                rec.secondAndLossCount += 1;
+                if (isMedianGame) rec.notes.push(`${s.season} W${wkStr}: 2nd in Pts, lost to #1 ${oppName}`);
                 events.push({
                   ...baseEvent,
-                  type: "EXTRA_UNLUCKY",
-                  note: `6th in Pts (missed median by ${Math.abs(diffFromMedian).toFixed(2)} pts) & lost H2H to ${oppName} (${e.points.toFixed(2)}–${oppPts.toFixed(2)})`
+                  type: "SECOND_LOST",
+                  note: isMedianGame ? `2nd in Pts (#1 loser) & Lost H2H to ${oppName} (${e.points.toFixed(2)}–${oppPts.toFixed(2)})` : undefined
                 });
               }
             }
-
-            if (e.points < leagueMedian && wonH2H) {
-              rec.belowMedWonCount += 1;
-              events.push({
-                ...baseEvent,
-                type: "BELOW_MED_WON",
-                note: `Below median (${Math.abs(diffFromMedian).toFixed(2)} pts under) & won H2H vs ${oppName} (${e.points.toFixed(2)}–${oppPts.toFixed(2)})`
-              });
-            }
-
-            if (ptsRank === 2 && lostH2H) {
-              rec.secondAndLossCount += 1;
-              rec.notes.push(`${s.season} W${wkStr}: 2nd in Pts, lost to #1 ${oppName}`);
-              events.push({
-                ...baseEvent,
-                type: "SECOND_LOST",
-                note: `2nd in Pts (#1 loser) & Lost H2H to ${oppName} (${e.points.toFixed(2)}–${oppPts.toFixed(2)})`
-              });
-            }
           }
         }
-      }
 
-      const rows = Object.values(managerMap).sort(
-        (a, b) =>
-          (b.sixthAndLossCount + b.secondAndLossCount) - (a.sixthAndLossCount + a.secondAndLossCount) ||
-          b.sixthCount - a.sixthCount ||
-          b.fifthCount - a.fifthCount
-      );
+        const rows = Object.values(managerMap).sort(
+          (a, b) =>
+            (b.sixthAndLossCount + b.secondAndLossCount) - (a.sixthAndLossCount + a.secondAndLossCount) ||
+            (isMedianGame ? (b.sixthCount - a.sixthCount || b.fifthCount - a.fifthCount) : (b.fifthCount - a.fifthCount))
+        );
 
-      return { rows, events: events.reverse() };
+        return { rows, events: events.reverse() };
+      });
+    }
+
+    function computeWeeklyRankLuck(seasonFilter) {
+      return computeMedianAndRankLuck(seasonFilter, true);
+    }
+
+    function computeStandardH2HMedianLuck(seasonFilter) {
+      return computeMedianAndRankLuck(seasonFilter, false);
     }
 
     /* ==========================================================================
@@ -9248,21 +8974,32 @@
         m.comebackWins = Number(c.comebackWins || 0);
       }
 
-      // Per-season accolades & podium years (each season evaluates its own points & wins leaders)
+      // Per-season accolades, podium years & single-season records (single unified pass)
+      const allSingleSeasonPts = [];
+      const allSingleSeasonWins = [];
       for (const s of seasons) {
         const yr = String(s.season);
-        if (s.champion_user_id) {
-          ensure(s.champion_user_id).champYears.push(yr);
-        }
-        if (s.runner_up_user_id) {
-          ensure(s.runner_up_user_id).secondYears.push(yr);
-        }
-        if (s.third_place_user_id) {
-          ensure(s.third_place_user_id).thirdYears.push(yr);
-        }
+        if (s.champion_user_id) ensure(s.champion_user_id).champYears.push(yr);
+        if (s.runner_up_user_id) ensure(s.runner_up_user_id).secondYears.push(yr);
+        if (s.third_place_user_id) ensure(s.third_place_user_id).thirdYears.push(yr);
 
         const { rows: yrRows } = computeStatsForSeasons(yr);
         const activeYrRows = yrRows.filter(r => r.weeksLogged > 0);
+
+        for (const r of activeYrRows) {
+          ensure(r.user_id).playoffSeasonsPlayed += 1;
+          if (r.pf > 0) allSingleSeasonPts.push({ uid: r.user_id, val: r.pf, season: yr });
+          if (r.wins > 0 || r.ties > 0) {
+            allSingleSeasonWins.push({
+              uid: r.user_id,
+              wins: r.wins,
+              losses: r.losses,
+              ties: r.ties,
+              effW: r.wins + 0.5 * r.ties,
+              season: yr
+            });
+          }
+        }
 
         const ptsCandidates = activeYrRows.filter(r => r.pf > 0);
         if (ptsCandidates.length > 0) {
@@ -9286,14 +9023,10 @@
           }
         }
 
-        // Track seasons played & toughest / easiest schedule (based on average points against per week)
         const paCandidates = activeYrRows.filter(r => r.pa > 0).map(r => ({
           ...r,
           avgPa: r.pa / r.weeksLogged
         }));
-        for (const r of activeYrRows) {
-          ensure(r.user_id).playoffSeasonsPlayed += 1;
-        }
         if (paCandidates.length > 0) {
           const maxAvgPa = Math.max(...paCandidates.map(r => r.avgPa));
           const minAvgPa = Math.min(...paCandidates.map(r => r.avgPa));
@@ -9310,28 +9043,6 @@
         m.playoffRatePct = m.playoffSeasonsPlayed > 0
           ? (m.playoffAppearances / m.playoffSeasonsPlayed) * 100
           : 0;
-      }
-
-      // Also track ties for top single-season points & wins
-      const allSingleSeasonPts = [];
-      const allSingleSeasonWins = [];
-      for (const s of seasons) {
-        const yr = String(s.season);
-        const { rows: yrRows } = computeStatsForSeasons(yr);
-        for (const r of yrRows) {
-          if (r.weeksLogged === 0) continue;
-          if (r.pf > 0) allSingleSeasonPts.push({ uid: r.user_id, val: r.pf, season: yr });
-          if (r.wins > 0 || r.ties > 0) {
-            allSingleSeasonWins.push({
-              uid: r.user_id,
-              wins: r.wins,
-              losses: r.losses,
-              ties: r.ties,
-              effW: r.wins + 0.5 * r.ties,
-              season: yr
-            });
-          }
-        }
       }
 
       const pool = Object.values(mgrMap).filter(m => isIncludedTeam(m.user_id));
@@ -9834,21 +9545,50 @@
       }
     }
 
+    function renderTabByName(tabName) {
+      if (tabName === "home") {
+        renderLeagueOverviewCard();
+        renderStandings();
+      } else if (tabName === "standings") {
+        renderHomeTab();
+        renderWeeklyRankChart();
+        renderSeasonBracket();
+      } else if (tabName === "players") {
+        renderPlayersTab();
+      } else if (tabName === "positions") {
+        renderPositions();
+        renderStartSitLuckCard();
+        renderEfficiencyCard();
+      } else if (tabName === "trades") {
+        renderTradesTab();
+      } else if (tabName === "adds") {
+        renderAddsTab();
+      } else if (tabName === "draft") {
+        renderDraftAnalysis();
+      } else if (tabName === "injuries") {
+        renderInjuries();
+      } else if (tabName === "luck") {
+        renderLuck();
+      } else if (tabName === "h2h") {
+        renderTwoTeamMatchup();
+        renderH2H();
+      } else if (tabName === "waivers") {
+        syncWaiverGateUI();
+      }
+    }
+
+    function renderTabIfDirty(tabName) {
+      if (!tabName || !dirtyTabs.has(tabName)) return;
+      dirtyTabs.delete(tabName);
+      renderTabByName(tabName);
+    }
+
     function renderAll() {
-      renderLeagueOverviewCard();
-      renderHomeTab();
-      renderPlayersTab();
-      renderStandings();
-      renderPlayoffHistory();
-      renderPositions();
-      renderStartSitLuckCard();
-      renderEfficiencyCard();
-      renderActivityAndWaivers();
-      renderDraftAnalysis();
-      renderInjuries();
-      renderLuck();
-      renderTwoTeamMatchup();
-      renderH2H();
+      markTabsDirty(ALL_RENDERABLE_TABS, true);
+      if (activeAppSectionState === "landing") return;
+      if (activeAppTabState) {
+        renderTabIfDirty(activeAppTabState);
+      }
     }
 
     /* ==========================================================================
@@ -10492,153 +10232,148 @@
 
       await ensurePlayersTabData(seasonYr);
 
-      const rawStatsMap = playersSeasonStatsCache[seasonYr] || {};
-      const scoring = seasonObj?.scoring_settings || {};
-      const ownerByPid = buildLeagueOwnerMapForSeason(seasonObj);
-      const allowedPositions = new Set(["QB", "RB", "WR", "TE", "K", "DEF"]);
+      const baseCacheKey = `${seasonYr}|${activeLeagueIdState}|${playersSeasonStatsCache[seasonYr] ? 1 : 0}|${playersTrendingLoaded ? 1 : 0}`;
+      let playerRows = playersTabBaseRowsCache[baseCacheKey];
 
-      const leaguePtsBySleeperPid = {};
-      const leagueGpBySleeperPid = {};
-      const espnToSleeperPid = {};
-      for (const [k, meta] of Object.entries(appData.players || {})) {
-        if (!k.startsWith("espn_") && meta && typeof meta === "object" && meta.eid) {
-          espnToSleeperPid[`espn_${meta.eid}`] = k;
-        }
-      }
+      if (!playerRows) {
+        const rawStatsMap = playersSeasonStatsCache[seasonYr] || {};
+        const scoring = seasonObj?.scoring_settings || {};
+        const ownerByPid = buildLeagueOwnerMapForSeason(seasonObj);
+        const allowedPositions = new Set(["QB", "RB", "WR", "TE", "K", "DEF"]);
+        const idxByEspn = ensurePlayerIndexes().byEspnId;
 
-      if (seasonObj) {
-        for (const entries of Object.values(seasonObj.matchups_by_week || {})) {
-          const seenWkPid = new Set();
-          for (const e of entries) {
-            for (const [rawPid, val] of Object.entries(e.players_points || {})) {
-              const sPid = espnToSleeperPid[rawPid] || rawPid;
-              if (seenWkPid.has(sPid)) continue;
-              seenWkPid.add(sPid);
-              const numVal = Number(val || 0);
-              if (numVal !== 0) {
-                leaguePtsBySleeperPid[sPid] = (leaguePtsBySleeperPid[sPid] || 0) + numVal;
-                leagueGpBySleeperPid[sPid] = (leagueGpBySleeperPid[sPid] || 0) + 1;
+        const leaguePtsBySleeperPid = {};
+        const leagueGpBySleeperPid = {};
+        if (seasonObj) {
+          for (const entries of Object.values(seasonObj.matchups_by_week || {})) {
+            const seenWkPid = new Set();
+            for (const e of entries) {
+              for (const [rawPid, val] of Object.entries(e.players_points || {})) {
+                const rawEid = rawPid.startsWith("espn_") ? rawPid.slice(5) : "";
+                const sPid = (rawEid && idxByEspn[rawEid]) || rawPid;
+                if (seenWkPid.has(sPid)) continue;
+                seenWkPid.add(sPid);
+                const numVal = Number(val || 0);
+                if (numVal !== 0) {
+                  leaguePtsBySleeperPid[sPid] = (leaguePtsBySleeperPid[sPid] || 0) + numVal;
+                  leagueGpBySleeperPid[sPid] = (leagueGpBySleeperPid[sPid] || 0) + 1;
+                }
               }
             }
           }
         }
-      }
 
-      const allCandidatePids = new Set([
-        ...Object.keys(rawStatsMap),
-        ...Object.keys(leaguePtsBySleeperPid),
-        ...Object.keys(playersTrendingNetByPid)
-      ]);
+        const allCandidatePids = new Set([
+          ...Object.keys(rawStatsMap),
+          ...Object.keys(leaguePtsBySleeperPid),
+          ...Object.keys(playersTrendingNetByPid)
+        ]);
 
-      const playerRows = [];
-      for (const pid of allCandidatePids) {
-        const meta = appData.players[pid];
-        if (!meta || typeof meta !== "object") continue;
-        const pos = meta.p || getPlayerPos(pid);
-        if (!allowedPositions.has(pos)) continue;
+        const rawList = [];
+        for (const pid of allCandidatePids) {
+          const meta = appData.players[pid];
+          if (!meta || typeof meta !== "object") continue;
+          const pos = meta.p || getPlayerPos(pid);
+          if (!allowedPositions.has(pos)) continue;
 
-        const st = rawStatsMap[pid] || {};
-        const computedPts = computeFantasyPtsFromRawStats(st, scoring);
-        const leaguePts = leaguePtsBySleeperPid[pid] || 0;
-        const pts = leaguePts > 0 ? leaguePts : computedPts;
+          const st = rawStatsMap[pid] || {};
+          const computedPts = computeFantasyPtsFromRawStats(st, scoring);
+          const leaguePts = leaguePtsBySleeperPid[pid] || 0;
+          const pts = leaguePts > 0 ? leaguePts : computedPts;
 
-        const gp = Number(st.gms_active || leagueGpBySleeperPid[pid] || 0);
-        const ppg = gp > 0 ? pts / gp : 0;
+          const gp = Number(st.gms_active || leagueGpBySleeperPid[pid] || 0);
+          const ppg = gp > 0 ? pts / gp : 0;
+          const yds = Math.round(Number(st.pass_yd || 0) + Number(st.rush_yd || 0) + Number(st.rec_yd || 0));
 
-        const passYd = Number(st.pass_yd || 0);
-        const rushYd = Number(st.rush_yd || 0);
-        const recYd = Number(st.rec_yd || 0);
-        const yds = Math.round(passYd + rushYd + recYd);
+          const leagueOwner = ownerByPid[pid] || (meta.eid ? ownerByPid[`espn_${meta.eid}`] : null) || null;
+          const trending = Number(playersTrendingNetByPid[pid] || 0);
 
-        const leagueOwner = ownerByPid[pid] || (meta.eid ? ownerByPid[`espn_${meta.eid}`] : null) || null;
-        const trending = Number(playersTrendingNetByPid[pid] || 0);
-
-        const explicitRost = Number(st.rost_pct ?? st.roster_pct ?? meta.rost_pct ?? -1);
-        let rosterPct = 0;
-        if (explicitRost >= 0 && explicitRost <= 100) {
-          rosterPct = explicitRost;
-        } else {
-          const baseFromPts = Math.min(99, Math.max(0, (pts / (pos === "QB" ? 260 : pos === "K" || pos === "DEF" ? 135 : 210)) * 96));
-          const trendBoost = trending > 0 ? Math.min(18, (trending / 25000) * 18) : 0;
-          const leagueFloor = leagueOwner ? Math.max(baseFromPts, 62) : baseFromPts;
-          rosterPct = Math.min(100, Math.round(leagueFloor + trendBoost));
-        }
-
-        if (pts === 0 && yds === 0 && trending === 0 && !leagueOwner) continue;
-
-        const modalPid = (seasonObj?.source === "ESPN" && meta.eid && appData.players[`espn_${meta.eid}`])
-          ? `espn_${meta.eid}`
-          : pid;
-
-        playerRows.push({
-          pid,
-          modalPid,
-          eid: meta.eid ? String(meta.eid) : "",
-          name: meta.n || getPlayerNameOnly(pid),
-          pos,
-          nflTeam: normalizeNflTeamAbbr(meta.t || ""),
-          injAbbr: formatInjuryAbbrev(meta.inj),
-          leagueOwner,
-          pts,
-          gp,
-          ppg,
-          yds,
-          rosterPct,
-          trending
-        });
-      }
-
-      // Deduplicate by canonical ESPN ID or normalized (pos + name + nflTeam) so the same player never appears twice
-      const dedupedByKey = new Map();
-      const normalizePlayerDedupKey = (r) => {
-        const cleanName = String(r.name || "")
-          .toLowerCase()
-          .replace(/[^a-z0-9]/g, "");
-        return `${String(r.pos || "").toUpperCase()}_${cleanName}_${normalizeNflTeamAbbr(r.nflTeam || "")}`;
-      };
-      const eidToCanonicalKey = new Map();
-
-      for (const r of playerRows) {
-        const nameTeamKey = normalizePlayerDedupKey(r);
-        let canonKey = nameTeamKey;
-        if (r.eid && eidToCanonicalKey.has(r.eid)) {
-          canonKey = eidToCanonicalKey.get(r.eid);
-        } else if (r.eid && dedupedByKey.has(nameTeamKey)) {
-          canonKey = nameTeamKey;
-          eidToCanonicalKey.set(r.eid, canonKey);
-        } else if (r.eid) {
-          canonKey = `EID_${r.eid}`;
-          eidToCanonicalKey.set(r.eid, canonKey);
-        }
-
-        const existing = dedupedByKey.get(canonKey);
-        if (!existing) {
-          dedupedByKey.set(canonKey, { ...r });
-        } else {
-          if (!existing.leagueOwner && r.leagueOwner) existing.leagueOwner = r.leagueOwner;
-          if (!existing.injAbbr && r.injAbbr) existing.injAbbr = r.injAbbr;
-          if (!existing.nflTeam && r.nflTeam) existing.nflTeam = r.nflTeam;
-          if (!existing.eid && r.eid) existing.eid = r.eid;
-          if (Math.abs(r.trending) > Math.abs(existing.trending)) existing.trending = r.trending;
-          if (r.rosterPct > existing.rosterPct) existing.rosterPct = r.rosterPct;
-
-          const preferNew = (r.pts > existing.pts + 0.05) ||
-            (Math.abs(r.pts - existing.pts) <= 0.05 && !String(r.pid || "").startsWith("espn_") && String(existing.pid || "").startsWith("espn_"));
-          if (preferNew) {
-            existing.pid = r.pid;
-            existing.modalPid = r.modalPid;
-            existing.pts = r.pts;
-            existing.gp = r.gp || existing.gp;
-            existing.ppg = existing.gp > 0 ? existing.pts / existing.gp : r.ppg;
-            existing.yds = Math.max(existing.yds, r.yds);
+          const explicitRost = Number(st.rost_pct ?? st.roster_pct ?? meta.rost_pct ?? -1);
+          let rosterPct = 0;
+          if (explicitRost >= 0 && explicitRost <= 100) {
+            rosterPct = explicitRost;
           } else {
-            existing.yds = Math.max(existing.yds, r.yds);
+            const baseFromPts = Math.min(99, Math.max(0, (pts / (pos === "QB" ? 260 : pos === "K" || pos === "DEF" ? 135 : 210)) * 96));
+            const trendBoost = trending > 0 ? Math.min(18, (trending / 25000) * 18) : 0;
+            const leagueFloor = leagueOwner ? Math.max(baseFromPts, 62) : baseFromPts;
+            rosterPct = Math.min(100, Math.round(leagueFloor + trendBoost));
+          }
+
+          if (pts === 0 && yds === 0 && trending === 0 && !leagueOwner) continue;
+
+          const modalPid = (seasonObj?.source === "ESPN" && meta.eid && appData.players[`espn_${meta.eid}`])
+            ? `espn_${meta.eid}`
+            : pid;
+          const nameStr = meta.n || getPlayerNameOnly(pid);
+          const teamAbbr = normalizeNflTeamAbbr(meta.t || "");
+
+          rawList.push({
+            pid,
+            modalPid,
+            eid: meta.eid ? String(meta.eid) : "",
+            name: nameStr,
+            pos,
+            nflTeam: teamAbbr,
+            injAbbr: formatInjuryAbbrev(meta.inj),
+            leagueOwner,
+            pts,
+            gp,
+            ppg,
+            yds,
+            rosterPct,
+            trending,
+            searchHay: `${nameStr} ${pos} ${teamAbbr} ${leagueOwner || "free agent"}`.toLowerCase()
+          });
+        }
+
+        const dedupedByKey = new Map();
+        const eidToCanonicalKey = new Map();
+        for (const r of rawList) {
+          const cleanName = String(r.name || "").toLowerCase().replace(/[^a-z0-9]/g, "");
+          const nameTeamKey = `${String(r.pos || "").toUpperCase()}_${cleanName}_${r.nflTeam}`;
+          let canonKey = nameTeamKey;
+          if (r.eid && eidToCanonicalKey.has(r.eid)) {
+            canonKey = eidToCanonicalKey.get(r.eid);
+          } else if (r.eid && dedupedByKey.has(nameTeamKey)) {
+            canonKey = nameTeamKey;
+            eidToCanonicalKey.set(r.eid, canonKey);
+          } else if (r.eid) {
+            canonKey = `EID_${r.eid}`;
+            eidToCanonicalKey.set(r.eid, canonKey);
+          }
+
+          const existing = dedupedByKey.get(canonKey);
+          if (!existing) {
+            dedupedByKey.set(canonKey, { ...r });
+          } else {
+            if (!existing.leagueOwner && r.leagueOwner) {
+              existing.leagueOwner = r.leagueOwner;
+              existing.searchHay = `${existing.name} ${existing.pos} ${existing.nflTeam} ${existing.leagueOwner}`.toLowerCase();
+            }
+            if (!existing.injAbbr && r.injAbbr) existing.injAbbr = r.injAbbr;
+            if (!existing.nflTeam && r.nflTeam) existing.nflTeam = r.nflTeam;
+            if (!existing.eid && r.eid) existing.eid = r.eid;
+            if (Math.abs(r.trending) > Math.abs(existing.trending)) existing.trending = r.trending;
+            if (r.rosterPct > existing.rosterPct) existing.rosterPct = r.rosterPct;
+
+            const preferNew = (r.pts > existing.pts + 0.05) ||
+              (Math.abs(r.pts - existing.pts) <= 0.05 && !String(r.pid || "").startsWith("espn_") && String(existing.pid || "").startsWith("espn_"));
+            if (preferNew) {
+              existing.pid = r.pid;
+              existing.modalPid = r.modalPid;
+              existing.pts = r.pts;
+              existing.gp = r.gp || existing.gp;
+              existing.ppg = existing.gp > 0 ? existing.pts / existing.gp : r.ppg;
+              existing.yds = Math.max(existing.yds, r.yds);
+            } else {
+              existing.yds = Math.max(existing.yds, r.yds);
+            }
           }
         }
-      }
 
-      playerRows.length = 0;
-      playerRows.push(...dedupedByKey.values());
+        playerRows = Array.from(dedupedByKey.values());
+        playersTabBaseRowsCache[baseCacheKey] = playerRows;
+      }
 
       const searchQ = (document.getElementById("playersSearchInput")?.value || "").trim().toLowerCase();
       const availFilter = document.getElementById("playersAvailFilter")?.value || "ALL";
@@ -10647,10 +10382,7 @@
         if (activePlayersPosFilter !== "ALL" && p.pos !== activePlayersPosFilter) return false;
         if (availFilter === "AVAILABLE" && p.leagueOwner) return false;
         if (availFilter === "ROSTERED" && !p.leagueOwner) return false;
-        if (searchQ) {
-          const hay = `${p.name} ${p.pos} ${p.nflTeam} ${p.leagueOwner || "free agent"}`.toLowerCase();
-          if (!hay.includes(searchQ)) return false;
-        }
+        if (searchQ && !p.searchHay.includes(searchQ)) return false;
         return true;
       });
 
@@ -10758,8 +10490,6 @@
           </tr>
         `;
       }).join("");
-
-      renderWeeklyRankChart();
     }
 
     /* ==========================================================================
@@ -11246,10 +10976,6 @@
 
     function closeTeamProfileModal() {
       document.getElementById("teamProfileModalBackdrop").classList.add("hidden");
-    }
-
-    function closeTeamProfileModalOnBackdrop(e) {
-      if (e.target.id === "teamProfileModalBackdrop") closeTeamProfileModal();
     }
 
     function formatOrdinalRank(n) {
@@ -12706,14 +12432,9 @@
         await ensurePlayerDirectory(false);
       }
 
-      // 1. Direct ESPN ID match on Sleeper player entries
-      for (const [k, meta] of Object.entries(appData.players || {})) {
-        if (!k.startsWith("espn_") && meta && typeof meta === "object" && String(meta.eid) === rawEspnId) {
-          return k;
-        }
-      }
+      const idx = ensurePlayerIndexes();
+      if (idx.byEspnId[rawEspnId]) return idx.byEspnId[rawEspnId];
 
-      // 2. Fallback: Match ESPN player by normalized name & position (and DEF team code)
       const espnMeta = appData.players[sPid];
       if (!espnMeta || typeof espnMeta !== "object") return null;
       const targetPos = String(espnMeta.p || "").toUpperCase();
@@ -12722,32 +12443,20 @@
 
       if (targetPos === "DEF") {
         if (targetTeam && appData.players[targetTeam]) return targetTeam;
-        const rawTeamGuess = String(espnMeta.n || "").replace(/\s*D\/ST$/i, "").trim();
-        for (const [k, meta] of Object.entries(appData.players || {})) {
-          if (k.startsWith("espn_") || !meta || typeof meta !== "object") continue;
-          if (String(meta.p || "").toUpperCase() === "DEF") {
-            const mNorm = normalizePlayerLookupName(meta.n || "");
-            if (mNorm && targetNorm && (mNorm.includes(targetNorm) || targetNorm.includes(mNorm))) {
-              return k;
-            }
+        if (targetNorm && idx.defByNormName[targetNorm]) return idx.defByNormName[targetNorm];
+        if (targetNorm) {
+          for (const [dNorm, dKey] of Object.entries(idx.defByNormName)) {
+            if (dNorm.includes(targetNorm) || targetNorm.includes(dNorm)) return dKey;
           }
         }
         return null;
       }
 
       if (!targetNorm) return null;
-      let nameOnlyFallback = null;
-      for (const [k, meta] of Object.entries(appData.players || {})) {
-        if (k.startsWith("espn_") || !meta || typeof meta !== "object") continue;
-        const mNorm = normalizePlayerLookupName(meta.n || "");
-        if (!mNorm || mNorm !== targetNorm) continue;
-        const mPos = String(meta.p || "").toUpperCase();
-        if (targetPos && targetPos !== "OTHER" && mPos === targetPos) {
-          return k;
-        }
-        if (!nameOnlyFallback) nameOnlyFallback = k;
+      if (targetPos && targetPos !== "OTHER" && idx.byNormNamePos[`${targetNorm}|${targetPos}`]) {
+        return idx.byNormNamePos[`${targetNorm}|${targetPos}`];
       }
-      return nameOnlyFallback;
+      return idx.byNormName[targetNorm] || null;
     }
 
     function parseEspnAthleteGamelogPayload(data, posHint = "") {
@@ -12997,6 +12706,7 @@
     }
 
     function computeStartSitLuckAnalysis(seasonFilter) {
+      return memoCompute(`startSit_${seasonFilter}`, () => {
       const targetSeasons = seasonFilter === "ALL"
         ? appData.seasons
         : appData.seasons.filter(s => String(s.season) === String(seasonFilter));
@@ -13215,6 +12925,7 @@
         rows: Object.values(managerMap),
         events
       };
+      });
     }
 
     function renderStartSitLuckCard() {
@@ -13283,10 +12994,6 @@
 
     function closeStartSitModal() {
       document.getElementById("startSitModalBackdrop").classList.add("hidden");
-    }
-
-    function closeStartSitModalOnBackdrop(e) {
-      if (e.target.id === "startSitModalBackdrop") closeStartSitModal();
     }
 
     function renderStartSitModalContent() {
@@ -13793,16 +13500,8 @@
       document.getElementById("playerDetailModalBackdrop").classList.add("hidden");
     }
 
-    function closePlayerDetailModalOnBackdrop(e) {
-      if (e.target.id === "playerDetailModalBackdrop") closePlayerDetailModal();
-    }
-
     function closePlayerWeekBreakdownModal() {
       document.getElementById("playerWeekBreakdownModalBackdrop").classList.add("hidden");
-    }
-
-    function closePlayerWeekBreakdownModalOnBackdrop(e) {
-      if (e.target.id === "playerWeekBreakdownModalBackdrop") closePlayerWeekBreakdownModal();
     }
 
     function openPlayerWeekBreakdownPopup(wkNum) {
@@ -14448,7 +14147,7 @@
       `;
     }
 
-    function renderActivityAndWaivers() {
+    function renderTradesTab() {
       const filter = getSelectedSeason();
       const { rows } = computePositionsAndActivity(filter);
       const visibleRows = rows.filter(r => isIncludedTeam(r.user_id));
@@ -14474,6 +14173,46 @@
           </tr>
         `;
       }).join("");
+
+      const { managerRows: pickMgrRows, pickTrades } = computeDraftPickTradeAnalysis(filter);
+      const allTimePickCheck = filter === "ALL"
+        ? pickTrades
+        : computeDraftPickTradeAnalysis("ALL").pickTrades;
+      const pickTradeCardEl = document.getElementById("draftPickTradeCard");
+      if (pickTradeCardEl) {
+        pickTradeCardEl.classList.toggle("hidden", allTimePickCheck.length === 0);
+      }
+
+      const visiblePickMgrRows = pickMgrRows.filter(r => isIncludedTeam(r.user_id));
+      const sortedPickMgrRows = sortRowsGeneric(visiblePickMgrRows, "pickTrades", {
+        avgRoundGiven: r => r.avgRoundGiven ?? 999,
+        avgRoundAcq: r => r.avgRoundAcq ?? 999
+      });
+
+      document.getElementById("pickTradeManagerBody").innerHTML = sortedPickMgrRows.length > 0
+        ? sortedPickMgrRows.map(r => {
+            const avgGivenTxt = r.avgRoundGiven !== null ? `${r.sentCount} Tot (Rd ${r.avgRoundGiven.toFixed(1)} avg)` : "-";
+            const avgAcqTxt = r.avgRoundAcq !== null ? `${r.acqCount} Tot (Rd ${r.avgRoundAcq.toFixed(1)} avg)` : "-";
+            return `
+              <tr>
+                <td title="${r.name}">
+                  <div class="manager-cell">
+                    ${renderAvatar(r)}
+                    <span class="manager-name">${formatManagerShortName(r.name)}</span>
+                  </div>
+                </td>
+                <td class="num"><span class="badge badge-neutral">${avgGivenTxt}</span></td>
+                <td class="num"><span class="badge ${r.avgRoundAcq !== null ? "badge-gold" : "badge-neutral"}">${avgAcqTxt}</span></td>
+              </tr>
+            `;
+          }).join("")
+        : `<tr><td colspan="3" style="color:var(--text-secondary);">No draft pick trades recorded for this filter.</td></tr>`;
+    }
+
+    function renderAddsTab() {
+      const filter = getSelectedSeason();
+      const { rows } = computePositionsAndActivity(filter);
+      const visibleRows = rows.filter(r => isIncludedTeam(r.user_id));
 
       const addsSorted = sortRowsGeneric(visibleRows, "adds");
       document.getElementById("addsActivityBody").innerHTML = addsSorted.map(r => `
@@ -14542,40 +14281,6 @@
         </tr>
       `).join("");
 
-      const { managerRows: pickMgrRows, pickTrades } = computeDraftPickTradeAnalysis(filter);
-      const allTimePickCheck = filter === "ALL"
-        ? pickTrades
-        : computeDraftPickTradeAnalysis("ALL").pickTrades;
-      const pickTradeCardEl = document.getElementById("draftPickTradeCard");
-      if (pickTradeCardEl) {
-        pickTradeCardEl.classList.toggle("hidden", allTimePickCheck.length === 0);
-      }
-
-      const visiblePickMgrRows = pickMgrRows.filter(r => isIncludedTeam(r.user_id));
-      const sortedPickMgrRows = sortRowsGeneric(visiblePickMgrRows, "pickTrades", {
-        avgRoundGiven: r => r.avgRoundGiven ?? 999,
-        avgRoundAcq: r => r.avgRoundAcq ?? 999
-      });
-
-      document.getElementById("pickTradeManagerBody").innerHTML = sortedPickMgrRows.length > 0
-        ? sortedPickMgrRows.map(r => {
-            const avgGivenTxt = r.avgRoundGiven !== null ? `${r.sentCount} Tot (Rd ${r.avgRoundGiven.toFixed(1)} avg)` : "-";
-            const avgAcqTxt = r.avgRoundAcq !== null ? `${r.acqCount} Tot (Rd ${r.avgRoundAcq.toFixed(1)} avg)` : "-";
-            return `
-              <tr>
-                <td title="${r.name}">
-                  <div class="manager-cell">
-                    ${renderAvatar(r)}
-                    <span class="manager-name">${formatManagerShortName(r.name)}</span>
-                  </div>
-                </td>
-                <td class="num"><span class="badge badge-neutral">${avgGivenTxt}</span></td>
-                <td class="num"><span class="badge ${r.avgRoundAcq !== null ? "badge-gold" : "badge-neutral"}">${avgAcqTxt}</span></td>
-              </tr>
-            `;
-          }).join("")
-        : `<tr><td colspan="3" style="color:var(--text-secondary);">No draft pick trades recorded for this filter.</td></tr>`;
-
       const { bargains: rawBargains } = computeWaiverBargains(filter);
       const bargains = rawBargains.filter(b => isIncludedTeam(b.ownerId));
 
@@ -14597,8 +14302,6 @@
             </div>
           `).join("")
         : `<p style="font-size:13px; color:var(--text-secondary);">No waiver or free-agent starter points recorded for this filter.</p>`;
-
-
     }
 
     /* ==========================================================================
@@ -14692,46 +14395,6 @@
       }
 
       return chosen;
-    }
-
-    function getAllVisualizableTrades(seasonFilter = "ALL") {
-      const targetSeasons = seasonFilter === "ALL"
-        ? [...appData.seasons].reverse()
-        : appData.seasons.filter(s => s.season === seasonFilter);
-
-      const list = [];
-      for (const s of targetSeasons) {
-        const ownerMap = s.roster_owner_map || {};
-        for (const tx of (s.trades || [])) {
-          if (!Array.isArray(tx.roster_ids) || tx.roster_ids.length < 2) continue;
-          const uids = tx.roster_ids.map(rid => ownerMap[rid]).filter(Boolean);
-          if (uids.length < 2) continue;
-          if (!uids.some(uid => isIncludedTeam(uid))) continue;
-
-          const ridA = tx.roster_ids[0];
-          const ridB = tx.roster_ids[1];
-          const uidA = ownerMap[ridA];
-          const uidB = ownerMap[ridB];
-          const nameA = getManagerMeta(uidA).name;
-          const nameB = getManagerMeta(uidB).name;
-
-          const gotA = Object.entries(tx.adds || {}).filter(([, dest]) => dest === ridA).map(([pid]) => getPlayerNameOnly(pid));
-          const gotB = Object.entries(tx.adds || {}).filter(([, dest]) => dest === ridB).map(([pid]) => getPlayerNameOnly(pid));
-          const picksA = (tx.draft_picks || []).filter(p => p.owner_id === ridA).map(p => `${p.season} Rd ${p.round}`);
-          const picksB = (tx.draft_picks || []).filter(p => p.owner_id === ridB).map(p => `${p.season} Rd ${p.round}`);
-
-          const sideALabel = [...gotA, ...picksA].slice(0, 2).join(", ") || "Assets";
-          const sideBLabel = [...gotB, ...picksB].slice(0, 2).join(", ") || "Assets";
-
-          list.push({
-            key: `${s.season}__${tx.transaction_id}`,
-            season: s,
-            tx,
-            label: `${s.season} Wk ${tx.week}: ${nameA} ↔ ${nameB} (${sideBLabel} ⇄ ${sideALabel})`
-          });
-        }
-      }
-      return list;
     }
 
     function findTradeByKey(tradeKey) {
@@ -15095,10 +14758,6 @@
       document.getElementById("tradeVizModalBackdrop").classList.add("hidden");
     }
 
-    function closeTradeVizModalOnBackdrop(e) {
-      if (e.target.id === "tradeVizModalBackdrop") closeTradeVizModal();
-    }
-
     function renderModalTradeVisualizer() {
       const body = document.getElementById("tradeVizModalBody");
       if (!body) return;
@@ -15350,10 +15009,6 @@
       document.getElementById("draftCapitalModalBackdrop").classList.add("hidden");
     }
 
-    function closeDraftCapitalModalOnBackdrop(e) {
-      if (e.target.id === "draftCapitalModalBackdrop") closeDraftCapitalModal();
-    }
-
     /* ==========================================================================
        5D. WAIVERS, ADDS & DROPS POPUP MODAL (WITH COMPETING FAILED WAIVER BIDS)
        ========================================================================== */
@@ -15371,10 +15026,6 @@
 
     function closeWireMovesModal() {
       document.getElementById("wireMovesModalBackdrop").classList.add("hidden");
-    }
-
-    function closeWireMovesModalOnBackdrop(e) {
-      if (e.target.id === "wireMovesModalBackdrop") closeWireMovesModal();
     }
 
     function renderWireMovesModalContent() {
@@ -15565,10 +15216,6 @@
       document.getElementById("tradeModalBackdrop").classList.add("hidden");
     }
 
-    function closeTradeModalOnBackdrop(e) {
-      if (e.target.id === "tradeModalBackdrop") closeTradeModal();
-    }
-
     function openCommishModal(ownerUid = "ALL") {
       const currentSeasonFilter = getSelectedSeason();
       const ownerSel = document.getElementById("modalCommishOwnerSelect");
@@ -15581,10 +15228,6 @@
 
     function closeCommishModal() {
       document.getElementById("commishModalBackdrop").classList.add("hidden");
-    }
-
-    function closeCommishModalOnBackdrop(e) {
-      if (e.target.id === "commishModalBackdrop") closeCommishModal();
     }
 
     function renderCommishModalContent() {
@@ -16027,10 +15670,6 @@
       document.getElementById("draftBoardModalBackdrop").classList.add("hidden");
     }
 
-    function closeDraftBoardModalOnBackdrop(e) {
-      if (e.target.id === "draftBoardModalBackdrop") closeDraftBoardModal();
-    }
-
     function setDraftBoardPosHighlight(pos) {
       draftBoardPosHighlight = pos || "ALL";
       document.querySelectorAll("#draftBoardPosButtons .pos-filter-pill").forEach(btn => {
@@ -16256,7 +15895,7 @@
         const altEspnPid = eidStr ? `espn_${eidStr}` : "";
         const sleeperMatchPid = !String(pid).startsWith("espn_")
           ? String(pid)
-          : Object.keys(appData.players || {}).find(k => !k.startsWith("espn_") && String(appData.players[k]?.eid || "") === eidStr) || "";
+          : (eidStr ? (ensurePlayerIndexes().byEspnId[eidStr] || "") : "");
 
         const pidVariants = [String(pid), altEspnPid, sleeperMatchPid].filter(Boolean);
         const rawNameSource = pk.player_name || (pMeta && typeof pMeta === "object" && pMeta.n && !String(pMeta.n).startsWith("Player #") ? pMeta.n : "") || getPlayerNameOnly(pid);
@@ -16530,10 +16169,6 @@
 
     function closeInjuryModal() {
       document.getElementById("injuryModalBackdrop").classList.add("hidden");
-    }
-
-    function closeInjuryModalOnBackdrop(e) {
-      if (e.target.id === "injuryModalBackdrop") closeInjuryModal();
     }
 
     function toggleModalInjuryDir() {
@@ -16968,119 +16603,6 @@
       return targetSeasons.some(s => s.has_median_game === true);
     }
 
-    function computeStandardH2HMedianLuck(seasonFilter) {
-      const targetSeasons = seasonFilter === "ALL"
-        ? appData.seasons
-        : appData.seasons.filter(s => s.season === seasonFilter);
-
-      const managerMap = {};
-      const events = [];
-
-      const ensure = (uid) => {
-        if (!managerMap[uid]) {
-          const meta = getManagerMeta(uid);
-          managerMap[uid] = {
-            user_id: uid,
-            name: meta.name,
-            avatar: meta.avatar,
-            fifthCount: 0,          // Above Median (Top Half in Pts)
-            sixthCount: 0,          // Below Median (Bottom Half in Pts)
-            sixthAndLossCount: 0,   // Above Median & Lost H2H (Tough-Break Loss)
-            secondAndLossCount: 0,  // 2nd in Pts & Lost H2H
-            belowMedWonCount: 0     // Below Median & Won H2H
-          };
-        }
-        return managerMap[uid];
-      };
-
-      for (const s of targetSeasons) {
-        const weekKeys = Object.keys(s.matchups_by_week).sort((a, b) => Number(a) - Number(b));
-        for (const wkStr of weekKeys) {
-          const entries = (s.matchups_by_week[wkStr] || []).filter(
-            e => e.matchup_id !== null && e.matchup_id !== undefined
-          );
-          if (entries.length === 0 || entries.every(e => e.points === 0)) continue;
-
-          const sortedScores = entries.map(e => Number(e.points || 0)).sort((a, b) => b - a);
-          const n = sortedScores.length;
-          const mid = Math.floor(n / 2);
-          const leagueMedian = n % 2 === 0
-            ? (sortedScores[mid - 1] + sortedScores[mid]) / 2
-            : sortedScores[mid];
-          const leagueAvg = sortedScores.reduce((sum, v) => sum + v, 0) / n;
-          const fifthPts = sortedScores[mid - 1] ?? leagueMedian;
-          const sixthPts = sortedScores[mid] ?? leagueMedian;
-
-          const byMatchup = {};
-          for (const e of entries) {
-            if (!byMatchup[e.matchup_id]) byMatchup[e.matchup_id] = [];
-            byMatchup[e.matchup_id].push(e);
-          }
-
-          for (const e of entries) {
-            const rec = ensure(e.owner_id);
-            const ptsRank = 1 + entries.filter(other => other.points > e.points).length;
-            const pair = byMatchup[e.matchup_id] || [];
-            const opp = pair.find(p => p.roster_id !== e.roster_id);
-            const lostH2H = opp ? (e.points < opp.points) : false;
-            const wonH2H = opp ? (e.points > opp.points) : false;
-            const oppName = opp ? getManagerMeta(opp.owner_id).name : "Bye";
-            const oppPts = opp ? opp.points : 0;
-            const diffFromMedian = e.points - leagueMedian;
-            const diffFromAvg = e.points - leagueAvg;
-
-            const baseEvent = {
-              season: s.season,
-              week: Number(wkStr),
-              ownerId: e.owner_id,
-              ownerName: rec.name,
-              pts: e.points,
-              ptsRank,
-              leagueMedian,
-              leagueAvg,
-              fifthPts,
-              sixthPts,
-              diffFromMedian,
-              diffFromAvg,
-              lostH2H,
-              wonH2H,
-              oppName,
-              oppPts
-            };
-
-            if (e.points > leagueMedian) {
-              rec.fifthCount += 1;
-              events.push({ ...baseEvent, type: "FIFTH" });
-              if (lostH2H) {
-                rec.sixthAndLossCount += 1;
-                events.push({ ...baseEvent, type: "EXTRA_UNLUCKY" });
-              }
-            } else if (e.points < leagueMedian) {
-              rec.sixthCount += 1;
-              events.push({ ...baseEvent, type: "SIXTH" });
-              if (wonH2H) {
-                rec.belowMedWonCount += 1;
-                events.push({ ...baseEvent, type: "BELOW_MED_WON" });
-              }
-            }
-
-            if (ptsRank === 2 && lostH2H) {
-              rec.secondAndLossCount += 1;
-              events.push({ ...baseEvent, type: "SECOND_LOST" });
-            }
-          }
-        }
-      }
-
-      const rows = Object.values(managerMap).sort(
-        (a, b) =>
-          (b.sixthAndLossCount + b.secondAndLossCount) - (a.sixthAndLossCount + a.secondAndLossCount) ||
-          b.fifthCount - a.fifthCount
-      );
-
-      return { rows, events: events.reverse() };
-    }
-
     function renderLuck() {
       const filter = getSelectedSeason();
       const { rows: rawRows } = computeStatsForSeasons(filter);
@@ -17144,8 +16666,6 @@
         : computeStandardH2HMedianLuck(filter);
       const cutoffRows = rawCutoffRows.filter(r => isIncludedTeam(r.user_id));
 
-
-
       const sortedCutoffRows = sortRowsGeneric(cutoffRows, "cutoffLuck");
 
       document.getElementById("cutoffLuckBody").innerHTML = sortedCutoffRows.map(r => `
@@ -17205,6 +16725,8 @@
         localStorage.setItem(CLOSE_GAME_THRESHOLD_KEY, String(num));
       } catch (e) {}
 
+      invalidateComputeCache();
+      markTabsDirty(["home"], false);
       renderCloseGamesCard();
       if (!document.getElementById("closeGamesModalBackdrop").classList.contains("hidden")) {
         renderCloseGamesModalContent();
@@ -17545,11 +17067,13 @@
             total: totalAll,
             pct: Math.min(100, Math.round((completedNow / Math.max(1, totalAll)) * 100))
           };
+          invalidateComputeCache();
           renderCloseGamesCard();
           await new Promise(r => setTimeout(r, 20));
         }
 
         nullifiedScanProgress = { active: false, completed: totalAll, total: totalAll, pct: 100 };
+        invalidateComputeCache();
         renderCloseGamesCard();
         if (!document.getElementById("closeGamesModalBackdrop").classList.contains("hidden")) {
           renderCloseGamesModalContent();
@@ -17632,6 +17156,7 @@
     }
 
     function computeCloseGamesAndComebacks(seasonFilter, threshold) {
+      return memoCompute(`closeGames_${seasonFilter}_${Number(threshold).toFixed(2)}`, () => {
       const targetSeasons = seasonFilter === "ALL"
         ? appData.seasons
         : appData.seasons.filter(s => s.season === seasonFilter);
@@ -17905,6 +17430,7 @@
       });
 
       return { rows, events: events.reverse(), hasAnyMnfData, hasUncachedNullifiedWeeks };
+      });
     }
 
     function renderCloseGamesCard() {
@@ -17999,10 +17525,6 @@
 
     function closeCloseGamesModal() {
       document.getElementById("closeGamesModalBackdrop").classList.add("hidden");
-    }
-
-    function closeCloseGamesModalOnBackdrop(e) {
-      if (e.target.id === "closeGamesModalBackdrop") closeCloseGamesModal();
     }
 
     function renderCloseGamesModalContent() {
@@ -18178,10 +17700,6 @@
 
     function closeLuckModal() {
       document.getElementById("luckModalBackdrop").classList.add("hidden");
-    }
-
-    function closeLuckModalOnBackdrop(e) {
-      if (e.target.id === "luckModalBackdrop") closeLuckModal();
     }
 
     function renderLuckModalContent() {
@@ -19541,10 +19059,6 @@
       }
     }
 
-    function closeMatchupDetailModalOnBackdrop(e) {
-      if (e.target.id === "matchupDetailModalBackdrop") closeMatchupDetailModal();
-    }
-
     function estimateUnplayedPlayerProjection(pid, seasonObj, weekNum) {
       const sPts = Number(seasonObj?.scoring_settings?.rec || 0);
       const cached = playerSeasonLogsCache[`${pid}_${seasonObj.season}`];
@@ -20020,6 +19534,7 @@
       });
 
       activeAppTabState = tabName;
+      renderTabIfDirty(tabName);
       if (pushHistory && activeAppSectionState !== "landing") {
         syncBrowserRouteState(true);
       }
