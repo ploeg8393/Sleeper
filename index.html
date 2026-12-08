@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="League Ledger" />
-  <title>League Ledger V5.66 — Multi-Season Analytics</title>
+  <title>League Ledger V5.67 — Multi-Season Analytics</title>
   <style>
     :root {
       color-scheme: dark;
@@ -2823,7 +2823,7 @@
 
   <div class="app-top-banner" id="topAppBanner">
     <span>League Ledger</span>
-    <span class="version-pill" id="appVersionBadge">V5.66</span>
+    <span class="version-pill" id="appVersionBadge">V5.67</span>
   </div>
 
   <div id="loadingSplashScreen" class="loading-splash hidden" role="status" aria-live="polite">
@@ -4361,7 +4361,7 @@
     /* ==========================================================================
        1. HARDCODED LEAGUE ID, CACHE KEYS & AUTOMATIC THEME SYNC
        ========================================================================== */
-    const APP_VERSION = "V5.66";
+    const APP_VERSION = "V5.67";
     const CUSTOM_RULES_LEAGUE_ID = "1389754082821947392";
     const SLEEPER_BASE = "https://api.sleeper.app/v1";
     const ESPN_BASE = "https://lm-api-reads.fantasy.espn.com/apis/v3/games/ffl";
@@ -18095,6 +18095,20 @@
       return "";
     }
 
+    function formatShortPlayPlayerName(name, pos = "") {
+      const raw = String(name || "").trim();
+      if (!raw || String(pos || "").toUpperCase() === "DEF") return raw;
+      const clean = raw
+        .replace(/\b(jr|sr|ii|iii|iv|v)\.?\b/gi, "")
+        .replace(/\s+/g, " ")
+        .trim();
+      const parts = clean.split(" ").filter(Boolean);
+      if (parts.length < 2) return raw;
+      const firstInit = parts[0].replace(/[^A-Za-z]/g, "").slice(0, 1);
+      const lastName = parts.slice(1).join(" ");
+      return firstInit && lastName ? `${firstInit}.${lastName}` : raw;
+    }
+
     function buildStarterLookupForReplay(starterRows, seasonObj) {
       const byEspnId = {};
       const byNormName = {};
@@ -18112,7 +18126,9 @@
 
         const item = {
           pid,
+          eid,
           name,
+          shortName: formatShortPlayPlayerName(name, pos),
           pos,
           nflTeam,
           finalPts,
@@ -18134,10 +18150,24 @@
         } else {
           const nk = normalizePlayerKeyForReplay(name);
           if (nk) byNormName[nk] = item;
-          const parts = name.trim().split(/\s+/);
+          const cleanName = name
+            .replace(/\b(jr|sr|ii|iii|iv|v)\.?\b/gi, "")
+            .replace(/\s+/g, " ")
+            .trim();
+          const parts = cleanName.split(" ").filter(Boolean);
           if (parts.length >= 2) {
-            const initLast = normalizePlayerKeyForReplay(`${parts[0][0]}${parts[parts.length - 1]}`);
-            if (initLast && !byNormName[initLast]) byNormName[initLast] = item;
+            const firstAlpha = parts[0].replace(/[^A-Za-z]/g, "");
+            const firstInit = firstAlpha.slice(0, 1);
+            const lastFull = parts.slice(1).join(" ");
+            const lastWord = parts[parts.length - 1];
+            const keysToAdd = [
+              normalizePlayerKeyForReplay(`${firstInit}${lastFull}`),
+              normalizePlayerKeyForReplay(`${firstInit}${lastWord}`),
+              firstAlpha.length >= 2 ? normalizePlayerKeyForReplay(`${firstAlpha.slice(0, 2)}${lastWord}`) : ""
+            ];
+            for (const k of keysToAdd) {
+              if (k && !byNormName[k]) byNormName[k] = item;
+            }
           }
         }
       }
@@ -18165,16 +18195,15 @@
           seen.add(st);
           const cleanName = String(st.name || "")
             .replace(/\b(jr|sr|ii|iii|iv|v)\.?\b/gi, "")
-            .replace(/[^a-zA-Z\s'-]/g, " ")
+            .replace(/[^a-zA-Z\s'.-]/g, " ")
             .trim();
           const parts = cleanName.split(/\s+/).filter(Boolean);
           if (parts.length < 2) continue;
-          const firstInit = parts[0][0].replace(/[^a-zA-Z]/g, "");
-          const lastName = parts[parts.length - 1].replace(/[^a-zA-Z'-]/g, "");
+          const firstInit = parts[0].replace(/[^a-zA-Z]/g, "").slice(0, 1);
+          const lastName = parts.slice(1).join(" ").replace(/[^a-zA-Z'.\s-]/g, "").trim();
           if (!firstInit || lastName.length < 2) continue;
-          const escLast = lastName.replace(/[-/\\^$*+?.()|[\]{}]/g, "\\$&");
-          // Matches "B. Robinson", "Bijan Robinson", "B.Robinson"
-          const rx = new RegExp(`\\b(?:${firstInit}[a-z]*\\.?\\s*)${escLast}\\b`, "i");
+          const escLast = lastName.replace(/[-/\\^$*+?.()|[\]{}]/g, "\\$&").replace(/\s+/g, "\\s+");
+          const rx = new RegExp(`\\b(?:${firstInit}[a-zA-Z.]*\\.?\\s*)${escLast}\\b`, "i");
           const normKey = normalizePlayerKeyForReplay(st.name);
           const initLastKey = normalizePlayerKeyForReplay(`${firstInit}${lastName}`);
           matchers.push({ side, starter: st, rx, normKey, initLastKey });
@@ -18194,11 +18223,9 @@
       if (!cr || !cr.bodyText || !Array.isArray(textMatchers) || textMatchers.length === 0) {
         return { stA: null, stB: null };
       }
-      // If parsePlayFantasyCredits already extracted a specific player name for this role
-      // and that player wasn't in lookupA/lookupB, do NOT re-scan the whole play text and steal the other player's credit!
       if (cr.name && cr.name.trim().length >= 3) {
         const extractedNorm = normalizePlayerKeyForReplay(cr.name);
-        const abbrParts = String(cr.name || "").trim().match(/^([A-Za-z])[a-zA-Z'.-]*[.\s]+([A-Za-z'-]{2,})$/);
+        const abbrParts = String(cr.name || "").trim().match(/^([A-Za-z])[a-zA-Z'.-]*[.\s]+([A-Za-z'.\s-]{2,})$/);
         const extractedInitLast = abbrParts ? normalizePlayerKeyForReplay(`${abbrParts[1]}${abbrParts[2]}`) : "";
         if (extractedNorm.length >= 3 || extractedInitLast.length >= 3) {
           for (const m of textMatchers) {
@@ -18213,7 +18240,6 @@
         }
       }
 
-      // Otherwise restrict search slice by role (passer before "pass", receiver after "to")
       let searchSlice = cr.bodyText;
       if (cr.role === "PASS") {
         searchSlice = cr.bodyText.split(/\bpass\b/i)[0] || "";
@@ -18232,25 +18258,21 @@
     }
 
     function extractPenaltyReasonFromText(text) {
-      const m = String(text || "").match(/PENALTY\s+on\s+([^,.]+(?:,\s*[^,.]+)?)/i);
+      const flat = String(text || "").replace(/\s+/g, " ").trim();
+      const m = flat.match(/PENALTY\s+on\s+([^,]+,\s*[^,.]+)/i);
       if (m) return m[1].trim();
-      const m2 = String(text || "").match(/Penalty\s+on\s+([^,.]+)/i);
+      const m2 = flat.match(/Penalty\s+on\s+([^,]+)/i);
       if (m2) return m2[1].trim();
       return "Penalty Nullified Play";
     }
 
     function isNullifiedPlay(play) {
-      const text = String(play.text || "");
-      const typeText = String(play.type?.text || "");
+      const text = String(play.text || "").replace(/\s+/g, " ").trim();
+      const typeText = typeof play.type === "string" ? play.type : String(play.type?.text || "");
       const lower = text.toLowerCase();
       const typeLower = typeText.toLowerCase();
 
-      if (
-        lower.startsWith("penalty on") ||
-        lower.startsWith("(shotgun) penalty on") ||
-        lower.startsWith("(no huddle) penalty on") ||
-        lower.startsWith("(no huddle, shotgun) penalty on")
-      ) {
+      if (/^(?:\([^)]*\)\s*)*penalty\s+on\b/.test(lower)) {
         return { isPenaltyOnly: true, nullified: false, reason: extractPenaltyReasonFromText(text) };
       }
 
@@ -18259,39 +18281,17 @@
         return { isPenaltyOnly: false, nullified: false, reason: "" };
       }
 
-      const isDeclined = lower.includes("declined");
-      if (isDeclined) {
+      if (lower.includes("declined")) {
         return { isPenaltyOnly: false, nullified: false, reason: "" };
       }
 
+      // Only treat as nullified when play is actually negated ("No Play", "nullified", or ESPN play type is Penalty)
+      // Downfield spot-of-foul penalties on Rush / Pass Reception plays without "No Play" still stand!
       const isNoPlay =
         lower.includes("no play") ||
         typeLower.includes("no play") ||
         lower.includes("nullified") ||
-        (
-          !lower.includes("enforced between downs") &&
-          (
-            lower.includes("offensive holding") ||
-            lower.includes("illegal formation") ||
-            lower.includes("illegal shift") ||
-            lower.includes("illegal motion") ||
-            lower.includes("ineligible downfield") ||
-            lower.includes("offensive pass interference") ||
-            lower.includes("illegal block") ||
-            lower.includes("clipping") ||
-            lower.includes("hands to the face") ||
-            lower.includes("tripping") ||
-            lower.includes("illegal touch") ||
-            lower.includes("illegal forward pass") ||
-            lower.includes("intentional grounding") ||
-            lower.includes("false start") ||
-            lower.includes("offside") ||
-            lower.includes("encroachment") ||
-            lower.includes("neutral zone infraction") ||
-            lower.includes("illegal substitution") ||
-            lower.includes("too many men")
-          )
-        );
+        (typeLower.includes("penalty") && !lower.includes("enforced between downs"));
 
       if (isNoPlay) {
         return { isPenaltyOnly: false, nullified: true, reason: extractPenaltyReasonFromText(text) };
@@ -18299,6 +18299,20 @@
 
       return { isPenaltyOnly: false, nullified: false, reason: "" };
     }
+
+    // Case-sensitive ESPN player-name token (matches "C.Sutton", "B.Nix", "A.St. Brown", "Ma.Wilson", "Bijan Robinson")
+    // without ever swallowing lowercase action words like "to", "for", "pushed", "scrambles", or "ran".
+    const ESPN_PLAY_NAME_PAT = "(?:[A-Z][a-z]?\\.(?:[A-Z]\\.)?\\s*(?:St\\.\\s*)?[A-Z][a-zA-Z'-]+|[A-Z][a-zA-Z'.-]+\\s+(?:St\\.\\s*)?[A-Z][a-zA-Z'-]+)(?:\\s+(?:Jr\\.?|Sr\\.?|II|III|IV|V))?";
+    const ESPN_XP_BUNDLED_RX = new RegExp(`(${ESPN_PLAY_NAME_PAT})\\s+extra\\s+point\\s+is\\s+GOOD\\b`);
+    const ESPN_2PT_PASS_RX = new RegExp(`(${ESPN_PLAY_NAME_PAT})\\s+pass\\s+to\\s+(${ESPN_PLAY_NAME_PAT})\\s+is\\s+complete`);
+    const ESPN_2PT_RUSH_RX = new RegExp(`(${ESPN_PLAY_NAME_PAT})\\s+(?:rushes|up the middle|left|right|scrambles)`);
+    const ESPN_STRIP_XP_RX = new RegExp(`\\.\\s*${ESPN_PLAY_NAME_PAT}\\s+extra\\s+point\\s+is\\s+(?:good|no\\s+good|blocked|missed)[^.]*\\.?$`, "i");
+    const ESPN_STRIP_ELIG_RX = new RegExp(`^${ESPN_PLAY_NAME_PAT}\\s+reported\\s+in\\s+as\\s+eligible\\.\\s*`);
+    const ESPN_FG_NAME_RX = new RegExp(`^(${ESPN_PLAY_NAME_PAT})\\s+(\\d+)\\s+yard\\s+field\\s+goal`);
+    const ESPN_XP_STANDALONE_RX = new RegExp(`^(${ESPN_PLAY_NAME_PAT})\\s+(?:extra\\s+point|xp)`);
+    const ESPN_PASS_RX = new RegExp(`^(${ESPN_PLAY_NAME_PAT})\\s+(?:pass|PASS)\\b(?:.*?\\b(?:to|TO)\\s+(${ESPN_PLAY_NAME_PAT}))?`);
+    const ESPN_RUSH_NAME_RX = new RegExp(`^(${ESPN_PLAY_NAME_PAT})\\s+(?:up the middle|left|right|scrambles|kneels|rush|run)`);
+    const ESPN_FUM_NAME_RX = new RegExp(`^(${ESPN_PLAY_NAME_PAT})\\s+`);
 
     function parsePlayFantasyCredits(play, scoringSettings, textMatchers = [], allowNullified = false) {
       const sc = scoringSettings || {};
@@ -18317,7 +18331,7 @@
       const fg50Pts = Number(sc.fgm_50p ?? 5);
       const xpmPts = Number(sc.xpm ?? 1);
 
-      const text = String(play.text || "");
+      const text = String(play.text || "").replace(/\s+/g, " ").trim();
       const typeText = typeof play.type === "string" ? play.type : String(play.type?.text || "");
       const typeLower = typeText.toLowerCase();
       const participants = Array.isArray(play.participants) ? play.participants : [];
@@ -18337,28 +18351,103 @@
       if (penStatus.isPenaltyOnly) return credits;
       if (penStatus.nullified && !allowNullified) return credits;
 
-      const prePenaltyText = penStatus.nullified
-        ? text.split(/\.\s*PENALTY\b|\bPENALTY\s+on\b/i)[0].trim()
-        : text;
+      // If a challenge reversed the ruling, evaluate the official reversed play text
+      const reversedSplit = text.split(/was\s+REVERSED\.?\s*/i);
+      const effectiveFullText = reversedSplit.length > 1 ? reversedSplit[reversedSplit.length - 1].trim() : text;
 
-      // Strip trailing bundled XP / Two-Point conversion text so a TD play is parsed as a TD, not an XP
+      const prePenaltyText = effectiveFullText.split(/\.?\s*PENALTY\s+on\b|\.\s*PENALTY\b/i)[0].trim();
+
+      // Extract bundled kicker Extra Point on touchdown plays BEFORE stripping XP text
+      if (!penStatus.nullified && /\btouchdown\b/i.test(prePenaltyText)) {
+        const bundledXp = prePenaltyText.match(ESPN_XP_BUNDLED_RX);
+        if (bundledXp && !/extra\s+point\s+is\s+(?:no\s+good|blocked|missed)/i.test(prePenaltyText)) {
+          credits.push({
+            eid: "",
+            name: bundledXp[1].trim(),
+            pts: xpmPts,
+            desc: "Extra Point Good",
+            role: "K",
+            bodyText: prePenaltyText,
+            nullified: false,
+            penaltyReason: "",
+            fullText: text
+          });
+        }
+      }
+
+      // Extract bundled 2-point conversion credits when the attempt succeeds
+      if (
+        !penStatus.nullified &&
+        /TWO-POINT\s+CONVERSION\s+ATTEMPT/i.test(prePenaltyText) &&
+        /\bATTEMPT\s+SUCCEEDS\b|\bsucceeds\b/i.test(prePenaltyText)
+      ) {
+        const tpSeg = prePenaltyText.split(/TWO-POINT\s+CONVERSION\s+ATTEMPT\.?\s*/i).pop() || "";
+        const tpPass = tpSeg.match(ESPN_2PT_PASS_RX);
+        if (tpPass) {
+          credits.push({
+            eid: "",
+            name: tpPass[1].trim(),
+            pts: twoPtPts,
+            desc: "2PT Pass Conversion",
+            role: "2PT",
+            bodyText: tpSeg,
+            nullified: false,
+            penaltyReason: "",
+            fullText: text
+          });
+          credits.push({
+            eid: "",
+            name: tpPass[2].trim(),
+            pts: twoPtPts,
+            desc: "2PT Reception",
+            role: "2PT",
+            bodyText: tpSeg,
+            nullified: false,
+            penaltyReason: "",
+            fullText: text
+          });
+        } else {
+          const tpRush = tpSeg.match(ESPN_2PT_RUSH_RX);
+          if (tpRush) {
+            credits.push({
+              eid: "",
+              name: tpRush[1].trim(),
+              pts: twoPtPts,
+              desc: "2PT Rush Conversion",
+              role: "2PT",
+              bodyText: tpSeg,
+              nullified: false,
+              penaltyReason: "",
+              fullText: text
+            });
+          }
+        }
+      }
+
+      // Strip trailing bundled XP / 2PT / Injury Updates so the primary play parses cleanly
       const mainPlayText = prePenaltyText
-        .replace(/\.\s*[A-Z][a-zA-Z'.-]+\s+extra\s+point\s+is\s+(?:good|no\s+good|blocked)[^.]*\.?$/i, "")
+        .replace(ESPN_STRIP_XP_RX, "")
         .replace(/\.\s*TWO-POINT\s+CONVERSION\s+ATTEMPT[\s\S]*$/i, "")
+        .replace(/\.\s*\*\*[\s\S]*$/, "")
         .trim();
 
-      const mainLower = mainPlayText.toLowerCase();
-      const reversedSplit = mainPlayText.split(/was\s+REVERSED\./i);
-      const effectivePlayText = reversedSplit.length > 1 ? reversedSplit[reversedSplit.length - 1].trim() : mainPlayText;
-      const bodyText = effectivePlayText.replace(/^\([^)]*\)\s*/, "").trim();
+      // Strip leading (Shotgun) / (No Huddle) AND "<Player> reported in as eligible." prefixes in any order
+      let bodyText = mainPlayText;
+      for (let i = 0; i < 4; i++) {
+        const prev = bodyText;
+        bodyText = bodyText.replace(/^\([^)]*\)\s*/, "").trim();
+        bodyText = bodyText.replace(ESPN_STRIP_ELIG_RX, "").trim();
+        if (bodyText === prev) break;
+      }
 
+      const mainLower = bodyText.toLowerCase();
       const ydMatch = bodyText.match(/\bfor\s+(-?\d+)\s+yard/i);
       let yards = ydMatch ? Number(ydMatch[1]) : Number(play.statYardage || 0);
       if (!ydMatch && /\bno\s+gain\b/i.test(bodyText)) {
         yards = 0;
       }
 
-      const isScoring = Boolean(play.scoringPlay) || /\btouchdown\b/i.test(mainPlayText);
+      const isScoring = Boolean(play.scoringPlay) || /\btouchdown\b/i.test(bodyText);
 
       const getPartInfo = (idx) => {
         const p = participants[idx];
@@ -18372,14 +18461,14 @@
       if (typeLower.includes("field goal") || mainLower.includes("field goal")) {
         if (mainLower.includes("is good")) {
           const kicker = getPartInfo(0);
-          const fgNameMatch = bodyText.match(/^([A-Z][a-zA-Z'.-]+(?:\s+[A-Z][a-zA-Z'.-]+)?)\s+(\d+)\s+yard\s+field\s+goal/i);
-          if (!kicker.name && fgNameMatch?.[1]) kicker.name = fgNameMatch[1];
+          const fgNameMatch = bodyText.match(ESPN_FG_NAME_RX);
+          if (!kicker.name && fgNameMatch?.[1]) kicker.name = fgNameMatch[1].trim();
           const dist = fgNameMatch?.[2] ? Number(fgNameMatch[2]) : (ydMatch ? Number(ydMatch[1]) : 0);
           const pts = dist >= 50 ? fg50Pts : (dist >= 40 ? fg40Pts : fg0Pts);
           credits.push({
             ...kicker,
             pts,
-            desc: `${dist}yd FG`,
+            desc: `${dist}yd Field Goal`,
             role: "K",
             bodyText,
             nullified: penStatus.nullified,
@@ -18390,15 +18479,15 @@
         return credits;
       }
 
-      // Standalone extra point play only (never when a touchdown is part of the play)
+      // Standalone extra point play only (bundled TDs already credited above)
       if (!isScoring && /\b(?:extra\s+point|xp)\s+is\s+good\b/i.test(bodyText)) {
         const kicker = getPartInfo(0);
-        const xpNameMatch = bodyText.match(/^([A-Z][a-zA-Z'.-]+(?:\s+[A-Z][a-zA-Z'.-]+)?)\s+(?:extra\s+point|xp)/i);
-        if (!kicker.name && xpNameMatch?.[1]) kicker.name = xpNameMatch[1];
+        const xpNameMatch = bodyText.match(ESPN_XP_STANDALONE_RX);
+        if (!kicker.name && xpNameMatch?.[1]) kicker.name = xpNameMatch[1].trim();
         credits.push({
           ...kicker,
           pts: xpmPts,
-          desc: "XP Good",
+          desc: "Extra Point Good",
           role: "K",
           bodyText,
           nullified: penStatus.nullified,
@@ -18408,13 +18497,13 @@
         return credits;
       }
 
-      // Match passer and receiver including abbreviated names like "B.Nix" and "C.Sutton"
-      const passMatch = bodyText.match(/^([A-Z][a-zA-Z0-9'.-]*(?:\s+[A-Z][a-zA-Z0-9'.-]+)?)\s+pass\b(?:.*?\bto\s+([A-Z][a-zA-Z0-9'.-]*(?:\s+(?:Jr\.?|Sr\.?|II|III|IV|V|[A-Z][a-zA-Z0-9'.-]+))?))?/i);
+      // Passing plays (case-sensitive name captures prevent swallowing "to", "for", "pushed")
+      const passMatch = bodyText.match(ESPN_PASS_RX);
       if (typeLower.includes("pass") || passMatch) {
         const passer = getPartInfo(0);
         const receiver = getPartInfo(1);
-        if (!passer.name && passMatch?.[1]) passer.name = passMatch[1];
-        if (!receiver.name && passMatch?.[2]) receiver.name = passMatch[2];
+        if (!passer.name && passMatch?.[1]) passer.name = passMatch[1].trim();
+        if (!receiver.name && passMatch?.[2]) receiver.name = passMatch[2].trim();
 
         const isInt = (!penStatus.nullified && typeLower.includes("interception")) || /\bintercepted\b/i.test(mainLower);
         const isTd = isScoring && (typeLower.includes("touchdown") || /\btouchdown\b/i.test(mainLower));
@@ -18425,7 +18514,7 @@
             credits.push({
               ...passer,
               pts: passIntPts,
-              desc: "INT thrown",
+              desc: "Interception Thrown",
               role: "PASS",
               bodyText,
               nullified: penStatus.nullified,
@@ -18440,7 +18529,7 @@
             credits.push({
               ...passer,
               pts: pPts,
-              desc: isTd ? `${yards}yd TD pass` : `${yards}yd pass`,
+              desc: isTd ? `${yards}yd TD Pass` : `${yards}yd Pass`,
               role: "PASS",
               bodyText,
               nullified: penStatus.nullified,
@@ -18452,7 +18541,7 @@
             credits.push({
               ...receiver,
               pts: rPts,
-              desc: isTd ? `${yards}yd TD rec` : `${yards}yd rec`,
+              desc: isTd ? `${yards}yd TD Reception` : `${yards}yd Reception`,
               role: "REC",
               bodyText,
               nullified: penStatus.nullified,
@@ -18464,18 +18553,19 @@
       } else if (
         typeLower.includes("rush") ||
         typeLower.includes("run") ||
-        /\b(up the middle|left end|right end|left tackle|right tackle|left guard|right guard|scrambles|kneels)\b/i.test(bodyText)
+        /\b(up the middle|left end|right end|left tackle|right tackle|left guard|right guard|scrambles|kneels)\b/i.test(mainLower)
       ) {
         const rusher = getPartInfo(0);
-        const rushNameMatch = bodyText.match(/^([A-Z][a-zA-Z0-9'.-]*(?:\s+[A-Z][a-zA-Z0-9'.-]+)?)\s+(?:up the middle|left|right|scrambles|rush|run)/i);
-        if (!rusher.name && rushNameMatch?.[1]) rusher.name = rushNameMatch[1];
+        const rushNameMatch = bodyText.match(ESPN_RUSH_NAME_RX);
+        if (!rusher.name && rushNameMatch?.[1]) rusher.name = rushNameMatch[1].trim();
         const isTd = isScoring && (typeLower.includes("touchdown") || /\btouchdown\b/i.test(mainLower));
+        const isKneel = /\bkneels\b/i.test(mainLower);
         const rPts = yards * rushYdPts + (isTd ? rushTdPts : 0);
         if ((rusher.eid || rusher.name) && Math.abs(rPts) > 0.001) {
           credits.push({
             ...rusher,
             pts: rPts,
-            desc: isTd ? `${yards}yd TD rush` : `${yards}yd rush`,
+            desc: isTd ? `${yards}yd TD Rush` : (isKneel ? `${yards}yd Kneel` : `${yards}yd Rush`),
             role: "RUSH",
             bodyText,
             nullified: penStatus.nullified,
@@ -18487,43 +18577,14 @@
 
       if (/\bfumble\b/i.test(mainLower) && /\brecovered by\b/i.test(mainLower) && /\blost\b/i.test(mainLower)) {
         const fumbler = getPartInfo(0);
-        const fumNameMatch = bodyText.match(/^([A-Z][a-zA-Z0-9'.-]*(?:\s+[A-Z][a-zA-Z0-9'.-]+)?)\s+.*fumble/i);
-        if (!fumbler.name && fumNameMatch?.[1]) fumbler.name = fumNameMatch[1];
+        const fumNameMatch = bodyText.match(ESPN_FUM_NAME_RX);
+        if (!fumbler.name && fumNameMatch?.[1]) fumbler.name = fumNameMatch[1].trim();
         if (fumbler.eid || fumbler.name) {
           credits.push({
             ...fumbler,
             pts: fumLostPts,
-            desc: "Fumble lost",
+            desc: "Fumble Lost",
             role: "FUM",
-            bodyText,
-            nullified: penStatus.nullified,
-            penaltyReason: penStatus.reason,
-            fullText: text
-          });
-        }
-      }
-
-      if (/\btwo-point conversion\b/i.test(prePenaltyText) && /\bsucceeds\b/i.test(prePenaltyText)) {
-        const p0 = getPartInfo(0);
-        const p1 = getPartInfo(1);
-        if (p0.eid || p0.name) {
-          credits.push({
-            ...p0,
-            pts: twoPtPts,
-            desc: "2PT conv",
-            role: "2PT",
-            bodyText,
-            nullified: penStatus.nullified,
-            penaltyReason: penStatus.reason,
-            fullText: text
-          });
-        }
-        if (p1.eid || p1.name) {
-          credits.push({
-            ...p1,
-            pts: twoPtPts,
-            desc: "2PT conv",
-            role: "2PT",
             bodyText,
             nullified: penStatus.nullified,
             penaltyReason: penStatus.reason,
@@ -18535,10 +18596,65 @@
       return credits;
     }
 
+    function inferReplayScoringSettings(baseSettings, lookupA, lookupB, fetchedSummaries) {
+      const sc = { ...(baseSettings || {}) };
+      if (sc.rec !== undefined && sc.rec !== null) return sc;
+
+      // Infer league PPR (0, 0.5, or 1.0) from WR/TE starters whose ESPN boxscore stats match cleanly
+      const votes = { 0: 0, 0.5: 0, 1: 0 };
+      const allStarters = new Set([
+        ...Object.values(lookupA.byEspnId),
+        ...Object.values(lookupA.byNormName),
+        ...Object.values(lookupB.byEspnId),
+        ...Object.values(lookupB.byNormName)
+      ]);
+      const recStatsByKey = {};
+      for (const sumData of (fetchedSummaries || [])) {
+        for (const teamBox of (sumData?.boxscore?.players || [])) {
+          for (const grp of (teamBox.statistics || [])) {
+            if (String(grp.name || "").toLowerCase() !== "receiving") continue;
+            const labels = (grp.labels || []).map(l => String(l).toUpperCase());
+            const recIdx = labels.indexOf("REC");
+            const ydsIdx = labels.indexOf("YDS");
+            const tdIdx = labels.indexOf("TD");
+            if (recIdx === -1 || ydsIdx === -1) continue;
+            for (const row of (grp.athletes || [])) {
+              const stArr = row.stats || [];
+              const rec = Number(stArr[recIdx] || 0);
+              const yds = Number(stArr[ydsIdx] || 0);
+              const td = tdIdx !== -1 ? Number(stArr[tdIdx] || 0) : 0;
+              if (rec <= 0) continue;
+              const aid = String(row.athlete?.id || "");
+              const nk = normalizePlayerKeyForReplay(row.athlete?.displayName || "");
+              if (aid) recStatsByKey[`id:${aid}`] = { rec, yds, td };
+              if (nk) recStatsByKey[`nm:${nk}`] = { rec, yds, td };
+            }
+          }
+        }
+      }
+
+      for (const st of allStarters) {
+        if (st.pos !== "WR" && st.pos !== "TE") continue;
+        if (!(st.finalPts > 0)) continue;
+        const stat = (st.eid && recStatsByKey[`id:${st.eid}`]) || recStatsByKey[`nm:${st.fullNorm}`];
+        if (!stat || stat.rec <= 0) continue;
+        const implied = (st.finalPts - stat.yds * 0.1 - stat.td * 6) / stat.rec;
+        for (const cand of [0, 0.5, 1]) {
+          if (Math.abs(implied - cand) < 0.08) votes[cand] += 1;
+        }
+      }
+
+      const bestPpr = Object.entries(votes).sort((a, b) => b[1] - a[1])[0];
+      if (bestPpr && bestPpr[1] > 0) {
+        sc.rec = Number(bestPpr[0]);
+      }
+      return sc;
+    }
+
     async function loadMatchupReplayTimeline(seasonObj, weekNum, boxA, boxB, metaA, metaB) {
       const yr = String(seasonObj.season);
       const wk = Number(weekNum);
-      const cacheKey = `${yr}_${wk}_${metaA.user_id}_${metaB.user_id}_v14`;
+      const cacheKey = `${yr}_${wk}_${metaA.user_id}_${metaB.user_id}_v15`;
       if (matchupReplayCache[cacheKey]) {
         return matchupReplayCache[cacheKey];
       }
@@ -18580,7 +18696,7 @@
         if (credit.eid && lookup.byEspnId[credit.eid]) return lookup.byEspnId[credit.eid];
         const nk = normalizePlayerKeyForReplay(credit.name);
         if (nk && lookup.byNormName[nk]) return lookup.byNormName[nk];
-        const abbrMatch = String(credit.name || "").trim().match(/^([A-Za-z])[a-zA-Z'.-]*[.\s]+([A-Za-z'-]{2,})$/);
+        const abbrMatch = String(credit.name || "").trim().match(/^([A-Za-z])[a-zA-Z'.-]*[.\s]+([A-Za-z'.\s-]{2,})$/);
         if (abbrMatch) {
           const initLast = normalizePlayerKeyForReplay(`${abbrMatch[1]}${abbrMatch[2]}`);
           if (initLast && lookup.byNormName[initLast]) return lookup.byNormName[initLast];
@@ -18593,16 +18709,14 @@
         let stA = matchStarterForSide(lookupA, credit);
         let stB = matchStarterForSide(lookupB, credit);
 
-        // Enforce position compatibility on K credits so an XP/FG can never attach to a non-kicker
         if (credit.role === "K") {
           if (stA && stA.pos !== "K") stA = null;
           if (stB && stB.pos !== "K") stB = null;
-        } else if (credit.role === "PASS" || credit.role === "RUSH" || credit.role === "REC") {
+        } else if (credit.role === "PASS" || credit.role === "RUSH" || credit.role === "REC" || credit.role === "2PT" || credit.role === "FUM") {
           if (stA && (stA.pos === "K" || stA.pos === "DEF")) stA = null;
           if (stB && (stB.pos === "K" || stB.pos === "DEF")) stB = null;
         }
 
-        // If both matched due to a shared initial+last key, prefer exact ESPN ID or full normalized name match
         if (stA && stB) {
           const cNorm = normalizePlayerKeyForReplay(credit.name);
           const aExact = (credit.eid && stA.eid === credit.eid) || (cNorm && stA.fullNorm === cNorm);
@@ -18620,247 +18734,275 @@
         return { stA, stB };
       };
 
-      await Promise.all(targetEvents.map(async (ev) => {
+      // Step 1: Fetch all ESPN game summaries in parallel
+      const fetchedGames = (await Promise.all(targetEvents.map(async (ev) => {
         try {
           const sumUrl = `https://site.api.espn.com/apis/site/v2/sports/football/nfl/summary?event=${ev.id}`;
           const sumRes = await fetch(sumUrl, { credentials: "omit" });
-          if (!sumRes.ok) return;
+          if (!sumRes.ok) return null;
           const sumData = await sumRes.json();
-          rawWeekGames.push({
-            eventId: ev.id,
-            shortName: ev.shortName || "",
-            date: ev.date || "",
-            status: ev.status?.type?.description || "",
-            competitors: (ev.competitions?.[0]?.competitors || []).map(c => ({
-              team: c.team?.abbreviation || "",
-              homeAway: c.homeAway || "",
-              score: c.score || "0"
-            })),
-            boxscorePlayers: sumData.boxscore?.players || [],
-            drives: [
-              ...(sumData.drives?.previous || []),
-              ...(sumData.drives?.current ? [sumData.drives.current] : [])
-            ].map(d => ({
-              team: d.team?.abbreviation || "",
-              description: d.description || "",
-              result: d.result || "",
-              plays: (d.plays || []).map(p => ({
-                id: p.id,
-                period: p.period?.number || 1,
-                clock: p.clock?.displayValue || "",
-                type: p.type?.text || "",
-                text: p.text || "",
-                statYardage: p.statYardage ?? 0,
-                scoringPlay: Boolean(p.scoringPlay),
-                participants: (p.participants || []).map(pt => ({
-                  id: pt.athlete?.id || "",
-                  name: pt.athlete?.displayName || pt.athlete?.shortName || ""
-                }))
-              }))
-            })),
-            rawEspnEvent: ev,
-            rawEspnSummary: sumData
-          });
+          return { ev, sumData };
+        } catch (e) {
+          return null;
+        }
+      }))).filter(Boolean);
 
-          const kickoffMs = ev.date ? new Date(ev.date).getTime() : 0;
-          const comps = ev.competitions?.[0]?.competitors || [];
-          const gameTeams = comps.map(c => normalizeNflTeamAbbr(c.team?.abbreviation)).filter(Boolean);
-          const gameLabel = cleanEspnGameShortLabel(ev.shortName) || gameTeams.join(" @ ");
-          const gameDurationMs = 11700000;
-          const endTs = kickoffMs ? (kickoffMs + gameDurationMs) : 3600 * 1000;
-          if (kickoffMs > 0) {
-            allGameWindows.push({ kickoffMs, endTs, gameLabel });
-            for (const tm of gameTeams) {
-              gameWindowByTeam[tm] = { kickoffMs, endTs, gameLabel };
-            }
+      // Step 2: Hydrate starter NFL teams & infer PPR scoring if seasonObj.scoring_settings is empty
+      for (const { ev, sumData } of fetchedGames) {
+        const kickoffMs = ev.date ? new Date(ev.date).getTime() : 0;
+        const comps = ev.competitions?.[0]?.competitors || [];
+        const gameTeams = comps.map(c => normalizeNflTeamAbbr(c.team?.abbreviation)).filter(Boolean);
+        const gameLabel = cleanEspnGameShortLabel(ev.shortName) || gameTeams.join(" @ ");
+        const gameDurationMs = 11700000;
+        const endTs = kickoffMs ? (kickoffMs + gameDurationMs) : 3600 * 1000;
+        if (kickoffMs > 0) {
+          allGameWindows.push({ kickoffMs, endTs, gameLabel });
+          for (const tm of gameTeams) {
+            gameWindowByTeam[tm] = { kickoffMs, endTs, gameLabel };
           }
-
-          for (const teamBox of (sumData.boxscore?.players || [])) {
-            const tAbbr = normalizeNflTeamAbbr(teamBox.team?.abbreviation);
-            for (const statGrp of (teamBox.statistics || [])) {
-              for (const athRow of (statGrp.athletes || [])) {
-                const aid = String(athRow.athlete?.id || "");
-                const aNameKey = normalizePlayerKeyForReplay(athRow.athlete?.displayName || "");
-                for (const lk of [lookupA, lookupB]) {
-                  const st = (aid && lk.byEspnId[aid]) || (aNameKey && lk.byNormName[aNameKey]) || null;
-                  if (st) {
-                    if (!st.nflTeam && tAbbr) st.nflTeam = tAbbr;
-                    if (aid && !lk.byEspnId[aid]) lk.byEspnId[aid] = st;
-                  }
+        }
+        for (const teamBox of (sumData.boxscore?.players || [])) {
+          const tAbbr = normalizeNflTeamAbbr(teamBox.team?.abbreviation);
+          for (const statGrp of (teamBox.statistics || [])) {
+            for (const athRow of (statGrp.athletes || [])) {
+              const aid = String(athRow.athlete?.id || "");
+              const aNameKey = normalizePlayerKeyForReplay(athRow.athlete?.displayName || "");
+              for (const lk of [lookupA, lookupB]) {
+                const st = (aid && lk.byEspnId[aid]) || (aNameKey && lk.byNormName[aNameKey]) || null;
+                if (st) {
+                  if (tAbbr) st.nflTeam = tAbbr;
+                  if (aid && !lk.byEspnId[aid]) lk.byEspnId[aid] = st;
                 }
               }
             }
           }
+        }
+      }
 
-          const allDrives = [
+      const effectiveScoring = inferReplayScoringSettings(
+        seasonObj.scoring_settings,
+        lookupA,
+        lookupB,
+        fetchedGames.map(g => g.sumData)
+      );
+
+      // Step 3: Parse all drives and plays using effectiveScoring
+      for (const { ev, sumData } of fetchedGames) {
+        rawWeekGames.push({
+          eventId: ev.id,
+          shortName: ev.shortName || "",
+          date: ev.date || "",
+          status: ev.status?.type?.description || "",
+          competitors: (ev.competitions?.[0]?.competitors || []).map(c => ({
+            team: c.team?.abbreviation || "",
+            homeAway: c.homeAway || "",
+            score: c.score || "0"
+          })),
+          boxscorePlayers: sumData.boxscore?.players || [],
+          drives: [
             ...(sumData.drives?.previous || []),
             ...(sumData.drives?.current ? [sumData.drives.current] : [])
-          ];
+          ].map(d => ({
+            team: d.team?.abbreviation || "",
+            description: d.description || "",
+            result: d.result || "",
+            plays: (d.plays || []).map(p => ({
+              id: p.id,
+              period: p.period?.number || 1,
+              clock: p.clock?.displayValue || "",
+              type: p.type?.text || "",
+              text: p.text || "",
+              statYardage: p.statYardage ?? 0,
+              scoringPlay: Boolean(p.scoringPlay),
+              participants: (p.participants || []).map(pt => ({
+                id: pt.athlete?.id || "",
+                name: pt.athlete?.displayName || pt.athlete?.shortName || ""
+              }))
+            }))
+          })),
+          rawEspnEvent: ev,
+          rawEspnSummary: sumData
+        });
 
-          for (const drv of allDrives) {
-            const offTeam = normalizeNflTeamAbbr(drv.team?.abbreviation);
-            const defTeam = gameTeams.find(t => t && t !== offTeam) || "";
+        const kickoffMs = ev.date ? new Date(ev.date).getTime() : 0;
+        const comps = ev.competitions?.[0]?.competitors || [];
+        const gameTeams = comps.map(c => normalizeNflTeamAbbr(c.team?.abbreviation)).filter(Boolean);
+        const gameLabel = cleanEspnGameShortLabel(ev.shortName) || gameTeams.join(" @ ");
+        const gameDurationMs = 11700000;
 
-            for (const play of (drv.plays || [])) {
-              const qtr = Number(play.period?.number || 1);
-              const clkParts = String(play.clock?.displayValue || "15:00").split(":");
-              const secsLeftInQtr = (Number(clkParts[0] || 0) * 60) + Number(clkParts[1] || 0);
-              const elapsedGameSecs = Math.max(0, (qtr - 1) * 900 + (900 - secsLeftInQtr));
-              const fracOfGame = Math.min(1.15, elapsedGameSecs / 3600);
-              const realTs = kickoffMs ? (kickoffMs + fracOfGame * gameDurationMs) : elapsedGameSecs * 1000;
-              const clockTag = `Q${qtr} ${play.clock?.displayValue || ""}`.trim();
+        const allDrives = [
+          ...(sumData.drives?.previous || []),
+          ...(sumData.drives?.current ? [sumData.drives.current] : [])
+        ];
 
-              const credits = parsePlayFantasyCredits(play, seasonObj.scoring_settings, textMatchers, true);
-              for (const cr of credits) {
-                const { stA, stB } = resolveCreditStarterPair(cr);
-                const chosenSt = stA || stB;
-                const chosenSide = stA ? "A" : (stB ? "B" : "");
-                if (!chosenSt || !chosenSide) continue;
+        for (const drv of allDrives) {
+          const offTeam = normalizeNflTeamAbbr(drv.team?.abbreviation);
+          const defTeam = gameTeams.find(t => t && t !== offTeam) || "";
 
-                if (cr.nullified) {
-                  if (Math.abs(cr.pts) > 0.001) {
+          for (const play of (drv.plays || [])) {
+            const qtr = Number(play.period?.number || 1);
+            const clkParts = String(play.clock?.displayValue || "15:00").split(":");
+            const secsLeftInQtr = (Number(clkParts[0] || 0) * 60) + Number(clkParts[1] || 0);
+            const elapsedGameSecs = Math.max(0, (qtr - 1) * 900 + (900 - secsLeftInQtr));
+            const fracOfGame = Math.min(1.15, elapsedGameSecs / 3600);
+            const realTs = kickoffMs ? (kickoffMs + fracOfGame * gameDurationMs) : elapsedGameSecs * 1000;
+            const clockTag = `Q${qtr} ${play.clock?.displayValue || ""}`.trim();
+
+            const credits = parsePlayFantasyCredits(play, effectiveScoring, textMatchers, true);
+            for (const cr of credits) {
+              const { stA, stB } = resolveCreditStarterPair(cr);
+              const chosenSt = stA || stB;
+              const chosenSide = stA ? "A" : (stB ? "B" : "");
+              if (!chosenSt || !chosenSide) continue;
+
+              // Guard against defensive players who share an initial+last name with a starter (e.g. LB K.Murray in DAL@PHI vs QB K.Murray in ARI@NO)
+              if (chosenSt.nflTeam && gameTeams.length >= 2 && !gameTeams.includes(chosenSt.nflTeam)) {
+                continue;
+              }
+
+              if (cr.nullified) {
+                if (Math.abs(cr.pts) > 0.001) {
+                  nullifiedEvents.push({
+                    realTs,
+                    elapsedGameSecs,
+                    clockTag,
+                    gameLabel,
+                    side: chosenSide,
+                    ownerName: chosenSide === "A" ? metaA.name : metaB.name,
+                    playerName: chosenSt.name,
+                    shortPlayerName: chosenSt.shortName || chosenSt.name,
+                    pos: chosenSt.pos,
+                    desc: cr.desc,
+                    ptsLost: cr.pts,
+                    penaltyReason: cr.penaltyReason || "Penalty",
+                    playText: cr.fullText || String(play.text || "")
+                  });
+                }
+                continue;
+              }
+
+              if (!chosenSt.nflTeam && offTeam) chosenSt.nflTeam = offTeam;
+              chosenSt.rawPts += cr.pts;
+              chosenSt.events.push({
+                realTs,
+                elapsedGameSecs,
+                clockTag,
+                gameLabel,
+                playerName: chosenSt.name,
+                shortPlayerName: chosenSt.shortName || chosenSt.name,
+                desc: cr.desc,
+                rawPts: cr.pts,
+                side: chosenSide,
+                playText: cr.fullText || String(play.text || "")
+              });
+            }
+
+            const penStatus = isNullifiedPlay(play);
+            const pLower = String(play.text || "").toLowerCase();
+            const tLower = String(play.type?.text || "").toLowerCase();
+            if (defTeam && (lookupA.defByTeam[defTeam] || lookupB.defByTeam[defTeam])) {
+              let defPts = 0;
+              let defDesc = "";
+              if (tLower.includes("sack") || pLower.includes(" sacked ")) {
+                defPts += Number(effectiveScoring?.sack ?? 1);
+                defDesc = "Sack";
+              }
+              if (tLower.includes("interception") || pLower.includes("intercepted")) {
+                defPts += Number(effectiveScoring?.int ?? 2);
+                defDesc = defDesc ? `${defDesc} + Interception` : "Interception";
+              }
+              if (pLower.includes("fumble") && pLower.includes("recovered by") && pLower.includes("lost")) {
+                defPts += Number(effectiveScoring?.fum_rec ?? 2);
+                defDesc = defDesc ? `${defDesc} + Fumble Recovery` : "Fumble Recovery";
+              }
+              if ((play.scoringPlay || penStatus.nullified) && (tLower.includes("touchdown") || pLower.includes("touchdown")) && (tLower.includes("interception") || tLower.includes("fumble") || tLower.includes("punt return") || tLower.includes("kickoff return") || tLower.includes("blocked"))) {
+                defPts += Number(effectiveScoring?.def_td ?? 6);
+                defDesc = "Defensive TD";
+              }
+              if (tLower.includes("safety") || pLower.includes(" safety")) {
+                defPts += Number(effectiveScoring?.safe ?? 2);
+                defDesc = "Safety";
+              }
+              if (defPts !== 0) {
+                if (penStatus.nullified) {
+                  if (lookupA.defByTeam[defTeam]) {
+                    const dA = lookupA.defByTeam[defTeam];
                     nullifiedEvents.push({
                       realTs,
                       elapsedGameSecs,
                       clockTag,
                       gameLabel,
-                      side: chosenSide,
-                      ownerName: chosenSide === "A" ? metaA.name : metaB.name,
-                      playerName: chosenSt.name,
-                      pos: chosenSt.pos,
-                      desc: cr.desc,
-                      ptsLost: cr.pts,
-                      penaltyReason: cr.penaltyReason || "Penalty",
-                      playText: cr.fullText || String(play.text || "")
+                      side: "A",
+                      ownerName: metaA.name,
+                      playerName: dA.name,
+                      shortPlayerName: dA.name,
+                      pos: "DEF",
+                      desc: defDesc,
+                      ptsLost: defPts,
+                      penaltyReason: penStatus.reason || "Penalty",
+                      playText: String(play.text || "")
                     });
                   }
-                  continue;
-                }
-
-                if (!chosenSt.nflTeam && offTeam) chosenSt.nflTeam = offTeam;
-                chosenSt.rawPts += cr.pts;
-                chosenSt.events.push({
-                  realTs,
-                  elapsedGameSecs,
-                  clockTag,
-                  gameLabel,
-                  playerName: chosenSt.name,
-                  desc: cr.desc,
-                  rawPts: cr.pts,
-                  side: chosenSide,
-                  playText: cr.fullText || String(play.text || "")
-                });
-              }
-
-              const penStatus = isNullifiedPlay(play);
-              const pLower = String(play.text || "").toLowerCase();
-              const tLower = String(play.type?.text || "").toLowerCase();
-              if (defTeam && (lookupA.defByTeam[defTeam] || lookupB.defByTeam[defTeam])) {
-                let defPts = 0;
-                let defDesc = "";
-                if (tLower.includes("sack") || pLower.includes(" sacked ")) {
-                  defPts += Number(seasonObj.scoring_settings?.sack ?? 1);
-                  defDesc = "Sack";
-                }
-                if (tLower.includes("interception") || pLower.includes("intercepted")) {
-                  defPts += Number(seasonObj.scoring_settings?.int ?? 2);
-                  defDesc = defDesc ? `${defDesc} + INT` : "Interception";
-                }
-                if (pLower.includes("fumble") && pLower.includes("recovered by") && pLower.includes("lost")) {
-                  defPts += Number(seasonObj.scoring_settings?.fum_rec ?? 2);
-                  defDesc = defDesc ? `${defDesc} + Fum Rec` : "Fumble Rec";
-                }
-                if ((play.scoringPlay || penStatus.nullified) && (tLower.includes("touchdown") || pLower.includes("touchdown")) && (tLower.includes("interception") || tLower.includes("fumble") || tLower.includes("punt return") || tLower.includes("kickoff return") || tLower.includes("blocked"))) {
-                  defPts += Number(seasonObj.scoring_settings?.def_td ?? 6);
-                  defDesc = "D/ST TD";
-                }
-                if (tLower.includes("safety") || pLower.includes(" safety")) {
-                  defPts += Number(seasonObj.scoring_settings?.safe ?? 2);
-                  defDesc = "Safety";
-                }
-                if (defPts !== 0) {
-                  if (penStatus.nullified) {
-                    if (lookupA.defByTeam[defTeam]) {
-                      const dA = lookupA.defByTeam[defTeam];
-                      nullifiedEvents.push({
-                        realTs,
-                        elapsedGameSecs,
-                        clockTag,
-                        gameLabel,
-                        side: "A",
-                        ownerName: metaA.name,
-                        playerName: dA.name,
-                        pos: "DEF",
-                        desc: defDesc,
-                        ptsLost: defPts,
-                        penaltyReason: penStatus.reason || "Penalty",
-                        playText: String(play.text || "")
-                      });
-                    }
-                    if (lookupB.defByTeam[defTeam]) {
-                      const dB = lookupB.defByTeam[defTeam];
-                      nullifiedEvents.push({
-                        realTs,
-                        elapsedGameSecs,
-                        clockTag,
-                        gameLabel,
-                        side: "B",
-                        ownerName: metaB.name,
-                        playerName: dB.name,
-                        pos: "DEF",
-                        desc: defDesc,
-                        ptsLost: defPts,
-                        penaltyReason: penStatus.reason || "Penalty",
-                        playText: String(play.text || "")
-                      });
-                    }
-                  } else {
-                    if (lookupA.defByTeam[defTeam]) {
-                      const dA = lookupA.defByTeam[defTeam];
-                      dA.rawPts += defPts;
-                      dA.events.push({ realTs, elapsedGameSecs, clockTag, gameLabel, playerName: dA.name, desc: defDesc, rawPts: defPts, side: "A" });
-                    }
-                    if (lookupB.defByTeam[defTeam]) {
-                      const dB = lookupB.defByTeam[defTeam];
-                      dB.rawPts += defPts;
-                      dB.events.push({ realTs, elapsedGameSecs, clockTag, gameLabel, playerName: dB.name, desc: defDesc, rawPts: defPts, side: "B" });
-                    }
+                  if (lookupB.defByTeam[defTeam]) {
+                    const dB = lookupB.defByTeam[defTeam];
+                    nullifiedEvents.push({
+                      realTs,
+                      elapsedGameSecs,
+                      clockTag,
+                      gameLabel,
+                      side: "B",
+                      ownerName: metaB.name,
+                      playerName: dB.name,
+                      shortPlayerName: dB.name,
+                      pos: "DEF",
+                      desc: defDesc,
+                      ptsLost: defPts,
+                      penaltyReason: penStatus.reason || "Penalty",
+                      playText: String(play.text || "")
+                    });
+                  }
+                } else {
+                  if (lookupA.defByTeam[defTeam]) {
+                    const dA = lookupA.defByTeam[defTeam];
+                    dA.rawPts += defPts;
+                    dA.events.push({ realTs, elapsedGameSecs, clockTag, gameLabel, playerName: dA.name, shortPlayerName: dA.name, desc: defDesc, rawPts: defPts, side: "A", playText: String(play.text || "") });
+                  }
+                  if (lookupB.defByTeam[defTeam]) {
+                    const dB = lookupB.defByTeam[defTeam];
+                    dB.rawPts += defPts;
+                    dB.events.push({ realTs, elapsedGameSecs, clockTag, gameLabel, playerName: dB.name, shortPlayerName: dB.name, desc: defDesc, rawPts: defPts, side: "B", playText: String(play.text || "") });
                   }
                 }
               }
             }
           }
+        }
 
-          for (const tm of gameTeams) {
-            for (const [side, lk] of [["A", lookupA], ["B", lookupB]]) {
-              const dSt = lk.defByTeam[tm];
-              if (!dSt) continue;
-              const rem = dSt.finalPts - dSt.rawPts;
-              if (Math.abs(rem) > 0.01) {
-                const qSlice = rem / 4;
-                for (let q = 1; q <= 4; q++) {
-                  const qElapsed = q * 900;
-                  const qTs = kickoffMs ? (kickoffMs + (q / 4) * gameDurationMs) : qElapsed * 1000;
-                  dSt.events.push({
-                    realTs: qTs,
-                    elapsedGameSecs: qElapsed,
-                    clockTag: `End Q${q}`,
-                    gameLabel,
-                    playerName: dSt.name,
-                    desc: "PA / Yardage Pace",
-                    rawPts: qSlice,
-                    side,
-                    playText: ""
-                  });
-                }
-                dSt.rawPts = dSt.finalPts;
-              }
+        // Single clean end-of-game Points/Yards Allowed adjustment for D/ST (instead of 4 pace steps)
+        for (const tm of gameTeams) {
+          for (const [side, lk] of [["A", lookupA], ["B", lookupB]]) {
+            const dSt = lk.defByTeam[tm];
+            if (!dSt) continue;
+            const rem = dSt.finalPts - dSt.rawPts;
+            if (Math.abs(rem) > 0.01) {
+              const endGameTs = kickoffMs ? (kickoffMs + gameDurationMs) : 3600 * 1000;
+              dSt.events.push({
+                realTs: endGameTs,
+                elapsedGameSecs: 3600,
+                clockTag: "Final",
+                gameLabel,
+                playerName: dSt.name,
+                shortPlayerName: dSt.name,
+                desc: "Points/Yards Allowed",
+                rawPts: rem,
+                side,
+                playText: ""
+              });
+              dSt.rawPts = dSt.finalPts;
             }
           }
-        } catch (e) {
-          // Skip individual game summary failure gracefully
         }
-      }));
+      }
 
       allGameWindows.sort((a, b) => a.kickoffMs - b.kickoffMs);
       const sundayWindow = allGameWindows.find(w => {
@@ -18879,89 +19021,20 @@
           if (seen.has(st)) continue;
           seen.add(st);
           if (st.events.length === 0) {
-            // Fallback scan across rawWeekGames plays for this starter's last name if primary drive pass missed
-            const nameTokens = String(st.name || "").replace(/\b(jr|sr|ii|iii|iv|v)\.?\b/gi, "").trim().split(/\s+/).filter(Boolean);
-            const lastTok = nameTokens.length > 0 ? nameTokens[nameTokens.length - 1] : "";
-            const firstInitTok = nameTokens.length > 0 ? nameTokens[0][0] : "";
-            const fallbackEvents = [];
-            if (lastTok.length >= 2 && st.pos !== "DEF" && st.pos !== "K") {
-              const lastEsc = lastTok.replace(/[-/\\^$*+?.()[\]{}]/g, "\\$&");
-              const initEsc = firstInitTok.replace(/[-/\\^$*+?.()[\]{}]/g, "\\$&");
-              const pRx = new RegExp(`\b(?:${initEsc}[a-z]*\.?\s*)?${lastEsc}\b`, "i");
-              for (const g of rawWeekGames) {
-                const gParts = String(g.shortName || "").split(/\s+@\s+|\s+vs\.?\s+/i).map(x => normalizeNflTeamAbbr(x));
-                const win = (gParts[0] && gameWindowByTeam[gParts[0]]) || (gParts[1] && gameWindowByTeam[gParts[1]]) || sundayWindow;
-                const span = Math.max(3600000, win.endTs - win.kickoffMs);
-                for (const drv of (g.drives || [])) {
-                  for (const p of (drv.plays || [])) {
-                    const pText = String(p.text || "");
-                    if (!pRx.test(pText)) continue;
-                    const qtr = Number(p.period || 1);
-                    const clkParts = String(p.clock || "15:00").split(":");
-                    const secsLeft = (Number(clkParts[0] || 0) * 60) + Number(clkParts[1] || 0);
-                    const elapsedGameSecs = Math.max(0, (qtr - 1) * 900 + (900 - secsLeft));
-                    const frac = Math.min(1.15, elapsedGameSecs / 3600);
-                    const isTd = Boolean(p.scoringPlay) || /\btouchdown\b/i.test(pText);
-                    const ydM = pText.match(/\bfor\s+(-?\d+)\s+yard/i);
-                    const yds = ydM ? Number(ydM[1]) : Number(p.statYardage || 0);
-                    const isPassRec = /\bpass\b.*?\bto\b/i.test(pText) && !/\bincomplete\b/i.test(pText) && !/\bintercepted\b/i.test(pText);
-                    const isRush = !isPassRec && /\b(up the middle|left end|right end|left tackle|right tackle|left guard|right guard|scrambles)\b/i.test(pText);
-                    if (!isPassRec && !isRush) continue;
-                    const rawP = isPassRec
-                      ? (1 + yds * 0.1 + (isTd ? 6 : 0))
-                      : (yds * 0.1 + (isTd ? 6 : 0));
-                    fallbackEvents.push({
-                      realTs: win.kickoffMs + frac * span,
-                      elapsedGameSecs,
-                      clockTag: `Q${qtr} ${p.clock || ""}`.trim(),
-                      gameLabel: g.shortName || win.gameLabel || "NFL Game",
-                      playerName: st.name,
-                      desc: isPassRec
-                        ? (isTd ? `${yds}yd TD rec` : `${yds}yd rec`)
-                        : (isTd ? `${yds}yd TD rush` : `${yds}yd rush`),
-                      rawPts: rawP,
-                      side,
-                      playText: pText
-                    });
-                  }
-                }
-              }
-            }
-            if (fallbackEvents.length > 0) {
-              const fbRawSum = fallbackEvents.reduce((accV, evV) => accV + Number(evV.rawPts || 0), 0);
-              const fbScale = Math.abs(fbRawSum) > 0.05 ? (st.finalPts / fbRawSum) : 1;
-              let fbAcc = 0;
-              fallbackEvents.forEach((ev, idx) => {
-                const delta = idx === fallbackEvents.length - 1
-                  ? (st.finalPts - fbAcc)
-                  : Number((Number(ev.rawPts || 0) * fbScale).toFixed(4));
-                fbAcc += delta;
-                rawScoringEvents.push({
-                  ...ev,
-                  playText: ev.playText || "",
-                  ptsDelta: delta
-                });
-              });
-              continue;
-            }
             if (Math.abs(st.finalPts) > 0.001) {
               const win = (st.nflTeam && gameWindowByTeam[st.nflTeam]) ? gameWindowByTeam[st.nflTeam] : sundayWindow;
-              const span = Math.max(3600000, win.endTs - win.kickoffMs);
-              const steps = 4;
-              const slice = st.finalPts / steps;
-              for (let sIdx = 1; sIdx <= steps; sIdx++) {
-                const frac = sIdx / steps;
-                rawScoringEvents.push({
-                  realTs: win.kickoffMs + frac * span,
-                  elapsedGameSecs: sIdx * 900,
-                  clockTag: `Q${sIdx}`,
-                  gameLabel: win.gameLabel || st.nflTeam || "Game Pace",
-                  playerName: st.name,
-                  desc: `${st.pos} unmapped boxscore pace (est.)`,
-                  ptsDelta: slice,
-                  side
-                });
-              }
+              rawScoringEvents.push({
+                realTs: win.endTs,
+                elapsedGameSecs: 3600,
+                clockTag: "Final",
+                gameLabel: win.gameLabel || st.nflTeam || "Final",
+                playerName: st.name,
+                shortPlayerName: st.shortName || st.name,
+                desc: "Boxscore Total",
+                ptsDelta: st.finalPts,
+                side,
+                playText: ""
+              });
             }
             continue;
           }
@@ -18975,6 +19048,7 @@
             if (Math.abs(delta) > 0.001) {
               rawScoringEvents.push({
                 ...ev,
+                shortPlayerName: ev.shortPlayerName || st.shortName || ev.playerName,
                 playText: ev.playText || "",
                 ptsDelta: delta
               });
@@ -18988,13 +19062,20 @@
 
       nullifiedEvents.sort((a, b) => a.realTs - b.realTs || a.elapsedGameSecs - b.elapsedGameSecs);
       const combinedTimelineEvents = [
-        ...rawScoringEvents.map(ev => ({ ...ev, isNullified: false, nullifiedPtsLost: 0, penaltyReason: "", playText: "" })),
+        ...rawScoringEvents.map(ev => ({
+          ...ev,
+          isNullified: false,
+          nullifiedPtsLost: 0,
+          penaltyReason: "",
+          playText: ev.playText || ""
+        })),
         ...nullifiedEvents.map(nev => ({
           realTs: nev.realTs,
           elapsedGameSecs: nev.elapsedGameSecs,
           clockTag: nev.clockTag,
           gameLabel: nev.gameLabel,
           playerName: nev.playerName,
+          shortPlayerName: nev.shortPlayerName || nev.playerName,
           desc: nev.desc,
           ptsDelta: 0,
           side: nev.side,
@@ -19039,6 +19120,7 @@
           clockTag: "Kickoff",
           gameLabel: "",
           playerName: "Kickoff",
+          shortPlayerName: "Kickoff",
           desc: "Matchup begins",
           ptsDelta: 0,
           side: "",
@@ -19069,6 +19151,7 @@
           clockTag: ev.clockTag,
           gameLabel: ev.gameLabel,
           playerName: ev.playerName,
+          shortPlayerName: ev.shortPlayerName || ev.playerName,
           desc: ev.desc,
           ptsDelta: ev.ptsDelta,
           side: ev.side,
@@ -19154,12 +19237,10 @@
         `;
       }).join("");
 
-      // Place X-axis ticks evenly by visual X position (0%, 25%, 50%, 75%, 100%) and skip any label that would overlap
       const xTickFracs = [0, 0.25, 0.5, 0.75, 1];
       let lastLabelRightX = -Infinity;
       const xLabels = xTickFracs.map((frac, tIdx) => {
         const targetX = padL + frac * plotW;
-        // Find event whose tNorm is closest to frac
         let bestEv = st.events[0];
         let bestDist = Infinity;
         for (const ev of st.events) {
@@ -19186,7 +19267,6 @@
         `;
       }).join("");
 
-      // Render small red penalty markers on the timeline for nullified plays reached so far
       const nullifiedMarkersSvg = st.events
         .slice(1, clampedIdx + 1)
         .filter(ev => ev.isNullified)
@@ -19213,34 +19293,54 @@
 
       if (banner) {
         const ownerTag = cur.side === "A" ? st.metaA.name : (cur.side === "B" ? st.metaB.name : "");
-        let playSummary = `<strong>Kickoff</strong> • Ready to replay`;
-        let nullifiedDetailHtml = "";
+        const ownerColor = cur.side === "A" ? "#63a4db" : (cur.side === "B" ? "#e0b354" : "var(--text-primary)");
+        const displayName = cur.shortPlayerName || cur.playerName || "";
+        const gameMeta = `${cur.gameLabel ? cur.gameLabel : ""}${cur.clockTag ? `${cur.gameLabel ? " • " : ""}${cur.clockTag}` : ""}`;
+
+        let mainPlayRowHtml = `<div style="font-size:13px; font-weight:700; color:var(--text-primary); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">Kickoff • Matchup begins</div>`;
+        let penaltySubHtml = "";
+
         if (cur.side && cur.isNullified) {
           const voidedSign = cur.nullifiedPtsLost >= 0 ? "+" : "";
-          playSummary = `<span class="badge badge-loss" style="font-size:9.5px; padding:1px 5px; margin-right:4px;">🚩 NULLIFIED (0.00 pts)</span><strong>${ownerTag}</strong> • ${cur.playerName} (${cur.desc}, <span style="color:var(--loss); text-decoration:line-through; font-weight:700;">${voidedSign}${cur.nullifiedPtsLost.toFixed(2)} voided</span> — ${cur.penaltyReason})`;
-          if (cur.playText) {
-            nullifiedDetailHtml = `<div style="font-size:10.5px; color:var(--text-secondary); margin-top:4px; padding-top:4px; border-top:1px dashed var(--border); line-height:1.3;">${cur.playText}</div>`;
-          }
+          mainPlayRowHtml = `
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:nowrap;">
+              <div style="font-size:13px; font-weight:700; color:var(--text-primary); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; min-width:0;">
+                <span class="badge badge-loss" style="font-size:9px; padding:1px 5px; margin-right:4px;">🚩 VOID</span>${displayName}, ${cur.desc}
+              </div>
+              <span style="color:var(--loss); text-decoration:line-through; font-weight:700; font-size:12.5px; white-space:nowrap; flex-shrink:0; font-variant-numeric:tabular-nums;">${voidedSign}${cur.nullifiedPtsLost.toFixed(2)}</span>
+            </div>
+          `;
+          penaltySubHtml = `<div style="font-size:10.5px; color:var(--loss); margin-top:3px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">Penalty: ${cur.penaltyReason || "Nullified"}</div>`;
         } else if (cur.side) {
           const sign = cur.ptsDelta >= 0 ? "+" : "";
-          playSummary = `<strong>${ownerTag}</strong> • ${cur.playerName} (${cur.desc}, <span style="color:${cur.ptsDelta >= 0 ? "var(--win)" : "var(--loss)"}; font-weight:700;">${sign}${cur.ptsDelta.toFixed(2)}</span>)`;
-          if (cur.playText) {
-            nullifiedDetailHtml = `<div style="font-size:10.5px; color:var(--text-secondary); margin-top:4px; padding-top:4px; border-top:1px dashed var(--border); line-height:1.3;">${cur.playText}</div>`;
-          }
+          const ptsColor = cur.ptsDelta >= 0 ? "var(--win)" : "var(--loss)";
+          mainPlayRowHtml = `
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:nowrap;">
+              <div style="font-size:13px; font-weight:700; color:var(--text-primary); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; min-width:0;">
+                ${displayName}, ${cur.desc}
+              </div>
+              <span style="color:${ptsColor}; font-weight:800; font-size:13px; white-space:nowrap; flex-shrink:0; font-variant-numeric:tabular-nums;">${sign}${cur.ptsDelta.toFixed(2)}</span>
+            </div>
+          `;
         }
+
         banner.innerHTML = `
-          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; font-size:11.5px;">
-            <div>${playSummary}</div>
-            <div style="font-variant-numeric:tabular-nums; font-weight:700;">
+          ${cur.side ? `
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; font-size:11px; margin-bottom:3px; flex-wrap:nowrap;">
+              <strong style="color:${ownerColor}; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${ownerTag}</strong>
+              <span style="color:var(--text-muted); white-space:nowrap; flex-shrink:0;">${gameMeta}</span>
+            </div>
+          ` : ""}
+          ${mainPlayRowHtml}
+          ${penaltySubHtml}
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; margin-top:5px; padding-top:5px; border-top:1px dashed var(--border); font-size:11px;">
+            <div style="font-variant-numeric:tabular-nums; font-weight:700; white-space:nowrap;">
               <span style="color:#63a4db;">${st.metaA.name}: ${cur.cumA.toFixed(2)}</span>
               <span style="color:var(--text-muted); margin:0 5px;">|</span>
               <span style="color:#e0b354;">${st.metaB.name}: ${cur.cumB.toFixed(2)}</span>
             </div>
+            <div style="font-size:10px; color:var(--text-muted); white-space:nowrap;">Play ${clampedIdx} of ${st.events.length - 1}</div>
           </div>
-          <div style="font-size:10px; color:var(--text-muted); margin-top:2px;">
-            Play ${clampedIdx} of ${st.events.length - 1}${cur.gameLabel ? ` • ${cur.gameLabel}` : ""}${cur.clockTag ? ` (${cur.clockTag})` : ""}
-          </div>
-          ${nullifiedDetailHtml}
         `;
       }
     }
