@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="League Ledger" />
-  <title>League Ledger V5.74 — Multi-Season Analytics</title>
+  <title>League Ledger V5.75 — Multi-Season Analytics</title>
   <style>
     :root {
       color-scheme: dark;
@@ -2017,7 +2017,36 @@
       font-size: 11px;
     }
 
-    /* Always-on-top Floating AI Chatbot */
+    /* Always-on-top Floating Feedback & AI Chatbot Stack */
+    .feedback-fab {
+      position: fixed;
+      right: 14px;
+      bottom: calc(var(--nav-height) + 58px);
+      z-index: 55;
+      background: var(--bg-surface);
+      color: var(--accent);
+      border: 1px solid rgba(99, 164, 219, 0.55);
+      border-radius: 999px;
+      padding: 8px 13px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+      transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.1s ease;
+    }
+
+    .feedback-fab:hover {
+      background: var(--bg-hover);
+      border-color: var(--accent);
+    }
+
+    .feedback-fab:active {
+      transform: scale(0.97);
+    }
+
     .ai-fab {
       position: fixed;
       right: 14px;
@@ -2720,6 +2749,10 @@
       bottom: 14px;
     }
 
+    body.view-landing .feedback-fab {
+      bottom: 60px;
+    }
+
     .home-landing-hub {
       max-width: 560px;
       margin: 12px auto 24px auto;
@@ -2845,7 +2878,7 @@
 
   <div class="app-top-banner" id="topAppBanner">
     <span>League Ledger</span>
-    <span class="version-pill" id="appVersionBadge">V5.74 Beta Build</span>
+    <span class="version-pill" id="appVersionBadge">V5.75 Beta Build</span>
   </div>
 
   <div id="loadingSplashScreen" class="loading-splash hidden" role="status" aria-live="polite">
@@ -3651,7 +3684,12 @@
     </div>
   </main>
 
-  <!-- ALWAYS-ON-TOP FLOATING AI ANALYST BUTTON & EXPANDABLE DRAWER -->
+  <!-- ALWAYS-ON-TOP FLOATING FEEDBACK & AI ANALYST BUTTONS -->
+  <button id="feedbackFabBtn" class="feedback-fab" onclick="openFeedbackTallyForm()" title="Send Beta Feedback or Report a Bug">
+    <span>💬</span>
+    <span>Feedback</span>
+  </button>
+
   <button id="aiFabBtn" class="ai-fab" onclick="toggleAiDrawer(true)" title="Open League AI Analyst">
     <span>🤖</span>
     <span>AI Analyst</span>
@@ -4218,7 +4256,7 @@
     /* ==========================================================================
        1. HARDCODED LEAGUE ID, CACHE KEYS & AUTOMATIC THEME SYNC
        ========================================================================== */
-    const APP_VERSION = "V5.74";
+    const APP_VERSION = "V5.75";
     const CUSTOM_RULES_LEAGUE_ID = "";
     const TALLY_FEEDBACK_URL = "https://tally.so/r/Vp0dxE";
     const SLEEPER_BASE = "https://api.sleeper.app/v1";
@@ -16353,13 +16391,16 @@
     function toggleAiDrawer(open) {
       const drawer = document.getElementById("aiDrawer");
       const fab = document.getElementById("aiFabBtn");
+      const fbFab = document.getElementById("feedbackFabBtn");
       if (open) {
         drawer.classList.remove("hidden");
         fab.classList.add("hidden");
+        if (fbFab) fbFab.classList.add("hidden");
         setTimeout(() => document.getElementById("chatInput").focus(), 50);
       } else {
         drawer.classList.add("hidden");
         fab.classList.remove("hidden");
+        if (fbFab) fbFab.classList.remove("hidden");
       }
     }
 
