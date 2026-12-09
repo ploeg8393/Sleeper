@@ -2845,7 +2845,7 @@
 
   <div class="app-top-banner" id="topAppBanner">
     <span>League Ledger</span>
-    <span class="version-pill" id="appVersionBadge">V5.74</span>
+    <span class="version-pill" id="appVersionBadge">V5.74 Beta Build</span>
   </div>
 
   <div id="loadingSplashScreen" class="loading-splash hidden" role="status" aria-live="polite">
@@ -2893,25 +2893,15 @@
       <div class="pw-gate-icon">🏈</div>
       <div class="card-title" style="margin-bottom:6px;">Enter a Sleeper or ESPN League ID</div>
       <p style="font-size:12.5px; color:var(--text-secondary); margin-bottom:14px; line-height:1.45;">
-        Automatically detects <strong>Sleeper</strong> or public <strong>ESPN</strong> leagues. Enter your League ID below, or try a sample league right away:
+        Automatically detects <strong>Sleeper</strong> or public <strong>ESPN</strong> leagues. Enter your League ID below to load your league history:
       </p>
-      <div style="display:flex; gap:8px; justify-content:center; margin-bottom:10px;">
+      <div style="display:flex; gap:8px; justify-content:center; margin-bottom:12px;">
         <input type="text" id="emptyStateLeagueInput" class="grow" placeholder="Sleeper or ESPN League ID"
           style="text-align:center;"
           onkeydown="if(event.key==='Enter') applyEmptyStateLeagueId()" />
         <button class="btn-primary" onclick="applyEmptyStateLeagueId()">Load League</button>
       </div>
-      <div style="display:flex; align-items:center; justify-content:center; gap:7px; flex-wrap:wrap; margin-bottom:10px;">
-        <button type="button" class="btn-icon" onclick="loadDemoSampleLeague('SLEEPER')" style="border-color:rgba(76,195,138,0.45); color:var(--win);">
-          <span>⚡</span>
-          <span>Try Sample Sleeper League</span>
-        </button>
-        <button type="button" class="btn-icon" onclick="loadDemoSampleLeague('ESPN')" style="border-color:rgba(229,115,115,0.45); color:var(--loss);">
-          <span>⚡</span>
-          <span>Try Sample ESPN League</span>
-        </button>
-      </div>
-      <div style="display:flex; align-items:center; justify-content:center; gap:8px; flex-wrap:wrap; padding-top:8px; border-top:1px dashed var(--border);">
+      <div style="display:flex; align-items:center; justify-content:center; gap:8px; flex-wrap:wrap; padding-top:10px; border-top:1px dashed var(--border);">
         <button type="button" class="btn-icon" id="emptyEspnConnectBtn" onclick="connectEspnAccount()">
           <span>🔑</span>
           <span id="emptyEspnConnectLabel">Connect ESPN Account</span>
@@ -3937,14 +3927,6 @@
             <button class="btn-primary" onclick="applyLeagueIdChange()">Load League</button>
           </div>
           <div id="leagueIdError" class="hidden" style="color:var(--loss); font-size:12px; font-weight:600; margin-bottom:8px;"></div>
-          <div style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:8px;">
-            <button type="button" class="btn-icon" onclick="loadDemoSampleLeague('SLEEPER')" style="font-size:11.5px; border-color:rgba(76,195,138,0.45); color:var(--win);">
-              ⚡ Sample Sleeper League
-            </button>
-            <button type="button" class="btn-icon" onclick="loadDemoSampleLeague('ESPN')" style="font-size:11.5px; border-color:rgba(229,115,115,0.45); color:var(--loss);">
-              ⚡ Sample ESPN League
-            </button>
-          </div>
           <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; padding-top:8px; border-top:1px solid var(--border);">
             <span style="font-size:11px; color:var(--text-secondary);" id="activeLeagueIdLabel">Active ID: None</span>
             <div style="display:flex; gap:6px; align-items:center;">
@@ -4239,8 +4221,6 @@
     const APP_VERSION = "V5.74";
     const CUSTOM_RULES_LEAGUE_ID = "";
     const TALLY_FEEDBACK_URL = "https://tally.so/r/Vp0dxE";
-    const SAMPLE_SLEEPER_LEAGUE_ID = "1048341695713574912";
-    const SAMPLE_ESPN_LEAGUE_ID = "327412451";
     const SLEEPER_BASE = "https://api.sleeper.app/v1";
     const ESPN_BASE = "https://lm-api-reads.fantasy.espn.com/apis/v3/games/ffl";
     const FONT_SCALE_STORAGE_KEY = "sleeper_vault_font_scale_v1";
@@ -4257,22 +4237,12 @@
       const deviceLabel = `${isMobile ? "Mobile" : "Desktop"} (${window.innerWidth}x${window.innerHeight})`;
 
       const params = new URLSearchParams({
-        version: APP_VERSION,
+        version: `${APP_VERSION} Beta Build`,
         tab: tabLabel,
         platform: platformLabel,
         device: deviceLabel
       });
       window.open(`${TALLY_FEEDBACK_URL}?${params.toString()}`, "_blank", "noopener");
-    }
-
-    function loadDemoSampleLeague(platform) {
-      const p = String(platform || "SLEEPER").toUpperCase();
-      hideError();
-      if (p === "ESPN") {
-        setActiveLeagueId(SAMPLE_ESPN_LEAGUE_ID, "leagueIdError", "ESPN");
-      } else {
-        setActiveLeagueId(SAMPLE_SLEEPER_LEAGUE_ID, "leagueIdError", "SLEEPER");
-      }
     }
 
     let activeLeagueIdState = "";
