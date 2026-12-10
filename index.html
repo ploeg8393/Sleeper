@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="League Ledger" />
-  <title>League Ledger V5.89 — Multi-Season Analytics</title>
+  <title>League Ledger V5.90 — Multi-Season Analytics</title>
   <style>
     :root {
       color-scheme: dark;
@@ -3457,7 +3457,7 @@
 
   <div class="app-top-banner" id="topAppBanner">
     <span>League Ledger</span>
-    <span class="version-pill" id="appVersionBadge">V5.89 Beta Build</span>
+    <span class="version-pill" id="appVersionBadge">V5.90 Beta Build</span>
   </div>
 
   <div id="loadingSplashScreen" class="loading-splash hidden" role="status" aria-live="polite">
@@ -4395,6 +4395,59 @@
               <tbody id="draftAvgPickRdBody"></tbody>
             </table>
           </div>
+          <p style="font-size:11px; color:var(--text-secondary); margin-top:6px; margin-bottom:16px;">
+            Tap any manager row above to view the first 7 rounds of every draft they have participated in.
+          </p>
+
+          <!-- Expected Next Move Box -->
+          <div style="background:var(--bg-subtle); border:1px solid var(--border-strong); border-radius:9px; padding:11px 12px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:8px;">
+              <div>
+                <div style="font-size:12.5px; font-weight:800; text-transform:uppercase; letter-spacing:0.03em; color:var(--text-primary);">
+                  Expected Next Move
+                </div>
+                <div style="font-size:11px; color:var(--text-secondary);" id="expectedNextMoveSub">
+                  Select a 1st-round position (and optional 2nd-round position) to see each manager's next-round tendencies.
+                </div>
+              </div>
+              <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+                <label style="font-size:11px; font-weight:700; color:var(--text-secondary);">1st Rd:</label>
+                <select id="nextMoveRd1Select" onchange="renderExpectedNextMoveTable()" style="padding:5px 8px; font-size:12px;">
+                  <option value="RB" selected>RB</option>
+                  <option value="WR">WR</option>
+                  <option value="QB">QB</option>
+                  <option value="TE">TE</option>
+                </select>
+                <label style="font-size:11px; font-weight:700; color:var(--text-secondary);">2nd Rd:</label>
+                <select id="nextMoveRd2Select" onchange="renderExpectedNextMoveTable()" style="padding:5px 8px; font-size:12px;">
+                  <option value="NONE" selected>Any (Predict Rd 2)</option>
+                  <option value="RB">RB (Predict Rd 3)</option>
+                  <option value="WR">WR (Predict Rd 3)</option>
+                  <option value="QB">QB (Predict Rd 3)</option>
+                  <option value="TE">TE (Predict Rd 3)</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="table-wrap" style="margin:0;">
+              <table class="grouped-analytics-table frozen-mgr-table" data-sort-table="draftNextMove">
+                <thead>
+                  <tr class="grp-top-row">
+                    <th rowspan="2" data-col="name" onclick="sortTable('draftNextMove', 'name')">Manager</th>
+                    <th rowspan="2" class="grp-hdr-blue grp-divider" style="text-align:center;" id="nextMovePrimaryColHdr" data-col="matchCount" onclick="sortTable('draftNextMove', 'matchCount')">RB 1st</th>
+                    <th colspan="4" class="grp-hdr-green grp-divider" style="text-align:center;" id="nextMoveSecondaryGrpHdr">Expected Rd 2 Move</th>
+                  </tr>
+                  <tr class="grp-sub-row">
+                    <th class="grp-divider" style="text-align:center;" data-col="nextRbPct" onclick="sortTable('draftNextMove', 'nextRbPct')">RB</th>
+                    <th style="text-align:center;" data-col="nextWrPct" onclick="sortTable('draftNextMove', 'nextWrPct')">WR</th>
+                    <th style="text-align:center;" data-col="nextQbPct" onclick="sortTable('draftNextMove', 'nextQbPct')">QB</th>
+                    <th style="text-align:center;" data-col="nextTePct" onclick="sortTable('draftNextMove', 'nextTePct')">TE</th>
+                  </tr>
+                </thead>
+                <tbody id="draftNextMoveBody"></tbody>
+              </table>
+            </div>
+          </div>
         </div>
       </section>
 
@@ -5198,6 +5251,23 @@
     </div>
   </div>
 
+  <!-- MODAL WINDOW 12: MANAGER FIRST 7 ROUNDS DRAFT HISTORY -->
+  <div id="mgrDraftHistoryModalBackdrop" class="modal-backdrop hidden" onclick="closeModalBackdrop(event, 'mgrDraftHistoryModalBackdrop')">
+    <div class="modal-window" onclick="event.stopPropagation()" style="max-width:920px;">
+      <div class="modal-head">
+        <div>
+          <div class="card-title" id="mgrDraftHistoryModalTitle">Manager Draft History (Rounds 1–7)</div>
+          <div style="font-size:11px; color:var(--text-secondary);" id="mgrDraftHistoryModalSub">First 7 rounds across every season drafted</div>
+        </div>
+        <div style="display:flex; gap:6px; align-items:center;">
+          <select id="mgrDraftHistoryOwnerSelect" onchange="renderManagerDraftHistoryModal(this.value)" style="padding:5px 8px; font-size:12px;" aria-label="Select Manager"></select>
+          <button class="btn-icon" onclick="closeManagerDraftHistoryModal()">✕ Close</button>
+        </div>
+      </div>
+      <div class="modal-body" id="mgrDraftHistoryModalBody"></div>
+    </div>
+  </div>
+
   <!-- BOTTOM NAVIGATION (DYNAMICALLY SCOPED BY SECTION: MY LEAGUE / MY SEASON / PLAYER RESEARCH) -->
   <nav class="bottom-nav hidden" id="sectionBottomNav">
     <button class="nav-btn active" data-tab="home" data-sections="league" onclick="switchTab('home')">
@@ -5257,7 +5327,7 @@
     /* ==========================================================================
        1. HARDCODED LEAGUE ID, CACHE KEYS & AUTOMATIC THEME SYNC
        ========================================================================== */
-    const APP_VERSION = "V5.89";
+    const APP_VERSION = "V5.90";
     const CUSTOM_RULES_LEAGUE_ID = "";
     const TALLY_FEEDBACK_URL = "https://tally.so/r/Vp0dxE";
     const SLEEPER_BASE = "https://api.sleeper.app/v1";
@@ -6023,7 +6093,8 @@
         weeklyExtremes: { col: "wkFirst", dir: "desc" },
         topPosPerf: { col: "pts", dir: "desc" },
         draftTendencies: { col: "rbWr12Pct", dir: "desc" },
-        draftAvgPickRd: { col: "avgRbRd", dir: "asc" }
+        draftAvgPickRd: { col: "avgRbRd", dir: "asc" },
+        draftNextMove: { col: "matchCount", dir: "desc" }
       },
       modalInjuryDir: "desc",
       waiverIntel: {
@@ -6214,7 +6285,7 @@
       else if (tableKey === "efficiency") renderEfficiencyCard();
       else if (tableKey === "weeklyExtremes") renderWeeklyExtremesCard();
       else if (tableKey === "topPosPerf") renderTopPosPerformancesCard();
-      else if (tableKey === "draftTendencies" || tableKey === "draftAvgPickRd") renderDraftTendenciesSection(getSelectedSeason());
+      else if (tableKey === "draftTendencies" || tableKey === "draftAvgPickRd" || tableKey === "draftNextMove") renderDraftTendenciesSection(getSelectedSeason());
       else if (tableKey === "trades" || tableKey === "pickTrades") renderTradesTab();
       else if (tableKey === "adds" || tableKey === "commish") renderAddsTab();
       else if (tableKey === "draft") renderDraftAnalysis();
@@ -10184,6 +10255,7 @@
       applySelect("desktopTradeManagerSelect", `<option value="ALL">All Managers</option>` + managerOpts, 0, true);
       applySelect("desktopTradePartnerSelect", `<option value="ALL">All Trade Partners</option>` + managerOpts, 0, true);
       applySelect("desktopManagerOverviewSelect", managerOpts, 0);
+      applySelect("mgrDraftHistoryOwnerSelect", managerOpts, 0);
       if (typeof syncDesktopWireFilterDropdowns === "function") {
         syncDesktopWireFilterDropdowns();
       }
@@ -17936,7 +18008,7 @@
       const fmtRd = (val) => val !== null ? `Rd ${val.toFixed(1)}` : `<span style="color:var(--text-muted);">-</span>`;
 
       avgBody.innerHTML = avgRows.map(r => `
-        <tr>
+        <tr class="clickable-row" onclick="openManagerDraftHistoryModal('${r.user_id}')" title="View ${r.name}'s first 7 rounds across all drafts">
           <td title="${r.name}">
             <div class="manager-cell">
               ${renderAvatar(r)}
@@ -17954,6 +18026,240 @@
           <td style="text-align:center;">${fmtRd(r.avgKRd)}</td>
         </tr>
       `).join("");
+
+      renderExpectedNextMoveTable(seasonFilter);
+    }
+
+    function renderExpectedNextMoveTable(seasonFilterOverride) {
+      const tbody = document.getElementById("draftNextMoveBody");
+      const primaryHdr = document.getElementById("nextMovePrimaryColHdr");
+      const secGrpHdr = document.getElementById("nextMoveSecondaryGrpHdr");
+      if (!tbody) return;
+
+      const seasonFilter = seasonFilterOverride || getSelectedSeason();
+      const rd1Pos = (document.getElementById("nextMoveRd1Select")?.value || "RB").toUpperCase();
+      const rd2Pos = (document.getElementById("nextMoveRd2Select")?.value || "NONE").toUpperCase();
+      const isTwoStep = rd2Pos !== "NONE";
+
+      if (primaryHdr) {
+        primaryHdr.textContent = isTwoStep ? `R1 ${rd1Pos} + R2 ${rd2Pos}` : `${rd1Pos} 1st`;
+      }
+      if (secGrpHdr) {
+        secGrpHdr.textContent = isTwoStep ? "Expected Rd 3 Move" : "Expected Rd 2 Move";
+      }
+
+      const targetSeasons = seasonFilter === "ALL"
+        ? (appData.seasons || [])
+        : (appData.seasons || []).filter(s => String(s.season) === String(seasonFilter));
+
+      const mgrMap = {};
+      const ensure = (uid) => {
+        if (!mgrMap[uid]) {
+          const meta = getManagerMeta(uid);
+          mgrMap[uid] = {
+            user_id: uid,
+            name: meta.name,
+            avatar: meta.avatar,
+            matchCount: 0,
+            nextCounts: { RB: 0, WR: 0, QB: 0, TE: 0, OTHER: 0 },
+            matchedSeasons: []
+          };
+        }
+        return mgrMap[uid];
+      };
+
+      for (const s of targetSeasons) {
+        const picks = Array.isArray(s.draft_picks) ? s.draft_picks : [];
+        if (picks.length === 0) continue;
+        const ownerMap = s.roster_owner_map || {};
+
+        const byUid = {};
+        for (const pk of picks) {
+          const uid = pk.owner_id || ownerMap[pk.roster_id];
+          if (!uid) continue;
+          if (!byUid[uid]) byUid[uid] = [];
+          byUid[uid].push({
+            round: Number(pk.round || 99),
+            pickNo: Number(pk.pick_no || 999),
+            pos: String(pk.pos || getPlayerPos(pk.player_id) || "OTHER").toUpperCase()
+          });
+        }
+
+        for (const [uid, list] of Object.entries(byUid)) {
+          list.sort((a, b) => a.round - b.round || a.pickNo - b.pickNo);
+          const rec = ensure(uid);
+          const p1 = list.find(p => p.round === 1);
+          const p2 = list.find(p => p.round === 2);
+          const p3 = list.find(p => p.round === 3);
+
+          if (!isTwoStep) {
+            if (p1 && p1.pos === rd1Pos && p2) {
+              rec.matchCount += 1;
+              rec.matchedSeasons.push(`${s.season}: ${p2.pos}`);
+              if (rec.nextCounts[p2.pos] !== undefined) rec.nextCounts[p2.pos] += 1;
+              else rec.nextCounts.OTHER += 1;
+            }
+          } else {
+            if (p1 && p1.pos === rd1Pos && p2 && p2.pos === rd2Pos && p3) {
+              rec.matchCount += 1;
+              rec.matchedSeasons.push(`${s.season}: ${p3.pos}`);
+              if (rec.nextCounts[p3.pos] !== undefined) rec.nextCounts[p3.pos] += 1;
+              else rec.nextCounts.OTHER += 1;
+            }
+          }
+        }
+      }
+
+      const rawRows = Object.values(mgrMap)
+        .filter(r => isIncludedTeam(r.user_id))
+        .map(r => {
+          const d = Math.max(1, r.matchCount);
+          return {
+            ...r,
+            nextRbPct: r.matchCount > 0 ? (r.nextCounts.RB / d) * 100 : -1,
+            nextWrPct: r.matchCount > 0 ? (r.nextCounts.WR / d) * 100 : -1,
+            nextQbPct: r.matchCount > 0 ? (r.nextCounts.QB / d) * 100 : -1,
+            nextTePct: r.matchCount > 0 ? (r.nextCounts.TE / d) * 100 : -1
+          };
+        });
+
+      const rows = sortRowsGeneric(rawRows, "draftNextMove");
+      if (rows.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="6" style="color:var(--text-secondary);">No draft data available for this selection.</td></tr>`;
+        return;
+      }
+
+      const fmtNextCell = (pct, cnt, total) => {
+        if (total === 0) return `<span style="color:var(--text-muted);">-</span>`;
+        if (cnt === 0) return `<span style="color:var(--text-muted);">0%</span>`;
+        const cls = pct >= 50 ? "badge-win" : pct >= 25 ? "badge-gold" : "badge-neutral";
+        return `<span class="badge ${cls}" title="${cnt}/${total} drafts">${pct.toFixed(0)}%</span>`;
+      };
+
+      tbody.innerHTML = rows.map(r => `
+        <tr class="clickable-row" onclick="openManagerDraftHistoryModal('${r.user_id}')" title="${r.matchedSeasons.length ? r.matchedSeasons.join(', ') : 'Click to view full 7-round draft history'}">
+          <td title="${r.name}">
+            <div class="manager-cell">
+              ${renderAvatar(r)}
+              <span class="manager-name">${formatManagerShortName(r.name)}</span>
+            </div>
+          </td>
+          <td class="grp-divider" style="text-align:center;">
+            <span class="badge ${r.matchCount > 0 ? "badge-neutral" : ""}" style="${r.matchCount === 0 ? "color:var(--text-muted);" : ""}">${r.matchCount}x</span>
+          </td>
+          <td class="grp-divider" style="text-align:center;">${fmtNextCell(r.nextRbPct, r.nextCounts.RB, r.matchCount)}</td>
+          <td style="text-align:center;">${fmtNextCell(r.nextWrPct, r.nextCounts.WR, r.matchCount)}</td>
+          <td style="text-align:center;">${fmtNextCell(r.nextQbPct, r.nextCounts.QB, r.matchCount)}</td>
+          <td style="text-align:center;">${fmtNextCell(r.nextTePct, r.nextCounts.TE, r.matchCount)}</td>
+        </tr>
+      `).join("");
+    }
+
+    function openManagerDraftHistoryModal(uid) {
+      const sel = document.getElementById("mgrDraftHistoryOwnerSelect");
+      if (sel && uid && Array.from(sel.options).some(o => o.value === uid)) {
+        sel.value = uid;
+      }
+      renderManagerDraftHistoryModal(uid || sel?.value);
+      document.getElementById("mgrDraftHistoryModalBackdrop").classList.remove("hidden");
+    }
+
+    function closeManagerDraftHistoryModal() {
+      document.getElementById("mgrDraftHistoryModalBackdrop").classList.add("hidden");
+    }
+
+    function renderManagerDraftHistoryModal(uid) {
+      const body = document.getElementById("mgrDraftHistoryModalBody");
+      const titleEl = document.getElementById("mgrDraftHistoryModalTitle");
+      const subEl = document.getElementById("mgrDraftHistoryModalSub");
+      if (!body || !uid) return;
+
+      const meta = getManagerMeta(uid);
+      if (titleEl) titleEl.textContent = `${meta.name} — Draft History (Rds 1–7)`;
+
+      const seasonsDesc = [...(appData.seasons || [])].sort((a, b) => Number(b.season) - Number(a.season));
+      const rows = [];
+
+      for (const s of seasonsDesc) {
+        const picks = Array.isArray(s.draft_picks) ? s.draft_picks : [];
+        if (picks.length === 0) continue;
+        const ownerMap = s.roster_owner_map || {};
+
+        const myPicks = picks
+          .filter(pk => (pk.owner_id || ownerMap[pk.roster_id]) === uid && Number(pk.round || 99) <= 7)
+          .sort((a, b) => Number(a.round || 99) - Number(b.round || 99) || Number(a.pick_no || 999) - Number(b.pick_no || 999));
+
+        if (myPicks.length === 0) continue;
+
+        const byRound = { 1: [], 2: [], 3: [], 4: [], 5: [], 6: [], 7: [] };
+        for (const pk of myPicks) {
+          const rd = Number(pk.round);
+          if (byRound[rd]) {
+            const pos = String(pk.pos || getPlayerPos(pk.player_id) || "OTHER").toUpperCase();
+            const rawName = String(pk.player_name || getPlayerNameOnly(pk.player_id) || "").replace(/\s*\([^)]+\)\s*$/, "").trim();
+            byRound[rd].push({
+              name: rawName || getPlayerNameOnly(pk.player_id),
+              pos,
+              pickNo: Number(pk.pick_no || 0)
+            });
+          }
+        }
+        rows.push({ season: s.season, byRound });
+      }
+
+      if (subEl) {
+        subEl.textContent = `${rows.length} draft${rows.length === 1 ? "" : "s"} found • Rounds 1–7`;
+      }
+
+      if (rows.length === 0) {
+        body.innerHTML = `<p style="font-size:12.5px; color:var(--text-secondary);">No draft pick records found for ${meta.name}.</p>`;
+        return;
+      }
+
+      const posColor = (pos) => {
+        if (pos === "RB") return "background:rgba(76,195,138,0.18); color:#6ee7b7; border:1px solid rgba(76,195,138,0.4);";
+        if (pos === "WR") return "background:rgba(99,164,219,0.18); color:#93c5fd; border:1px solid rgba(99,164,219,0.4);";
+        if (pos === "QB") return "background:rgba(229,115,115,0.18); color:#fca5a5; border:1px solid rgba(229,115,115,0.4);";
+        if (pos === "TE") return "background:rgba(224,179,84,0.18); color:#fcd34d; border:1px solid rgba(224,179,84,0.4);";
+        return "background:var(--bg-subtle); color:var(--text-secondary); border:1px solid var(--border);";
+      };
+
+      body.innerHTML = `
+        <div class="table-wrap" style="margin:0;">
+          <table class="frozen-mgr-table" style="font-size:11.5px;">
+            <thead>
+              <tr>
+                <th style="text-align:center;">Year</th>
+                ${[1, 2, 3, 4, 5, 6, 7].map(r => `<th style="text-align:center;">Rd ${r}</th>`).join("")}
+              </tr>
+            </thead>
+            <tbody>
+              ${rows.map(row => `
+                <tr>
+                  <td style="text-align:center; font-weight:800; color:var(--accent);">${row.season}</td>
+                  ${[1, 2, 3, 4, 5, 6, 7].map(rd => {
+                    const list = row.byRound[rd] || [];
+                    if (list.length === 0) {
+                      return `<td style="text-align:center; color:var(--text-muted);">-</td>`;
+                    }
+                    return `
+                      <td style="vertical-align:top; white-space:normal; min-width:108px; padding:6px;">
+                        ${list.map(p => `
+                          <div style="margin-bottom:3px; line-height:1.25;">
+                            <span style="display:inline-block; padding:0 4px; border-radius:4px; font-size:9.5px; font-weight:800; margin-right:3px; ${posColor(p.pos)}">${p.pos}</span>
+                            <span style="font-weight:700; color:var(--text-primary);">${p.name}</span>
+                            ${p.pickNo > 0 ? `<span style="font-size:10px; color:var(--text-muted);"> (#${p.pickNo})</span>` : ""}
+                          </div>
+                        `).join("")}
+                      </td>
+                    `;
+                  }).join("")}
+                </tr>
+              `).join("")}
+            </tbody>
+          </table>
+        </div>
+      `;
     }
 
     function computeDraftPositionFinishAnalysis(seasonFilter) {
