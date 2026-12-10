@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="League Ledger" />
-  <title>League Ledger V5.75 — Multi-Season Analytics</title>
+  <title>League Ledger V5.76 — Multi-Season Analytics</title>
   <style>
     :root {
       color-scheme: dark;
@@ -2871,6 +2871,235 @@
       margin-top: 2px;
     }
 
+
+    /* Desktop-only extra columns hidden on mobile by default */
+    .desktop-only-col {
+      display: none;
+    }
+
+    /* ==========================================================================
+       DESKTOP COMMAND-CENTER LAYOUT (AUTO-DETECTED >= 960px OR MANUAL OVERRIDE)
+       ========================================================================== */
+    body.layout-desktop {
+      --sidebar-width: 218px;
+      --ai-dock-width: 360px;
+      padding-bottom: 28px;
+    }
+
+    body.layout-desktop .desktop-only-col {
+      display: table-cell;
+    }
+
+    body.layout-desktop:not(.view-landing) {
+      padding-left: var(--sidebar-width);
+      padding-right: var(--ai-dock-width);
+    }
+
+    body.layout-desktop.view-landing {
+      padding-right: var(--ai-dock-width);
+    }
+
+    body.layout-desktop .container {
+      max-width: none;
+      width: 100%;
+      padding: 16px 22px;
+    }
+
+    body.layout-desktop .home-landing-hub {
+      max-width: 820px;
+      margin: 22px auto 32px auto;
+    }
+
+    /* Left Vertical Sidebar Navigation (replaces bottom tab bar on Desktop) */
+    body.layout-desktop:not(.view-landing) .bottom-nav {
+      top: calc(var(--banner-height) + var(--header-height));
+      bottom: 0;
+      left: 0;
+      right: auto;
+      width: var(--sidebar-width);
+      height: auto;
+      flex-direction: column;
+      justify-content: flex-start;
+      align-items: stretch;
+      overflow-y: auto;
+      overflow-x: hidden;
+      border-top: none;
+      border-right: 1px solid var(--border-strong);
+      padding: 12px 10px;
+      gap: 4px;
+      background: var(--bg-surface);
+    }
+
+    body.layout-desktop:not(.view-landing) .bottom-nav .nav-btn {
+      flex: 0 0 auto;
+      flex-direction: row;
+      justify-content: flex-start;
+      gap: 10px;
+      padding: 10px 12px;
+      font-size: 13px;
+      font-weight: 700;
+      border-radius: 9px;
+      text-align: left;
+    }
+
+    body.layout-desktop:not(.view-landing) .bottom-nav .nav-btn::before {
+      top: 18%;
+      bottom: 18%;
+      left: 0;
+      right: auto;
+      width: 3px;
+      height: auto;
+      border-radius: 0 3px 3px 0;
+    }
+
+    body.layout-desktop:not(.view-landing) .bottom-nav .nav-btn.active {
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+
+    body.layout-desktop:not(.view-landing) .bottom-nav .nav-btn.active::before {
+      background: var(--accent);
+    }
+
+    body.layout-desktop:not(.view-landing) .bottom-nav .nav-icon {
+      font-size: 16px;
+      width: 22px;
+      text-align: center;
+    }
+
+    /* Permanently Docked Right AI Analyst Panel on Desktop */
+    body.layout-desktop .ai-fab {
+      display: none !important;
+    }
+
+    body.layout-desktop .feedback-fab {
+      right: calc(var(--ai-dock-width) + 18px);
+      bottom: 16px;
+    }
+
+    body.layout-desktop #aiDrawer {
+      display: flex !important;
+      top: calc(var(--banner-height) + var(--header-height));
+      right: 0;
+      left: auto;
+      bottom: 0;
+      width: var(--ai-dock-width);
+      max-height: none;
+      border-radius: 0;
+      border-top: none;
+      border-right: none;
+      border-bottom: none;
+      border-left: 1px solid var(--border-strong);
+      box-shadow: -6px 0 22px rgba(0, 0, 0, 0.28);
+      z-index: 38;
+    }
+
+    body.layout-desktop #aiDrawer.fullscreen {
+      left: var(--sidebar-width);
+      width: auto;
+      top: calc(var(--banner-height) + var(--header-height));
+      right: 0;
+      bottom: 0;
+      z-index: 60;
+    }
+
+    body.layout-desktop.view-landing #aiDrawer.fullscreen {
+      left: 0;
+    }
+
+    body.layout-desktop #aiCloseBtn {
+      display: none !important;
+    }
+
+    /* Topbar horizontal layout on Desktop */
+    body.layout-desktop .topbar-controls {
+      flex-direction: row;
+      align-items: center;
+      min-width: auto;
+      gap: 8px;
+    }
+
+    body.layout-desktop .topbar-controls select,
+    body.layout-desktop .topbar-controls button {
+      width: auto !important;
+      padding: 6px 12px !important;
+      font-size: 12px !important;
+    }
+
+    /* Full-Screen Expanded Tables & Full Manager Names on Desktop */
+    body.layout-desktop .table-wrap {
+      margin: 0;
+      padding: 0;
+    }
+
+    body.layout-desktop table {
+      font-size: 13.5px;
+    }
+
+    body.layout-desktop th {
+      font-size: 11.5px;
+      padding: 10px 11px;
+    }
+
+    body.layout-desktop td {
+      padding: 10px 11px;
+    }
+
+    body.layout-desktop .manager-cell {
+      max-width: none;
+      gap: 9px;
+    }
+
+    body.layout-desktop .manager-name {
+      max-width: none;
+      overflow: visible;
+      text-overflow: clip;
+    }
+
+    /* Side-by-Side Comparison Cards & Multi-Column Grids on Desktop */
+    body.layout-desktop #tab-standings:not(.hidden) {
+      display: grid;
+      grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+      gap: 14px;
+      align-items: start;
+    }
+
+    body.layout-desktop #tab-standings #weeklyRankChartCard {
+      grid-column: 1 / -1;
+    }
+
+    body.layout-desktop #tab-trades:not(.hidden),
+    body.layout-desktop #tab-adds:not(.hidden) {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+      align-items: start;
+    }
+
+    body.layout-desktop #tab-adds > .card:last-child {
+      grid-column: 1 / -1;
+    }
+
+    body.layout-desktop #tab-h2h:not(.hidden) {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+      gap: 14px;
+      align-items: start;
+    }
+
+    body.layout-desktop #tab-h2h .sticky-h2h-bar {
+      grid-column: 1 / -1;
+      position: static;
+    }
+
+    body.layout-desktop .league-overview-grid {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+
+    body.layout-desktop .sticky-h2h-bar {
+      top: calc(var(--banner-height) + var(--header-height));
+    }
+
     .hidden { display: none !important; }
   </style>
 </head>
@@ -2878,7 +3107,7 @@
 
   <div class="app-top-banner" id="topAppBanner">
     <span>League Ledger</span>
-    <span class="version-pill" id="appVersionBadge">V5.75 Beta Build</span>
+    <span class="version-pill" id="appVersionBadge">V5.76 Beta Build</span>
   </div>
 
   <div id="loadingSplashScreen" class="loading-splash hidden" role="status" aria-live="polite">
@@ -3029,7 +3258,9 @@
                   <th class="num" data-col="wins" onclick="sortTable('standings', 'wins')">W-L-T</th>
                   <th class="num" data-col="winPct" onclick="sortTable('standings', 'winPct')">Win%</th>
                   <th class="num" data-col="pf" onclick="sortTable('standings', 'pf')">PF</th>
+                  <th class="num desktop-only-col" data-col="ppg" onclick="sortTable('standings', 'ppg')">PPG</th>
                   <th class="num" data-col="pa" onclick="sortTable('standings', 'pa')">PA</th>
+                  <th class="num desktop-only-col" data-col="diff" onclick="sortTable('standings', 'diff')">Diff</th>
                   <th class="num" data-col="maxPf" onclick="sortTable('standings', 'maxPf')">Max PF</th>
                   <th class="num" data-col="benchLeft" onclick="sortTable('standings', 'benchLeft')">Bench</th>
                   <th style="text-align:center;" data-col="efficiencyPct" onclick="sortTable('standings', 'efficiencyPct')">Eff%</th>
@@ -3060,7 +3291,9 @@
                   <th class="num" data-col="wins" onclick="sortTable('homeStandings', 'wins')">W-L-T</th>
                   <th class="num" data-col="gb" onclick="sortTable('homeStandings', 'gb')">GB</th>
                   <th class="num" data-col="pf" onclick="sortTable('homeStandings', 'pf')">PF</th>
+                  <th class="num desktop-only-col" data-col="ppg" onclick="sortTable('homeStandings', 'ppg')">PPG</th>
                   <th class="num" data-col="pa" onclick="sortTable('homeStandings', 'pa')">PA</th>
+                  <th class="num desktop-only-col" data-col="diff" onclick="sortTable('homeStandings', 'diff')">Diff</th>
                 </tr>
               </thead>
               <tbody id="homeStandingsBody"></tbody>
@@ -3145,8 +3378,11 @@
                 <tr>
                   <th style="width:24px;">#</th>
                   <th data-col="name" onclick="sortTable('players', 'name')">Player</th>
+                  <th class="desktop-only-col" data-col="nflTeam" onclick="sortTable('players', 'nflTeam')">Team</th>
+                  <th class="num desktop-only-col" data-col="gp" onclick="sortTable('players', 'gp')">GP</th>
                   <th class="num" data-col="pts" onclick="sortTable('players', 'pts')">Pts</th>
                   <th class="num" data-col="ppg" onclick="sortTable('players', 'ppg')">PPG</th>
+                  <th class="num desktop-only-col" data-col="yds" onclick="sortTable('players', 'yds')">Yds</th>
                   <th class="num" data-col="rosterPct" onclick="sortTable('players', 'rosterPct')">Rost%</th>
                   <th class="num" data-col="trending" onclick="sortTable('players', 'trending')">Trend</th>
                 </tr>
@@ -3490,7 +3726,9 @@
                   <th class="num" data-col="luck" onclick="sortTable('luck', 'luck')">Luck</th>
                   <th data-col="name" onclick="sortTable('luck', 'name')">Manager</th>
                   <th class="num" data-col="wins" onclick="sortTable('luck', 'wins')">Actual</th>
+                  <th class="num desktop-only-col" data-col="winPct" onclick="sortTable('luck', 'winPct')">Act%</th>
                   <th class="num" data-col="apWins" onclick="sortTable('luck', 'apWins')">All-Play</th>
+                  <th class="num desktop-only-col" data-col="apPct" onclick="sortTable('luck', 'apPct')">AP%</th>
                 </tr>
               </thead>
               <tbody id="luckBody"></tbody>
@@ -3704,7 +3942,7 @@
       <div style="display:flex; gap:5px;">
         <button class="btn-icon" onclick="toggleApiKeyBar()" title="Optional Gemini API Key">🔑 Key</button>
         <button class="btn-icon" id="aiExpandBtn" onclick="toggleAiExpand()" title="Expand or compact window">⤢</button>
-        <button class="btn-icon" onclick="toggleAiDrawer(false)" title="Minimize chat">✕</button>
+        <button class="btn-icon" id="aiCloseBtn" onclick="toggleAiDrawer(false)" title="Minimize chat">✕</button>
       </div>
     </div>
 
@@ -3974,7 +4212,23 @@
           </div>
         </div>
 
-        <!-- Group 2: Font Size -->
+        <!-- Group 2: Layout Mode (Auto / Mobile / Desktop) -->
+        <div class="settings-group">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:6px;">
+            <strong style="font-size:12.5px; text-transform:uppercase; letter-spacing:0.03em;">Layout View</strong>
+            <span class="badge badge-neutral" id="layoutModeActiveBadge">Auto (Mobile)</span>
+          </div>
+          <p style="font-size:11.5px; color:var(--text-secondary); margin-bottom:8px;">
+            Automatically adapts to phone vs. widescreen desktop, or force either interface anytime:
+          </p>
+          <div class="font-preset-grid" style="grid-template-columns: repeat(3, 1fr);">
+            <button type="button" class="font-preset-btn active" data-layout-mode="AUTO" onclick="setLayoutPreference('AUTO')">Auto Detect</button>
+            <button type="button" class="font-preset-btn" data-layout-mode="MOBILE" onclick="setLayoutPreference('MOBILE')">📱 Mobile</button>
+            <button type="button" class="font-preset-btn" data-layout-mode="DESKTOP" onclick="setLayoutPreference('DESKTOP')">🖥️ Desktop</button>
+          </div>
+        </div>
+
+        <!-- Group 3: Font Size -->
         <div class="settings-group">
           <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:6px;">
             <strong style="font-size:12.5px; text-transform:uppercase; letter-spacing:0.03em;">Font Size</strong>
@@ -4256,12 +4510,92 @@
     /* ==========================================================================
        1. HARDCODED LEAGUE ID, CACHE KEYS & AUTOMATIC THEME SYNC
        ========================================================================== */
-    const APP_VERSION = "V5.75";
+    const APP_VERSION = "V5.76";
     const CUSTOM_RULES_LEAGUE_ID = "";
     const TALLY_FEEDBACK_URL = "https://tally.so/r/Vp0dxE";
     const SLEEPER_BASE = "https://api.sleeper.app/v1";
     const ESPN_BASE = "https://lm-api-reads.fantasy.espn.com/apis/v3/games/ffl";
     const FONT_SCALE_STORAGE_KEY = "sleeper_vault_font_scale_v1";
+    const LAYOUT_MODE_STORAGE_KEY = "league_ledger_layout_mode_v1";
+    let layoutPreferenceState = "AUTO"; // "AUTO" | "MOBILE" | "DESKTOP"
+    let resolvedLayoutModeState = "MOBILE"; // "MOBILE" | "DESKTOP"
+
+    function detectDeviceDesktop() {
+      const wideScreen = window.innerWidth >= 960;
+      const finePointer = window.matchMedia ? window.matchMedia("(pointer: fine)").matches : true;
+      const mobileUa = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent || "");
+      return wideScreen && (finePointer || !mobileUa);
+    }
+
+    function applyLayoutMode(shouldRerender = false) {
+      const prevMode = resolvedLayoutModeState;
+      if (layoutPreferenceState === "DESKTOP") {
+        resolvedLayoutModeState = "DESKTOP";
+      } else if (layoutPreferenceState === "MOBILE") {
+        resolvedLayoutModeState = "MOBILE";
+      } else {
+        resolvedLayoutModeState = detectDeviceDesktop() ? "DESKTOP" : "MOBILE";
+      }
+
+      const isDesktop = resolvedLayoutModeState === "DESKTOP";
+      document.body.classList.toggle("layout-desktop", isDesktop);
+      document.body.classList.toggle("layout-mobile", !isDesktop);
+
+      const drawer = document.getElementById("aiDrawer");
+      const fab = document.getElementById("aiFabBtn");
+      const fbFab = document.getElementById("feedbackFabBtn");
+      if (isDesktop) {
+        if (drawer) drawer.classList.remove("hidden");
+        if (fab) fab.classList.add("hidden");
+        if (fbFab) fbFab.classList.remove("hidden");
+      } else if (prevMode === "DESKTOP" && drawer) {
+        drawer.classList.add("hidden");
+        drawer.classList.remove("fullscreen");
+        if (fab) fab.classList.remove("hidden");
+        if (fbFab) fbFab.classList.remove("hidden");
+      }
+
+      const badge = document.getElementById("layoutModeActiveBadge");
+      if (badge) {
+        const modeLbl = isDesktop ? "Desktop" : "Mobile";
+        badge.textContent = layoutPreferenceState === "AUTO" ? `Auto (${modeLbl})` : `Locked: ${modeLbl}`;
+        badge.className = isDesktop ? "badge badge-win" : "badge badge-neutral";
+      }
+
+      document.querySelectorAll(".font-preset-btn[data-layout-mode]").forEach(btn => {
+        btn.classList.toggle("active", btn.dataset.layoutMode === layoutPreferenceState);
+      });
+
+      if (shouldRerender && prevMode !== resolvedLayoutModeState && Array.isArray(appData?.seasons) && appData.seasons.length > 0) {
+        renderAll();
+      }
+    }
+
+    function setLayoutPreference(mode) {
+      const normalized = ["AUTO", "MOBILE", "DESKTOP"].includes(String(mode || "").toUpperCase())
+        ? String(mode).toUpperCase()
+        : "AUTO";
+      layoutPreferenceState = normalized;
+      try {
+        localStorage.setItem(LAYOUT_MODE_STORAGE_KEY, normalized);
+      } catch (e) {}
+      applyLayoutMode(true);
+    }
+
+    function initLayoutMode() {
+      try {
+        const saved = String(localStorage.getItem(LAYOUT_MODE_STORAGE_KEY) || "AUTO").toUpperCase();
+        layoutPreferenceState = ["AUTO", "MOBILE", "DESKTOP"].includes(saved) ? saved : "AUTO";
+      } catch (e) {
+        layoutPreferenceState = "AUTO";
+      }
+      applyLayoutMode(false);
+      window.addEventListener("resize", () => {
+        if (layoutPreferenceState === "AUTO") {
+          applyLayoutMode(true);
+        }
+      });
+    }
 
     function openFeedbackTallyForm() {
       const secLabel = SECTION_CONFIG[activeAppSectionState]?.label || "Home";
@@ -8856,6 +9190,7 @@
        ========================================================================== */
     function formatManagerShortName(name) {
       const str = String(name || "");
+      if (resolvedLayoutModeState === "DESKTOP") return str;
       return str.length > 10 ? `${str.slice(0, 10)}..` : str;
     }
 
@@ -9974,6 +10309,8 @@
 
       const sortedRows = sortRowsGeneric(pic.rows, "homeStandings", {
         wins: r => r.effWins + r.winPct * 0.001,
+        ppg: r => r.games > 0 ? r.pf / r.games : 0,
+        diff: r => r.pf - r.pa,
         playoffSort: r => r.playoffSort * 100 + r.rank
       });
 
@@ -10001,7 +10338,9 @@
             <td class="num"><strong>${recStr}</strong></td>
             <td class="num" style="color:var(--text-secondary);">${gbStr}</td>
             <td class="num">${r.pf.toFixed(1)}</td>
+            <td class="num desktop-only-col" style="color:var(--text-secondary);">${r.games > 0 ? (r.pf / r.games).toFixed(1) : "0.0"}</td>
             <td class="num" style="color:var(--text-secondary);">${r.pa.toFixed(1)}</td>
+            <td class="num desktop-only-col" style="color:${(r.pf - r.pa) >= 0 ? "var(--win)" : "var(--loss)"};">${(r.pf - r.pa) >= 0 ? "+" : ""}${(r.pf - r.pa).toFixed(1)}</td>
           </tr>
         `;
       }).join("");
@@ -10322,7 +10661,7 @@
       const seasonObj = appData.seasons.find(s => String(s.season) === String(seasonYr)) || appData.seasons[appData.seasons.length - 1];
 
       if (!playersSeasonStatsCache[seasonYr]) {
-        tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; padding:14px; color:var(--text-secondary);">Loading ${seasonYr} NFL player stats...</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="9" style="text-align:center; padding:14px; color:var(--text-secondary);">Loading ${seasonYr} NFL player stats...</td></tr>`;
       }
 
       await ensurePlayersTabData(seasonYr);
@@ -10489,7 +10828,7 @@
       }
 
       if (displayed.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; padding:14px; color:var(--text-secondary);">No players match your current filters.</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="9" style="text-align:center; padding:14px; color:var(--text-secondary);">No players match your current filters.</td></tr>`;
         if (moreWrap) moreWrap.innerHTML = "";
         return;
       }
@@ -10519,8 +10858,11 @@
                 ${ownerTag}
               </div>
             </td>
+            <td class="desktop-only-col" style="color:var(--text-secondary);">${p.nflTeam || "FA"}</td>
+            <td class="num desktop-only-col" style="color:var(--text-secondary);">${p.gp > 0 ? p.gp : "-"}</td>
             <td class="num"><strong>${p.pts.toFixed(1)}</strong></td>
             <td class="num" style="color:var(--text-secondary);">${p.gp > 0 ? p.ppg.toFixed(1) : "-"}</td>
+            <td class="num desktop-only-col" style="color:var(--text-secondary);">${p.yds ? p.yds.toLocaleString() : "-"}</td>
             <td class="num">${p.rosterPct}%</td>
             <td class="num">${trendHtml}</td>
           </tr>
@@ -10547,7 +10889,9 @@
 
       const visibleRows = rows.filter(r => isIncludedTeam(r.user_id));
       const sortedRows = sortRowsGeneric(visibleRows, "standings", {
-        wins: r => r.wins + r.winPct * 0.001
+        wins: r => r.wins + r.winPct * 0.001,
+        ppg: r => r.weeksLogged > 0 ? r.pf / r.weeksLogged : 0,
+        diff: r => r.pf - r.pa
       });
 
       document.getElementById("standingsBody").innerHTML = sortedRows.map(r => {
@@ -10578,7 +10922,9 @@
             <td class="num"><strong>${r.wins}-${r.losses}${r.ties ? `-${r.ties}` : ""}</strong></td>
             <td class="num">${(r.winPct * 100).toFixed(1)}%</td>
             <td class="num">${r.pf.toFixed(1)}</td>
+            <td class="num desktop-only-col" style="color:var(--text-secondary);">${r.weeksLogged > 0 ? (r.pf / r.weeksLogged).toFixed(1) : "0.0"}</td>
             <td class="num" style="color:var(--text-secondary);">${r.pa.toFixed(1)}</td>
+            <td class="num desktop-only-col" style="color:${(r.pf - r.pa) >= 0 ? "var(--win)" : "var(--loss)"};">${(r.pf - r.pa) >= 0 ? "+" : ""}${(r.pf - r.pa).toFixed(1)}</td>
             <td class="num">${maxPfCell}</td>
             <td class="num">${benchCell}</td>
             <td style="text-align:center;">${effCell}</td>
@@ -16392,6 +16738,13 @@
       const drawer = document.getElementById("aiDrawer");
       const fab = document.getElementById("aiFabBtn");
       const fbFab = document.getElementById("feedbackFabBtn");
+      if (resolvedLayoutModeState === "DESKTOP") {
+        drawer.classList.remove("hidden");
+        fab.classList.add("hidden");
+        if (fbFab) fbFab.classList.remove("hidden");
+        if (open) setTimeout(() => document.getElementById("chatInput").focus(), 50);
+        return;
+      }
       if (open) {
         drawer.classList.remove("hidden");
         fab.classList.add("hidden");
@@ -16769,7 +17122,9 @@
               </div>
             </td>
             <td class="num"><strong>${r.wins}-${r.losses}${r.ties ? `-${r.ties}` : ""}</strong> <span style="color:var(--text-secondary); font-size:11.5px;">(${(r.winPct * 100).toFixed(1)}%)</span></td>
+            <td class="num desktop-only-col" style="color:var(--text-secondary);">${(r.winPct * 100).toFixed(1)}%</td>
             <td class="num"><strong>${r.apWins}-${r.apLosses}${r.apTies ? `-${r.apTies}` : ""}</strong> <span style="color:var(--text-secondary); font-size:11.5px;">(${(r.apPct * 100).toFixed(1)}%)</span></td>
+            <td class="num desktop-only-col" style="color:var(--text-secondary);">${(r.apPct * 100).toFixed(1)}%</td>
           </tr>
         `;
       }).join("");
@@ -20947,8 +21302,9 @@
 
     window.addEventListener("DOMContentLoaded", () => {
       const vBadge = document.getElementById("appVersionBadge");
-      if (vBadge) vBadge.textContent = APP_VERSION;
+      if (vBadge) vBadge.textContent = `${APP_VERSION} Beta Build`;
 
+      initLayoutMode();
       initFontScale();
 
       const savedCloseThresh = localStorage.getItem(CLOSE_GAME_THRESHOLD_KEY);
