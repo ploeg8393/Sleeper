@@ -10872,6 +10872,139 @@
 
     let homePlayoffStatusByUid = {};
 
+
+    function renderDesktopManagerOverview(ownerUid = "") {
+      const wrapEl = document.getElementById("desktopManagerOverviewBody");
+      const selEl = document.getElementById("desktopManagerOverviewSelect");
+      const subEl = document.getElementById("desktopManagerOverviewSub");
+      if (!wrapEl) return;
+
+      const sortedManagers = Object.values(appData.managers || {})
+        .filter(m => isIncludedTeam(m.user_id))
+        .sort((a, b) => a.name.localeCompare(b.name));
+
+      if (selEl && sortedManagers.length > 0) {
+        const prevVal = ownerUid || selEl.value;
+        selEl.innerHTML = sortedManagers.map(m => `<option value="${m.user_id}">${m.name}</option>`).join("");
+        if (prevVal && sortedManagers.some(m => m.user_id === prevVal)) {
+          selEl.value = prevVal;
+        }
+      }
+
+      const targetUid = ownerUid || selEl?.value || sortedManagers[0]?.user_id || "";
+      if (!targetUid) {
+        wrapEl.innerHTML = `<p style="font-size:13px; color:var(--text-secondary);">No manager available for the current filter.</p>`;
+        return;
+      }
+
+      const meta = getManagerMeta(targetUid);
+      if (subEl) {
+        subEl.textContent = `${meta.name} — Career visualizations, league accolades & season performance`;
+      }
+
+      const { rows: fullRows } = computeStatsForSeasons("ALL");
+      const mgrRow = fullRows.find(r => r.user_id === targetUid);
+      const overviewData = computeLeagueOverviewAndAccolades();
+      const groupedMgr = (overviewData.groupedManagers || []).find(m => m.user_id === targetUid);
+      const accolades = groupedMgr?.accolades || [];
+
+      const seasonHistory = (appData.seasons || []).map(s => {
+        const { rows: yrRows } = computeStatsForSeasons(String(s.season));
+        const totalTeams = yrRows.length;
+        const sortedYr = [...yrRows].sort((a, b) =>
+          (b.wins + 0.5 * b.ties) - (a.wins + 0.5 * a.ties) || b.pf - a.pf
+        );
+        const idx = sortedYr.findIndex(r => r.user_id === targetUid);
+        const rObj = idx >= 0 ? sortedYr[idx] : null;
+        return {
+          season: String(s.season),
+          rank: idx >= 0 ? idx + 1 : null,
+          totalTeams,
+          wins: rObj?.wins || 0,
+          losses: rObj?.losses || 0,
+          ties: rObj?.ties || 0,
+          pf: rObj?.pf || 0,
+          ppg: (rObj && rObj.weeksLogged > 0) ? rObj.pf / rObj.weeksLogged : 0,
+          isChamp: s.champion_user_id === targetUid
+        };
+      }).filter(x => x.rank !== null || x.pf > 0);
+
+      const avgFinish = seasonHistory.length > 0
+        ? (seasonHistory.reduce((acc, x) => acc + (x.rank || x.totalTeams), 0) / seasonHistory.length).toFixed(2)
+        : "-";
+
+      const accoladesHtml = accolades.length > 0
+        ? `<div class="team-profile-accolades-card">
+             <div class="team-viz-card-title">League Accolades &amp; Honors (${accolades.length})</div>
+             <ul class="team-profile-accolade-items">
+               ${accolades.map(a => `<li class="team-profile-accolade-item ${a.tone || "neutral"}"><span>${a.text}</span></li>`).join("")}
+             </ul>
+           </div>`
+        : `<div class="team-profile-accolades-card">
+             <div class="team-viz-card-title">League Accolades &amp; Honors</div>
+             <p style="font-size:12px; color:var(--text-secondary); margin-top:6px;">No all-time or single-season accolades recorded yet.</p>
+           </div>`;
+
+      const seasonTableHtml = seasonHistory.length > 0
+        ? `<div class="team-viz-card">
+             <div class="team-viz-card-head">
+               <div class="team-viz-card-title">Season-by-Season History</div>
+               <span class="badge badge-neutral">Avg Finish: #${avgFinish}</span>
+             </div>
+             <div class="table-wrap">
+               <table>
+                 <thead>
+                   <tr>
+                     <th>Season</th>
+                     <th class="num">Finish</th>
+                     <th class="num">W-L-T</th>
+                     <th class="num">PF</th>
+                     <th class="num">PPG</th>
+                   </tr>
+                 </thead>
+                 <tbody>
+                   ${[...seasonHistory].reverse().map(sh => `
+                     <tr>
+                       <td><strong>${sh.season}</strong> ${sh.isChamp ? `<span class="badge badge-gold">🏆 Champ</span>` : ""}</td>
+                       <td class="num">${sh.rank ? `#${sh.rank} / ${sh.totalTeams}` : "-"}</td>
+                       <td class="num">${sh.wins}-${sh.losses}${sh.ties ? `-${sh.ties}` : ""}</td>
+                       <td class="num">${sh.pf.toFixed(1)}</td>
+                       <td class="num">${sh.ppg.toFixed(2)}</td>
+                     </tr>
+                   `).join("")}
+                 </tbody>
+               </table>
+             </div>
+           </div>`
+        : "";
+
+      wrapEl.innerHTML = `
+        <div class="team-kpi-grid">
+          <div class="team-kpi-box">
+            <div class="team-kpi-label">Career Record</div>
+            <div class="team-kpi-val">${mgrRow ? `${mgrRow.wins}-${mgrRow.losses}${mgrRow.ties ? `-${mgrRow.ties}` : ""}` : "0-0"}</div>
+            <div class="team-kpi-sub">${mgrRow ? `${(mgrRow.winPct * 100).toFixed(1)}% Win Rate` : ""}</div>
+          </div>
+          <div class="team-kpi-box">
+            <div class="team-kpi-label">Avg Finish</div>
+            <div class="team-kpi-val">${avgFinish !== "-" ? `#${avgFinish}` : "-"}</div>
+            <div class="team-kpi-sub">${seasonHistory.length} Season${seasonHistory.length === 1 ? "" : "s"}</div>
+          </div>
+          <div class="team-kpi-box">
+            <div class="team-kpi-label">Total Points</div>
+            <div class="team-kpi-val">${mgrRow ? mgrRow.pf.toFixed(1) : "0.0"}</div>
+            <div class="team-kpi-sub">${mgrRow && mgrRow.weeksLogged > 0 ? `${(mgrRow.pf / mgrRow.weeksLogged).toFixed(2)} PPG` : ""}</div>
+          </div>
+          <div class="team-kpi-box">
+            <div class="team-kpi-label">Lineup Eff%</div>
+            <div class="team-kpi-val">${mgrRow && mgrRow.efficiencyPct !== null ? `${mgrRow.efficiencyPct.toFixed(1)}%` : "-"}</div>
+            <div class="team-kpi-sub">${mgrRow && mgrRow.benchLeft !== null ? `${mgrRow.benchLeft.toFixed(1)} Bench Left` : ""}</div>
+          </div>
+        </div>
+        ${accoladesHtml}
+        ${seasonTableHtml}
+      `;
+    }
     function renderHomeTab() {
       renderDesktopManagerOverview();
       const tbody = document.getElementById("homeStandingsBody");
