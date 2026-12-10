@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="League Ledger" />
-  <title>League Ledger V5.86 — Multi-Season Analytics</title>
+  <title>League Ledger V5.87 — Multi-Season Analytics</title>
   <style>
     :root {
       color-scheme: dark;
@@ -3405,6 +3405,51 @@
       cursor: pointer;
     }
 
+    .draft-slot-cell {
+      text-align: center;
+      padding: 6px 5px !important;
+      line-height: 1.2;
+      min-width: 52px;
+    }
+
+    .draft-slot-cell .ds-count {
+      display: block;
+      font-size: 10.5px;
+      font-weight: 700;
+      color: var(--text-secondary);
+    }
+
+    .draft-slot-cell .ds-avg {
+      display: block;
+      font-size: 12px;
+      font-weight: 800;
+      margin-top: 1px;
+    }
+
+    .draft-slot-cell.ds-good {
+      background: rgba(76, 195, 138, 0.13);
+    }
+
+    .draft-slot-cell.ds-good .ds-avg {
+      color: var(--win);
+    }
+
+    .draft-slot-cell.ds-mid {
+      background: rgba(224, 179, 84, 0.11);
+    }
+
+    .draft-slot-cell.ds-mid .ds-avg {
+      color: var(--gold);
+    }
+
+    .draft-slot-cell.ds-poor {
+      background: rgba(229, 115, 115, 0.12);
+    }
+
+    .draft-slot-cell.ds-poor .ds-avg {
+      color: var(--loss);
+    }
+
     .hidden { display: none !important; }
   </style>
 </head>
@@ -3412,7 +3457,7 @@
 
   <div class="app-top-banner" id="topAppBanner">
     <span>League Ledger</span>
-    <span class="version-pill" id="appVersionBadge">V5.86 Beta Build</span>
+    <span class="version-pill" id="appVersionBadge">V5.87 Beta Build</span>
   </div>
 
   <div id="loadingSplashScreen" class="loading-splash hidden" role="status" aria-live="polite">
@@ -4041,6 +4086,51 @@
                 </tr>
               </thead>
               <tbody id="draftBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Card 2B: Draft Position vs. Finishing Position (League & Per-Manager) -->
+        <div class="card" id="draftPositionFinishCard">
+          <div class="card-header">
+            <div>
+              <div class="card-title">Draft Position vs. Finish</div>
+              <div style="font-size:11.5px; color:var(--text-secondary);">
+                Average final standing by draft slot, plus each manager's pick count and average finish from every draft position.
+              </div>
+            </div>
+            <span class="badge badge-neutral" id="draftPosFinishSpanBadge">All-Time</span>
+          </div>
+
+          <div style="font-size:12px; font-weight:700; color:var(--text-primary); margin-bottom:6px;">
+            League Average Finish by Draft Position
+          </div>
+          <div class="table-wrap" style="margin-bottom:14px;">
+            <table id="draftSlotSummaryTable">
+              <thead>
+                <tr>
+                  <th style="text-align:center;">Draft Pos</th>
+                  <th style="text-align:center;">Avg Finish</th>
+                  <th style="text-align:center;">Best / Worst</th>
+                  <th style="text-align:center;">Titles</th>
+                  <th style="text-align:center;">Podiums</th>
+                  <th style="text-align:center;">Seasons</th>
+                </tr>
+              </thead>
+              <tbody id="draftSlotSummaryBody"></tbody>
+            </table>
+          </div>
+
+          <div style="font-size:12px; font-weight:700; color:var(--text-primary); margin-bottom:4px;">
+            Manager History by Draft Position (Times Drafted &amp; Avg Finish)
+          </div>
+          <p style="font-size:11.5px; color:var(--text-secondary); margin-bottom:8px;">
+            Each cell shows how many times a manager drafted in that slot (top) and their average final finish from that slot (bottom). Hover or tap a cell for season details.
+          </p>
+          <div class="table-wrap">
+            <table class="frozen-mgr-table" id="draftSlotManagerMatrixTable">
+              <thead id="draftSlotManagerMatrixHead"></thead>
+              <tbody id="draftSlotManagerMatrixBody"></tbody>
             </table>
           </div>
         </div>
@@ -4999,7 +5089,7 @@
     /* ==========================================================================
        1. HARDCODED LEAGUE ID, CACHE KEYS & AUTOMATIC THEME SYNC
        ========================================================================== */
-    const APP_VERSION = "V5.86";
+    const APP_VERSION = "V5.87";
     const CUSTOM_RULES_LEAGUE_ID = "";
     const TALLY_FEEDBACK_URL = "https://tally.so/r/Vp0dxE";
     const SLEEPER_BASE = "https://api.sleeper.app/v1";
@@ -17174,6 +17264,222 @@
       return blocks.join("");
     }
 
+    function computeDraftPositionFinishAnalysis(seasonFilter) {
+      return memoCompute(`draftPosFinish_${seasonFilter}`, () => {
+        const targetSeasons = seasonFilter === "ALL"
+          ? (appData.seasons || [])
+          : (appData.seasons || []).filter(s => String(s.season) === String(seasonFilter));
+
+        const slotMap = {}; // slotNum -> { slot, finishes: [], titles, podiums, seasons: [] }
+        const mgrMap = {};  // uid -> { user_id, name, avatar, totalDrafts, slotSum, finishSum, bySlot: { slot: { count, finishes: [], details: [] } } }
+        let maxSlot = 0;
+
+        const ensureSlot = (slotNum) => {
+          if (!slotMap[slotNum]) {
+            slotMap[slotNum] = { slot: slotNum, finishes: [], titles: 0, podiums: 0, details: [] };
+          }
+          return slotMap[slotNum];
+        };
+
+        const ensureMgr = (uid) => {
+          if (!mgrMap[uid]) {
+            const meta = getManagerMeta(uid);
+            mgrMap[uid] = {
+              user_id: uid,
+              name: meta.name,
+              avatar: meta.avatar,
+              totalDrafts: 0,
+              slotSum: 0,
+              finishSum: 0,
+              bySlot: {}
+            };
+          }
+          return mgrMap[uid];
+        };
+
+        for (const s of targetSeasons) {
+          const ownerMap = s.roster_owner_map || {};
+          const { placementByUid, totalTeams } = computeSeasonFinalPlacements(s);
+          if (!placementByUid || Object.keys(placementByUid).length === 0) continue;
+
+          // Determine each manager's draft slot for this season
+          const slotByUid = {};
+
+          // 1. Prefer explicit draft_slot_to_roster_id (Sleeper)
+          const s2r = s.draft_slot_to_roster_id || {};
+          if (Object.keys(s2r).length > 0) {
+            for (const [slotStr, rid] of Object.entries(s2r)) {
+              const slotNum = Number(slotStr);
+              const uid = ownerMap[rid];
+              if (slotNum > 0 && uid && !slotByUid[uid]) {
+                slotByUid[uid] = slotNum;
+              }
+            }
+          }
+
+          // 2. Fallback to Round 1 draft picks (ESPN or seasons without slot_to_roster_id)
+          if (Object.keys(slotByUid).length === 0 && Array.isArray(s.draft_picks) && s.draft_picks.length > 0) {
+            const rd1 = s.draft_picks
+              .filter(pk => Number(pk.round || 1) === 1)
+              .sort((a, b) => Number(a.pick_no || 0) - Number(b.pick_no || 0));
+            rd1.forEach((pk, idx) => {
+              const uid = pk.owner_id || ownerMap[pk.roster_id];
+              const slotNum = Number(pk.draft_slot || 0) > 0 ? Number(pk.draft_slot) : (idx + 1);
+              if (uid && slotNum > 0 && !slotByUid[uid]) {
+                slotByUid[uid] = slotNum;
+              }
+            });
+          }
+
+          for (const [uid, slotNum] of Object.entries(slotByUid)) {
+            const finishPos = Number(placementByUid[uid] || 0);
+            if (!finishPos || finishPos <= 0) continue;
+            if (slotNum > maxSlot) maxSlot = slotNum;
+
+            const sRec = ensureSlot(slotNum);
+            sRec.finishes.push(finishPos);
+            if (finishPos === 1) sRec.titles += 1;
+            if (finishPos <= 3) sRec.podiums += 1;
+            sRec.details.push({ season: s.season, uid, finishPos, totalTeams });
+
+            const mRec = ensureMgr(uid);
+            mRec.totalDrafts += 1;
+            mRec.slotSum += slotNum;
+            mRec.finishSum += finishPos;
+            if (!mRec.bySlot[slotNum]) {
+              mRec.bySlot[slotNum] = { count: 0, finishes: [], details: [] };
+            }
+            mRec.bySlot[slotNum].count += 1;
+            mRec.bySlot[slotNum].finishes.push(finishPos);
+            mRec.bySlot[slotNum].details.push(`${s.season}: ${formatOrdinalRank(finishPos)}`);
+          }
+        }
+
+        const slotRows = Object.values(slotMap)
+          .sort((a, b) => a.slot - b.slot)
+          .map(r => {
+            const avgFinish = r.finishes.length > 0
+              ? r.finishes.reduce((sum, v) => sum + v, 0) / r.finishes.length
+              : null;
+            return {
+              ...r,
+              count: r.finishes.length,
+              avgFinish,
+              bestFinish: r.finishes.length > 0 ? Math.min(...r.finishes) : null,
+              worstFinish: r.finishes.length > 0 ? Math.max(...r.finishes) : null
+            };
+          });
+
+        const managerRows = Object.values(mgrMap).map(m => {
+          const avgSlot = m.totalDrafts > 0 ? m.slotSum / m.totalDrafts : null;
+          const avgFinish = m.totalDrafts > 0 ? m.finishSum / m.totalDrafts : null;
+          return { ...m, avgSlot, avgFinish };
+        }).sort((a, b) => (a.avgFinish ?? 99) - (b.avgFinish ?? 99) || a.name.localeCompare(b.name));
+
+        return { slotRows, managerRows, maxSlot };
+      });
+    }
+
+    function renderDraftPositionFinishSection(seasonFilter) {
+      const summaryBody = document.getElementById("draftSlotSummaryBody");
+      const matrixHead = document.getElementById("draftSlotManagerMatrixHead");
+      const matrixBody = document.getElementById("draftSlotManagerMatrixBody");
+      const spanBadge = document.getElementById("draftPosFinishSpanBadge");
+      if (!summaryBody || !matrixHead || !matrixBody) return;
+
+      if (spanBadge) {
+        spanBadge.textContent = seasonFilter === "ALL"
+          ? `All-Time (${(appData.seasons || []).length} Yrs)`
+          : `${seasonFilter} Season`;
+      }
+
+      const { slotRows, managerRows, maxSlot } = computeDraftPositionFinishAnalysis(seasonFilter);
+
+      if (slotRows.length === 0 || maxSlot === 0) {
+        summaryBody.innerHTML = `<tr><td colspan="6" style="color:var(--text-secondary);">No draft slot &amp; finishing position data available for this selection.</td></tr>`;
+        matrixHead.innerHTML = "";
+        matrixBody.innerHTML = `<tr><td style="color:var(--text-secondary);">No manager draft position data available.</td></tr>`;
+        return;
+      }
+
+      const goodCutoff = Math.max(3, Math.ceil(maxSlot * 0.35));
+      const poorCutoff = Math.max(goodCutoff + 1, Math.floor(maxSlot * 0.7));
+
+      summaryBody.innerHTML = slotRows.map(r => {
+        const avgStr = r.avgFinish !== null ? r.avgFinish.toFixed(2) : "-";
+        const badgeCls = r.avgFinish === null
+          ? "badge-neutral"
+          : r.avgFinish <= goodCutoff
+            ? "badge-win"
+            : r.avgFinish >= poorCutoff
+              ? "badge-loss"
+              : "badge-gold";
+        const bestWorst = (r.bestFinish !== null && r.worstFinish !== null)
+          ? `${formatOrdinalRank(r.bestFinish)} / ${formatOrdinalRank(r.worstFinish)}`
+          : "-";
+        return `
+          <tr>
+            <td style="text-align:center;"><strong>${formatOrdinalRank(r.slot)}</strong></td>
+            <td style="text-align:center;"><span class="badge ${badgeCls}">#${avgStr}</span></td>
+            <td style="text-align:center; color:var(--text-secondary);">${bestWorst}</td>
+            <td style="text-align:center;">${r.titles > 0 ? `<span class="badge badge-gold">🏆 ${r.titles}</span>` : `<span style="color:var(--text-muted);">0</span>`}</td>
+            <td style="text-align:center;">${r.podiums}</td>
+            <td style="text-align:center; color:var(--text-secondary);">${r.count}</td>
+          </tr>
+        `;
+      }).join("");
+
+      const slotsArr = Array.from({ length: maxSlot }, (_, i) => i + 1);
+      matrixHead.innerHTML = `
+        <tr>
+          <th>Manager</th>
+          <th style="text-align:center;">Avg Pk</th>
+          <th style="text-align:center;">Avg Fin</th>
+          ${slotsArr.map(sl => `<th style="text-align:center;">#${sl}</th>`).join("")}
+        </tr>
+      `;
+
+      const visibleManagers = managerRows.filter(m => isIncludedTeam(m.user_id));
+      if (visibleManagers.length === 0) {
+        matrixBody.innerHTML = `<tr><td colspan="${maxSlot + 3}" style="color:var(--text-secondary);">No managers match the current team scope filter.</td></tr>`;
+        return;
+      }
+
+      matrixBody.innerHTML = visibleManagers.map(m => {
+        const avgSlotTxt = m.avgSlot !== null ? `#${m.avgSlot.toFixed(1)}` : "-";
+        const avgFinTxt = m.avgFinish !== null ? `#${m.avgFinish.toFixed(2)}` : "-";
+        const cellsHtml = slotsArr.map(sl => {
+          const entry = m.bySlot[sl];
+          if (!entry || entry.count === 0) {
+            return `<td class="draft-slot-cell" style="color:var(--text-muted);">-</td>`;
+          }
+          const avg = entry.finishes.reduce((s, v) => s + v, 0) / entry.count;
+          const toneCls = avg <= goodCutoff ? "ds-good" : avg >= poorCutoff ? "ds-poor" : "ds-mid";
+          const tip = `${m.name} from ${formatOrdinalRank(sl)} pick (${entry.count}x, Avg #${avg.toFixed(2)}): ${entry.details.join(", ")}`;
+          return `
+            <td class="draft-slot-cell ${toneCls}" title="${tip.replace(/"/g, "&quot;")}">
+              <span class="ds-count">${entry.count}x</span>
+              <span class="ds-avg">#${avg.toFixed(1)}</span>
+            </td>
+          `;
+        }).join("");
+
+        return `
+          <tr>
+            <td title="${m.name}">
+              <div class="manager-cell">
+                ${renderAvatar(m)}
+                <span class="manager-name">${formatManagerShortName(m.name)}</span>
+              </div>
+            </td>
+            <td style="text-align:center; color:var(--text-secondary);">${avgSlotTxt}</td>
+            <td style="text-align:center;"><strong>${avgFinTxt}</strong></td>
+            ${cellsHtml}
+          </tr>
+        `;
+      }).join("");
+    }
+
     function renderDraftAnalysis() {
       const filter = getSelectedSeason();
       const {
@@ -17186,6 +17492,7 @@
       // Keep inline Desktop Draft Board synced with currently selected season
       populateInlineDraftBoardSelect();
       renderInlineDraftBoard();
+      renderDraftPositionFinishSection(filter);
 
       const managerRows = sortRowsGeneric(rawManagerRows.filter(r => isIncludedTeam(r.user_id)), "draft");
       if (managerRows.length === 0) {
