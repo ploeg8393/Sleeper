@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="League Ledger" />
-  <title>League Ledger V5.87 — Multi-Season Analytics</title>
+  <title>League Ledger V5.88 — Multi-Season Analytics</title>
   <style>
     :root {
       color-scheme: dark;
@@ -3457,7 +3457,7 @@
 
   <div class="app-top-banner" id="topAppBanner">
     <span>League Ledger</span>
-    <span class="version-pill" id="appVersionBadge">V5.87 Beta Build</span>
+    <span class="version-pill" id="appVersionBadge">V5.88 Beta Build</span>
   </div>
 
   <div id="loadingSplashScreen" class="loading-splash hidden" role="status" aria-live="polite">
@@ -3840,6 +3840,107 @@
                 </tr>
               </thead>
               <tbody id="efficiencyBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Card 4: Worst Weekly Scores Ever & Weekly/Yearly 1st/Last Place Counts -->
+        <div class="card" id="weeklyExtremesCard">
+          <div class="card-header">
+            <div>
+              <div class="card-title">Weekly Extremes &amp; Scoring Ranks</div>
+              <div style="font-size:11.5px; color:var(--text-secondary);">
+                Lowest single-week team scores ever, plus each manager's total 1st &amp; last place finishes by week and by season points.
+              </div>
+            </div>
+            <span class="badge badge-neutral" id="weeklyExtremesSpanBadge">All-Time</span>
+          </div>
+
+          <div style="font-size:12px; font-weight:700; color:var(--text-primary); margin-bottom:6px;">
+            Manager 1st &amp; Last Place Scoring Finishes
+          </div>
+          <div class="table-wrap" style="margin-bottom:14px;">
+            <table class="grouped-analytics-table frozen-mgr-table" data-sort-table="weeklyExtremes">
+              <thead>
+                <tr class="grp-top-row">
+                  <th rowspan="2" data-col="name" onclick="sortTable('weeklyExtremes', 'name')">Manager</th>
+                  <th colspan="2" class="grp-hdr-blue grp-divider" style="text-align:center;">Weekly Points Rank</th>
+                  <th colspan="2" class="grp-hdr-gold grp-divider" style="text-align:center;">Season Points Rank</th>
+                  <th rowspan="2" class="grp-divider" style="text-align:center;" data-col="worstScore" onclick="sortTable('weeklyExtremes', 'worstScore')">Worst Wk</th>
+                </tr>
+                <tr class="grp-sub-row">
+                  <th class="grp-divider" style="text-align:center;" data-col="wkFirst" onclick="sortTable('weeklyExtremes', 'wkFirst')">1st</th>
+                  <th style="text-align:center;" data-col="wkLast" onclick="sortTable('weeklyExtremes', 'wkLast')">Last</th>
+                  <th class="grp-divider" style="text-align:center;" data-col="yrFirst" onclick="sortTable('weeklyExtremes', 'yrFirst')">1st</th>
+                  <th style="text-align:center;" data-col="yrLast" onclick="sortTable('weeklyExtremes', 'yrLast')">Last</th>
+                </tr>
+              </thead>
+              <tbody id="weeklyExtremesBody"></tbody>
+            </table>
+          </div>
+
+          <div style="font-size:12px; font-weight:700; color:var(--text-primary); margin-bottom:6px;">
+            Worst Weekly Scores Ever (Bottom 10)
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th style="width:28px; text-align:center;">#</th>
+                  <th>Manager</th>
+                  <th class="num">Score</th>
+                  <th style="text-align:center;">Season / Wk</th>
+                  <th>Opponent</th>
+                </tr>
+              </thead>
+              <tbody id="worstWeeklyScoresBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Card 5: Top 10 Best Performances Ever by Position -->
+        <div class="card" id="topPosPerfCard">
+          <div class="card-header">
+            <div>
+              <div class="card-title">Top 10 Performances by Position</div>
+              <div style="font-size:11.5px; color:var(--text-secondary);">
+                Highest single-week player scores by position (QB, RB, WR, TE, K, DEF) with Started vs. Benched status.
+              </div>
+            </div>
+          </div>
+          <div class="controls-row" style="margin-bottom:10px;">
+            <select id="topPosPerfSeasonSelect" onchange="renderTopPosPerformancesCard()" aria-label="Filter Season">
+              <option value="ALL">All-Time</option>
+            </select>
+            <select id="topPosPerfPosSelect" onchange="renderTopPosPerformancesCard()" aria-label="Filter Position">
+              <option value="ALL">All Positions (Top 10 Each)</option>
+              <option value="QB">QB (Top 10)</option>
+              <option value="RB">RB (Top 10)</option>
+              <option value="WR">WR (Top 10)</option>
+              <option value="TE">TE (Top 10)</option>
+              <option value="K">K (Top 10)</option>
+              <option value="DEF">DEF (Top 10)</option>
+            </select>
+            <select id="topPosPerfStatusSelect" onchange="renderTopPosPerformancesCard()" aria-label="Filter Lineup Status">
+              <option value="ALL">Started &amp; Benched</option>
+              <option value="STARTED">Started Only</option>
+              <option value="BENCHED">Benched Only</option>
+            </select>
+          </div>
+          <div class="table-wrap">
+            <table data-sort-table="topPosPerf">
+              <thead>
+                <tr>
+                  <th style="width:28px; text-align:center;">#</th>
+                  <th style="text-align:center;" data-col="pos" onclick="sortTable('topPosPerf', 'pos')">Pos</th>
+                  <th data-col="playerName" onclick="sortTable('topPosPerf', 'playerName')">Player</th>
+                  <th class="num" data-col="pts" onclick="sortTable('topPosPerf', 'pts')">Pts</th>
+                  <th style="text-align:center;" data-col="status" onclick="sortTable('topPosPerf', 'status')">Status</th>
+                  <th data-col="managerName" onclick="sortTable('topPosPerf', 'managerName')">Manager</th>
+                  <th style="text-align:center;" data-col="seasonWeek" onclick="sortTable('topPosPerf', 'seasonWeek')">Season / Wk</th>
+                </tr>
+              </thead>
+              <tbody id="topPosPerfBody"></tbody>
             </table>
           </div>
         </div>
@@ -4227,6 +4328,46 @@
             Lowest-scoring healthy picks drafted in Rounds 1–5 (injuries excluded).
           </p>
           <div id="draftBustsList"></div>
+        </div>
+
+        <!-- Card 7: Manager Draft Tendencies & Strategy Profile -->
+        <div class="card" id="draftTendenciesCard">
+          <div class="card-header">
+            <div>
+              <div class="card-title">Manager Draft Tendencies</div>
+              <div style="font-size:11.5px; color:var(--text-secondary);">
+                1st-round position breakdown, average round taking QB/TE/DEF/K, 3-WR / 3-RB starts, and Round 1–2 RB+WR probability.
+              </div>
+            </div>
+            <span class="badge badge-neutral" id="draftTendenciesSpanBadge">All-Time</span>
+          </div>
+          <div class="table-wrap">
+            <table class="grouped-analytics-table frozen-mgr-table" data-sort-table="draftTendencies">
+              <thead>
+                <tr class="grp-top-row">
+                  <th rowspan="2" data-col="name" onclick="sortTable('draftTendencies', 'name')">Manager</th>
+                  <th rowspan="2" style="text-align:center;" data-col="draftsCount" onclick="sortTable('draftTendencies', 'draftsCount')">Drafts</th>
+                  <th colspan="4" class="grp-hdr-blue grp-divider" style="text-align:center;">1st Round %</th>
+                  <th colspan="4" class="grp-hdr-gold grp-divider" style="text-align:center;">Avg 1st Pick Round</th>
+                  <th colspan="3" class="grp-hdr-green grp-divider" style="text-align:center;">Rds 1–3 Strategy</th>
+                </tr>
+                <tr class="grp-sub-row">
+                  <th class="grp-divider" style="text-align:center;" data-col="rd1RbPct" onclick="sortTable('draftTendencies', 'rd1RbPct')">RB%</th>
+                  <th style="text-align:center;" data-col="rd1WrPct" onclick="sortTable('draftTendencies', 'rd1WrPct')">WR%</th>
+                  <th style="text-align:center;" data-col="rd1QbPct" onclick="sortTable('draftTendencies', 'rd1QbPct')">QB%</th>
+                  <th style="text-align:center;" data-col="rd1TePct" onclick="sortTable('draftTendencies', 'rd1TePct')">TE%</th>
+                  <th class="grp-divider" style="text-align:center;" data-col="avgQbRd" onclick="sortTable('draftTendencies', 'avgQbRd')">QB</th>
+                  <th style="text-align:center;" data-col="avgTeRd" onclick="sortTable('draftTendencies', 'avgTeRd')">TE</th>
+                  <th style="text-align:center;" data-col="avgDefRd" onclick="sortTable('draftTendencies', 'avgDefRd')">DEF</th>
+                  <th style="text-align:center;" data-col="avgKRd" onclick="sortTable('draftTendencies', 'avgKRd')">K</th>
+                  <th class="grp-divider" style="text-align:center;" data-col="threeWrCount" onclick="sortTable('draftTendencies', 'threeWrCount')">3 WR</th>
+                  <th style="text-align:center;" data-col="threeRbCount" onclick="sortTable('draftTendencies', 'threeRbCount')">3 RB</th>
+                  <th style="text-align:center;" data-col="rbWr12Pct" onclick="sortTable('draftTendencies', 'rbWr12Pct')">R1+2 RB/WR</th>
+                </tr>
+              </thead>
+              <tbody id="draftTendenciesBody"></tbody>
+            </table>
+          </div>
         </div>
       </section>
 
@@ -5089,7 +5230,7 @@
     /* ==========================================================================
        1. HARDCODED LEAGUE ID, CACHE KEYS & AUTOMATIC THEME SYNC
        ========================================================================== */
-    const APP_VERSION = "V5.87";
+    const APP_VERSION = "V5.88";
     const CUSTOM_RULES_LEAGUE_ID = "";
     const TALLY_FEEDBACK_URL = "https://tally.so/r/Vp0dxE";
     const SLEEPER_BASE = "https://api.sleeper.app/v1";
@@ -5851,7 +5992,10 @@
         injuries: { col: "seasonEndingCount", dir: "desc" },
         luck: { col: "luck", dir: "desc" },
         cutoffLuck: { col: "sixthAndLossCount", dir: "desc" },
-        closeGames: { col: "closeWins", dir: "desc" }
+        closeGames: { col: "closeWins", dir: "desc" },
+        weeklyExtremes: { col: "wkFirst", dir: "desc" },
+        topPosPerf: { col: "pts", dir: "desc" },
+        draftTendencies: { col: "rbWr12Pct", dir: "desc" }
       },
       modalInjuryDir: "desc",
       waiverIntel: {
@@ -6040,6 +6184,9 @@
       else if (tableKey === "positions") renderPositions();
       else if (tableKey === "startSitLuck") renderStartSitLuckCard();
       else if (tableKey === "efficiency") renderEfficiencyCard();
+      else if (tableKey === "weeklyExtremes") renderWeeklyExtremesCard();
+      else if (tableKey === "topPosPerf") renderTopPosPerformancesCard();
+      else if (tableKey === "draftTendencies") renderDraftTendenciesSection(getSelectedSeason());
       else if (tableKey === "trades" || tableKey === "pickTrades") renderTradesTab();
       else if (tableKey === "adds" || tableKey === "commish") renderAddsTab();
       else if (tableKey === "draft") renderDraftAnalysis();
@@ -9957,6 +10104,12 @@
         worstYrSel.innerHTML = `<option value="ALL">All Years</option>` + singleSeasonOpts;
         if (prev && Array.from(worstYrSel.options).some(o => o.value === prev)) worstYrSel.value = prev;
       }
+      const topPosYrSel = document.getElementById("topPosPerfSeasonSelect");
+      if (topPosYrSel) {
+        const prev = topPosYrSel.value;
+        topPosYrSel.innerHTML = `<option value="ALL">All-Time (${appData.seasons.length} Yrs)</option>` + singleSeasonOpts;
+        if (prev && Array.from(topPosYrSel.options).some(o => o.value === prev)) topPosYrSel.value = prev;
+      }
       const bestYrSel = document.getElementById("bestDraftYearFilter");
       if (bestYrSel) {
         const prev = bestYrSel.value;
@@ -10695,6 +10848,8 @@
         renderPositions();
         renderStartSitLuckCard();
         renderEfficiencyCard();
+        renderWeeklyExtremesCard();
+        renderTopPosPerformancesCard();
       } else if (tabName === "trades") {
         renderTradesTab();
       } else if (tabName === "adds") {
@@ -17264,6 +17419,478 @@
       return blocks.join("");
     }
 
+    /* ==========================================================================
+       WEEKLY EXTREMES, TOP 10 POSITION PERFORMANCES & MANAGER DRAFT TENDENCIES
+       ========================================================================== */
+    function computeWeeklyExtremes(seasonFilter) {
+      return memoCompute(`weeklyExtremes_${seasonFilter}`, () => {
+        const targetSeasons = seasonFilter === "ALL"
+          ? (appData.seasons || [])
+          : (appData.seasons || []).filter(s => String(s.season) === String(seasonFilter));
+
+        const mgrMap = {};
+        const allWeeklyScores = [];
+
+        const ensure = (uid) => {
+          if (!mgrMap[uid]) {
+            const meta = getManagerMeta(uid);
+            mgrMap[uid] = {
+              user_id: uid,
+              name: meta.name,
+              avatar: meta.avatar,
+              wkFirst: 0,
+              wkLast: 0,
+              yrFirst: 0,
+              yrLast: 0,
+              worstScore: Infinity,
+              worstMeta: null
+            };
+          }
+          return mgrMap[uid];
+        };
+
+        for (const s of targetSeasons) {
+          const yrTotals = {};
+          const playoffStart = Number(s.playoff_week_start || 15);
+
+          for (const [wkStr, entries] of Object.entries(s.matchups_by_week || {})) {
+            const wk = Number(wkStr);
+            const active = (entries || []).filter(
+              e => e.matchup_id !== null && e.matchup_id !== undefined && Number(e.points || 0) > 0
+            );
+            if (active.length < 2) continue;
+
+            const byMatchup = {};
+            for (const e of active) {
+              if (!byMatchup[e.matchup_id]) byMatchup[e.matchup_id] = [];
+              byMatchup[e.matchup_id].push(e);
+            }
+
+            const maxPts = Math.max(...active.map(e => Number(e.points)));
+            const minPts = Math.min(...active.map(e => Number(e.points)));
+
+            for (const e of active) {
+              const uid = e.owner_id;
+              if (!uid) continue;
+              const pts = Number(e.points);
+              const rec = ensure(uid);
+
+              if (Math.abs(pts - maxPts) < 0.001) rec.wkFirst += 1;
+              if (Math.abs(pts - minPts) < 0.001) rec.wkLast += 1;
+
+              const pair = byMatchup[e.matchup_id] || [];
+              const opp = pair.find(p => p.roster_id !== e.roster_id);
+              const oppUid = opp?.owner_id || "";
+              const oppName = oppUid ? getManagerMeta(oppUid).name : "-";
+              const oppPts = opp ? Number(opp.points || 0) : 0;
+
+              if (pts < rec.worstScore) {
+                rec.worstScore = pts;
+                rec.worstMeta = { season: s.season, week: wk, oppUid, oppName, oppPts };
+              }
+
+              allWeeklyScores.push({
+                uid,
+                name: rec.name,
+                avatar: rec.avatar,
+                pts,
+                season: s.season,
+                week: wk,
+                oppUid,
+                oppName,
+                oppPts
+              });
+
+              if (wk < playoffStart) {
+                yrTotals[uid] = (yrTotals[uid] || 0) + pts;
+              }
+            }
+          }
+
+          const yrEntries = Object.entries(yrTotals).filter(([, tot]) => tot > 0);
+          if (yrEntries.length >= 2) {
+            const maxYr = Math.max(...yrEntries.map(([, tot]) => tot));
+            const minYr = Math.min(...yrEntries.map(([, tot]) => tot));
+            for (const [uid, tot] of yrEntries) {
+              const rec = ensure(uid);
+              if (Math.abs(tot - maxYr) < 0.01) rec.yrFirst += 1;
+              if (Math.abs(tot - minYr) < 0.01) rec.yrLast += 1;
+            }
+          }
+        }
+
+        const managerRows = Object.values(mgrMap).map(r => ({
+          ...r,
+          worstScore: r.worstScore === Infinity ? null : r.worstScore
+        }));
+
+        allWeeklyScores.sort((a, b) => a.pts - b.pts || Number(b.season) - Number(a.season) || b.week - a.week);
+        return { managerRows, worstWeeks: allWeeklyScores };
+      });
+    }
+
+    function renderWeeklyExtremesCard() {
+      const tbody = document.getElementById("weeklyExtremesBody");
+      const worstBody = document.getElementById("worstWeeklyScoresBody");
+      const spanBadge = document.getElementById("weeklyExtremesSpanBadge");
+      if (!tbody || !worstBody) return;
+
+      const filter = getSelectedSeason();
+      if (spanBadge) {
+        spanBadge.textContent = filter === "ALL"
+          ? `All-Time (${(appData.seasons || []).length} Yrs)`
+          : `${filter} Season`;
+      }
+
+      const { managerRows, worstWeeks } = computeWeeklyExtremes(filter);
+      const visibleMgrs = sortRowsGeneric(
+        managerRows.filter(r => isIncludedTeam(r.user_id)),
+        "weeklyExtremes",
+        { worstScore: r => r.worstScore ?? 9999 }
+      );
+
+      if (visibleMgrs.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="6" style="color:var(--text-secondary);">No weekly scoring data available.</td></tr>`;
+      } else {
+        tbody.innerHTML = visibleMgrs.map(r => {
+          const worstBtn = r.worstScore !== null && r.worstMeta
+            ? `<button type="button" class="luck-pill-btn loss" onclick="openMatchupDetailModal('${r.worstMeta.season}', ${r.worstMeta.week}, '${r.user_id}', '${r.worstMeta.oppUid}')" title="${r.worstMeta.season} Wk ${r.worstMeta.week} vs ${r.worstMeta.oppName}">${r.worstScore.toFixed(1)}</button>`
+            : `<span style="color:var(--text-muted);">-</span>`;
+          return `
+            <tr>
+              <td title="${r.name}">
+                <div class="manager-cell">
+                  ${renderAvatar(r)}
+                  <span class="manager-name">${formatManagerShortName(r.name)}</span>
+                </div>
+              </td>
+              <td class="grp-divider" style="text-align:center;"><span class="badge ${r.wkFirst > 0 ? "badge-win" : "badge-neutral"}">${r.wkFirst}</span></td>
+              <td style="text-align:center;"><span class="badge ${r.wkLast > 0 ? "badge-loss" : "badge-neutral"}">${r.wkLast}</span></td>
+              <td class="grp-divider" style="text-align:center;"><span class="badge ${r.yrFirst > 0 ? "badge-gold" : "badge-neutral"}">${r.yrFirst}</span></td>
+              <td style="text-align:center;"><span class="badge ${r.yrLast > 0 ? "badge-loss" : "badge-neutral"}">${r.yrLast}</span></td>
+              <td class="grp-divider" style="text-align:center;">${worstBtn}</td>
+            </tr>
+          `;
+        }).join("");
+      }
+
+      const visibleWorst = worstWeeks.filter(w => isIncludedTeam(w.uid)).slice(0, 10);
+      if (visibleWorst.length === 0) {
+        worstBody.innerHTML = `<tr><td colspan="5" style="color:var(--text-secondary);">No weekly scores recorded.</td></tr>`;
+      } else {
+        worstBody.innerHTML = visibleWorst.map((w, idx) => `
+          <tr class="clickable-row" onclick="openMatchupDetailModal('${w.season}', ${w.week}, '${w.uid}', '${w.oppUid}')" title="Open matchup box score">
+            <td style="text-align:center; color:var(--text-secondary); font-weight:700;">${idx + 1}</td>
+            <td title="${w.name}">
+              <div class="manager-cell">
+                ${renderAvatar(w)}
+                <span class="manager-name">${formatManagerShortName(w.name)}</span>
+              </div>
+            </td>
+            <td class="num"><span class="badge badge-loss">${w.pts.toFixed(2)}</span></td>
+            <td style="text-align:center; color:var(--text-secondary);">${w.season} Wk ${w.week}</td>
+            <td style="color:var(--text-secondary);">vs ${formatManagerShortName(w.oppName)} (${w.oppPts.toFixed(1)})</td>
+          </tr>
+        `).join("");
+      }
+    }
+
+    function computeTopPositionPerformances(seasonFilter) {
+      return memoCompute(`topPosPerf_${seasonFilter}`, () => {
+        const targetSeasons = seasonFilter === "ALL"
+          ? (appData.seasons || [])
+          : (appData.seasons || []).filter(s => String(s.season) === String(seasonFilter));
+
+        const validPositions = new Set(["QB", "RB", "WR", "TE", "K", "DEF"]);
+        const byPos = { QB: [], RB: [], WR: [], TE: [], K: [], DEF: [] };
+
+        for (const s of targetSeasons) {
+          for (const [wkStr, entries] of Object.entries(s.matchups_by_week || {})) {
+            const wk = Number(wkStr);
+            const byMatchup = {};
+            for (const e of (entries || [])) {
+              if (e.matchup_id !== null && e.matchup_id !== undefined) {
+                if (!byMatchup[e.matchup_id]) byMatchup[e.matchup_id] = [];
+                byMatchup[e.matchup_id].push(e);
+              }
+            }
+
+            for (const e of (entries || [])) {
+              if (!e.owner_id) continue;
+              const pPtsMap = e.players_points || {};
+              if (Object.keys(pPtsMap).length === 0) continue;
+
+              const starterSet = new Set((e.starters || []).filter(pid => !isEmptyLineupSlotPid(pid)));
+              const meta = getManagerMeta(e.owner_id);
+              const pair = byMatchup[e.matchup_id] || [];
+              const opp = pair.find(p => p.roster_id !== e.roster_id);
+              const oppUid = opp?.owner_id || "";
+
+              for (const [pid, rawPts] of Object.entries(pPtsMap)) {
+                if (isEmptyLineupSlotPid(pid)) continue;
+                const pts = Number(rawPts || 0);
+                if (pts <= 0) continue;
+                const pos = String(getPlayerPos(pid) || "").toUpperCase();
+                if (!validPositions.has(pos)) continue;
+
+                const isStarted = starterSet.has(pid);
+                byPos[pos].push({
+                  pid,
+                  pos,
+                  playerName: getPlayerNameOnly(pid),
+                  pts,
+                  status: isStarted ? "Started" : "Benched",
+                  isStarted,
+                  uid: e.owner_id,
+                  managerName: meta.name,
+                  avatar: meta.avatar,
+                  season: Number(s.season),
+                  seasonStr: String(s.season),
+                  week: wk,
+                  seasonWeek: Number(s.season) * 100 + wk,
+                  oppUid
+                });
+              }
+            }
+          }
+        }
+
+        for (const pos of Object.keys(byPos)) {
+          byPos[pos].sort((a, b) => b.pts - a.pts || b.season - a.season || b.week - a.week);
+        }
+        return byPos;
+      });
+    }
+
+    function renderTopPosPerformancesCard() {
+      const tbody = document.getElementById("topPosPerfBody");
+      if (!tbody) return;
+
+      const yrVal = document.getElementById("topPosPerfSeasonSelect")?.value || "ALL";
+      const posVal = document.getElementById("topPosPerfPosSelect")?.value || "ALL";
+      const statusVal = document.getElementById("topPosPerfStatusSelect")?.value || "ALL";
+
+      const byPos = computeTopPositionPerformances(yrVal);
+      const positionsToUse = posVal === "ALL" ? ["QB", "RB", "WR", "TE", "K", "DEF"] : [posVal];
+
+      let rows = [];
+      for (const p of positionsToUse) {
+        const list = (byPos[p] || []).filter(item => {
+          if (!isIncludedTeam(item.uid)) return false;
+          if (statusVal === "STARTED" && !item.isStarted) return false;
+          if (statusVal === "BENCHED" && item.isStarted) return false;
+          return true;
+        });
+        rows = rows.concat(list.slice(0, 10));
+      }
+
+      rows = sortRowsGeneric(rows, "topPosPerf", {
+        playerName: r => r.playerName,
+        managerName: r => r.managerName,
+        status: r => r.status,
+        pos: r => r.pos,
+        pts: r => r.pts,
+        seasonWeek: r => r.seasonWeek
+      });
+
+      if (rows.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="7" style="color:var(--text-secondary);">No player box score performances match these filters.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = rows.map((r, idx) => {
+        const statusBadge = r.isStarted
+          ? `<span class="badge badge-win">Started</span>`
+          : `<span class="badge badge-gold">Benched</span>`;
+        return `
+          <tr class="clickable-row" onclick="openMatchupDetailModal('${r.seasonStr}', ${r.week}, '${r.uid}', '${r.oppUid}')" title="Open ${r.seasonStr} Wk ${r.week} matchup box score">
+            <td style="text-align:center; color:var(--text-secondary); font-weight:700;">${idx + 1}</td>
+            <td style="text-align:center;"><span class="badge badge-neutral">${r.pos}</span></td>
+            <td><strong>${r.playerName}</strong></td>
+            <td class="num"><strong style="color:var(--win);">${r.pts.toFixed(2)}</strong></td>
+            <td style="text-align:center;">${statusBadge}</td>
+            <td title="${r.managerName}">
+              <div class="manager-cell">
+                ${renderAvatar({ name: r.managerName, avatar: r.avatar })}
+                <span class="manager-name">${formatManagerShortName(r.managerName)}</span>
+              </div>
+            </td>
+            <td style="text-align:center; color:var(--text-secondary);">${r.seasonStr} Wk ${r.week}</td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    function computeDraftTendencies(seasonFilter) {
+      return memoCompute(`draftTendencies_${seasonFilter}`, () => {
+        const targetSeasons = seasonFilter === "ALL"
+          ? (appData.seasons || [])
+          : (appData.seasons || []).filter(s => String(s.season) === String(seasonFilter));
+
+        const mgrMap = {};
+        const ensure = (uid) => {
+          if (!mgrMap[uid]) {
+            const meta = getManagerMeta(uid);
+            mgrMap[uid] = {
+              user_id: uid,
+              name: meta.name,
+              avatar: meta.avatar,
+              draftsCount: 0,
+              rd1Counts: { RB: 0, WR: 0, QB: 0, TE: 0, OTHER: 0 },
+              rd1Total: 0,
+              firstRdByPos: { QB: [], TE: [], DEF: [], K: [] },
+              threeWrSeasons: [],
+              threeRbSeasons: [],
+              rbWr12Count: 0,
+              rbWr12Eligible: 0
+            };
+          }
+          return mgrMap[uid];
+        };
+
+        for (const s of targetSeasons) {
+          const picks = Array.isArray(s.draft_picks) ? s.draft_picks : [];
+          if (picks.length === 0) continue;
+          const ownerMap = s.roster_owner_map || {};
+
+          const picksByUid = {};
+          for (const pk of picks) {
+            const uid = pk.owner_id || ownerMap[pk.roster_id];
+            if (!uid) continue;
+            if (!picksByUid[uid]) picksByUid[uid] = [];
+            picksByUid[uid].push({
+              round: Number(pk.round || 99),
+              pickNo: Number(pk.pick_no || 999),
+              pos: String(pk.pos || getPlayerPos(pk.player_id) || "OTHER").toUpperCase()
+            });
+          }
+
+          for (const [uid, list] of Object.entries(picksByUid)) {
+            list.sort((a, b) => a.round - b.round || a.pickNo - b.pickNo);
+            const rec = ensure(uid);
+            rec.draftsCount += 1;
+
+            // Round 1 picks
+            const rd1Picks = list.filter(p => p.round === 1);
+            for (const p of rd1Picks) {
+              rec.rd1Total += 1;
+              if (rec.rd1Counts[p.pos] !== undefined) rec.rd1Counts[p.pos] += 1;
+              else rec.rd1Counts.OTHER += 1;
+            }
+
+            // Average first round taking QB, TE, DEF, K
+            for (const pos of ["QB", "TE", "DEF", "K"]) {
+              const firstPick = list.find(p => p.pos === pos);
+              if (firstPick && firstPick.round < 99) {
+                rec.firstRdByPos[pos].push(firstPick.round);
+              }
+            }
+
+            // First 3 rounds: 3 WRs or 3 RBs
+            const first3 = list.filter(p => p.round <= 3);
+            if (first3.length >= 3) {
+              const wr3 = first3.filter(p => p.pos === "WR").length;
+              const rb3 = first3.filter(p => p.pos === "RB").length;
+              if (wr3 >= 3) rec.threeWrSeasons.push(s.season);
+              if (rb3 >= 3) rec.threeRbSeasons.push(s.season);
+            }
+
+            // Rounds 1 + 2: RB + WR combo (in either order)
+            const first2 = list.filter(p => p.round <= 2);
+            if (first2.length >= 2) {
+              rec.rbWr12Eligible += 1;
+              const hasRb = first2.some(p => p.pos === "RB");
+              const hasWr = first2.some(p => p.pos === "WR");
+              if (hasRb && hasWr) rec.rbWr12Count += 1;
+            }
+          }
+        }
+
+        const avgArr = (arr) => arr.length > 0 ? arr.reduce((a, b) => a + b, 0) / arr.length : null;
+
+        return Object.values(mgrMap).map(r => {
+          const d = Math.max(1, r.rd1Total);
+          return {
+            ...r,
+            rd1RbPct: r.rd1Total > 0 ? (r.rd1Counts.RB / d) * 100 : 0,
+            rd1WrPct: r.rd1Total > 0 ? (r.rd1Counts.WR / d) * 100 : 0,
+            rd1QbPct: r.rd1Total > 0 ? (r.rd1Counts.QB / d) * 100 : 0,
+            rd1TePct: r.rd1Total > 0 ? (r.rd1Counts.TE / d) * 100 : 0,
+            avgQbRd: avgArr(r.firstRdByPos.QB),
+            avgTeRd: avgArr(r.firstRdByPos.TE),
+            avgDefRd: avgArr(r.firstRdByPos.DEF),
+            avgKRd: avgArr(r.firstRdByPos.K),
+            threeWrCount: r.threeWrSeasons.length,
+            threeRbCount: r.threeRbSeasons.length,
+            rbWr12Pct: r.rbWr12Eligible > 0 ? (r.rbWr12Count / r.rbWr12Eligible) * 100 : 0
+          };
+        });
+      });
+    }
+
+    function renderDraftTendenciesSection(seasonFilter) {
+      const tbody = document.getElementById("draftTendenciesBody");
+      const spanBadge = document.getElementById("draftTendenciesSpanBadge");
+      if (!tbody) return;
+
+      if (spanBadge) {
+        spanBadge.textContent = seasonFilter === "ALL"
+          ? `All-Time (${(appData.seasons || []).length} Yrs)`
+          : `${seasonFilter} Season`;
+      }
+
+      const rawRows = computeDraftTendencies(seasonFilter).filter(r => isIncludedTeam(r.user_id));
+      const rows = sortRowsGeneric(rawRows, "draftTendencies", {
+        avgQbRd: r => r.avgQbRd ?? 99,
+        avgTeRd: r => r.avgTeRd ?? 99,
+        avgDefRd: r => r.avgDefRd ?? 99,
+        avgKRd: r => r.avgKRd ?? 99
+      });
+
+      if (rows.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="13" style="color:var(--text-secondary);">No draft pick data available for this selection.</td></tr>`;
+        return;
+      }
+
+      const fmtRd = (val) => val !== null ? `Rd ${val.toFixed(1)}` : `<span style="color:var(--text-muted);">-</span>`;
+      const fmtPct = (pct, cnt, tot) => tot > 0
+        ? `<span title="${cnt}/${tot} drafts">${pct.toFixed(0)}%</span>`
+        : `<span style="color:var(--text-muted);">-</span>`;
+
+      tbody.innerHTML = rows.map(r => {
+        const threeWrHtml = r.threeWrCount > 0
+          ? `<span class="badge badge-win" title="${r.threeWrSeasons.join(", ")}">Yes (${r.threeWrCount}x)</span>`
+          : `<span style="color:var(--text-muted);">No</span>`;
+        const threeRbHtml = r.threeRbCount > 0
+          ? `<span class="badge badge-gold" title="${r.threeRbSeasons.join(", ")}">Yes (${r.threeRbCount}x)</span>`
+          : `<span style="color:var(--text-muted);">No</span>`;
+        const rbWrBadge = r.rbWr12Pct >= 50 ? "badge-win" : r.rbWr12Pct > 0 ? "badge-neutral" : "badge-neutral";
+
+        return `
+          <tr>
+            <td title="${r.name}">
+              <div class="manager-cell">
+                ${renderAvatar(r)}
+                <span class="manager-name">${formatManagerShortName(r.name)}</span>
+              </div>
+            </td>
+            <td style="text-align:center; color:var(--text-secondary);">${r.draftsCount}</td>
+            <td class="grp-divider" style="text-align:center;">${fmtPct(r.rd1RbPct, r.rd1Counts.RB, r.rd1Total)}</td>
+            <td style="text-align:center;">${fmtPct(r.rd1WrPct, r.rd1Counts.WR, r.rd1Total)}</td>
+            <td style="text-align:center;">${fmtPct(r.rd1QbPct, r.rd1Counts.QB, r.rd1Total)}</td>
+            <td style="text-align:center;">${fmtPct(r.rd1TePct, r.rd1Counts.TE, r.rd1Total)}</td>
+            <td class="grp-divider" style="text-align:center;">${fmtRd(r.avgQbRd)}</td>
+            <td style="text-align:center;">${fmtRd(r.avgTeRd)}</td>
+            <td style="text-align:center;">${fmtRd(r.avgDefRd)}</td>
+            <td style="text-align:center;">${fmtRd(r.avgKRd)}</td>
+            <td class="grp-divider" style="text-align:center;">${threeWrHtml}</td>
+            <td style="text-align:center;">${threeRbHtml}</td>
+            <td style="text-align:center;"><span class="badge ${rbWrBadge}" title="${r.rbWr12Count}/${r.rbWr12Eligible} drafts">${r.rbWr12Pct.toFixed(0)}%</span></td>
+          </tr>
+        `;
+      }).join("");
+    }
+
     function computeDraftPositionFinishAnalysis(seasonFilter) {
       return memoCompute(`draftPosFinish_${seasonFilter}`, () => {
         const targetSeasons = seasonFilter === "ALL"
@@ -17493,6 +18120,7 @@
       populateInlineDraftBoardSelect();
       renderInlineDraftBoard();
       renderDraftPositionFinishSection(filter);
+      renderDraftTendenciesSection(filter);
 
       const managerRows = sortRowsGeneric(rawManagerRows.filter(r => isIncludedTeam(r.user_id)), "draft");
       if (managerRows.length === 0) {
