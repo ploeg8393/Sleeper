@@ -3341,6 +3341,67 @@
       display: none !important;
     }
 
+
+    /* ==========================================================================
+       DESKTOP INLINE EXPANDABLE SECTIONS, TRADES & ADD/DROP OVERVIEW (DESKTOP)
+       ========================================================================== */
+    body:not(.layout-desktop) .desktop-inline-only {
+      display: none !important;
+    }
+
+    .desktop-inline-expand-panel {
+      margin-top: 10px;
+      padding: 12px 14px;
+      background: var(--bg-canvas);
+      border: 1px solid var(--border-strong);
+      border-left: 3.5px solid var(--accent);
+      border-radius: 9px;
+    }
+
+    .desktop-inline-expand-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 10px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .wire-overview-filters {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    @media (min-width: 1180px) {
+      .wire-overview-filters {
+        grid-template-columns: repeat(6, minmax(0, 1fr));
+      }
+    }
+
+    .wire-activity-row {
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 10px 12px;
+      margin-bottom: 8px;
+    }
+
+    .wire-activity-row:hover {
+      background: var(--bg-hover);
+      border-color: var(--border-strong);
+    }
+
+    .wire-activity-main {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      cursor: pointer;
+    }
+
     .hidden { display: none !important; }
   </style>
 </head>
@@ -3728,7 +3789,7 @@
       <section id="tab-trades" class="tab-panel hidden">
         <div class="card">
           <div class="card-header">
-            <div class="card-title">Trade Activity &amp; Frequent Partners</div>
+            <div class="card-title">Overview</div>
           </div>
           <p style="font-size:12px; color:var(--text-secondary); margin-bottom:10px;">
             Tap a <strong>Manager</strong> to see all of their trades, or tap their <strong>Top Trade Partner</strong> to see deals between those two managers.
@@ -3746,6 +3807,26 @@
               <tbody id="tradesActivityBody"></tbody>
             </table>
           </div>
+        </div>
+
+        <div class="card desktop-inline-only" id="desktopManagerSpecificCard">
+          <div class="card-header">
+            <div>
+              <div class="card-title">Manager Specific</div>
+              <div style="font-size:11.5px; color:var(--text-secondary);" id="desktopManagerSpecificSub">
+                All trades for selected manager &amp; partner — click Visualize to expand below a trade.
+              </div>
+            </div>
+          </div>
+          <div class="controls-row" style="margin-bottom:10px;">
+            <select id="desktopTradeManagerSelect" class="grow" onchange="renderDesktopManagerSpecific()" aria-label="Manager"></select>
+            <span style="font-size:12px; font-weight:700; color:var(--text-secondary);">WITH</span>
+            <select id="desktopTradePartnerSelect" class="grow" onchange="renderDesktopManagerSpecific()" aria-label="Trade Partner">
+              <option value="ALL">All Trade Partners</option>
+            </select>
+          </div>
+          <div id="desktopManagerSpecificSummary" style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:10px;"></div>
+          <div id="desktopManagerSpecificList"></div>
         </div>
 
         <div class="card" id="draftPickTradeCard">
@@ -3772,6 +3853,54 @@
 
       <!-- TAB 4B: ADDS / DROPS, WAIVER BARGAINS & COMMISSIONER MOVES -->
       <section id="tab-adds" class="tab-panel hidden">
+        <div class="card desktop-inline-only" id="desktopAddsOverviewCard">
+          <div class="card-header">
+            <div>
+              <div class="card-title">Overview</div>
+              <div style="font-size:11.5px; color:var(--text-secondary);">
+                All player movement activity (Adds, Drops &amp; Waivers, excluding trades). Select any move to expand its graph below.
+              </div>
+            </div>
+            <span class="badge badge-neutral" id="desktopAddsOverviewCount">0 Moves</span>
+          </div>
+
+          <div class="wire-overview-filters">
+            <select id="addsOverviewYearSelect" onchange="renderDesktopAddsOverview()" aria-label="Year">
+              <option value="ALL">All Years</option>
+            </select>
+            <select id="addsOverviewPosSelect" onchange="renderDesktopAddsOverview()" aria-label="Position">
+              <option value="ALL">All Positions</option>
+              <option value="QB">QB</option>
+              <option value="RB">RB</option>
+              <option value="WR">WR</option>
+              <option value="TE">TE</option>
+              <option value="K">K</option>
+              <option value="DEF">DEF</option>
+            </select>
+            <select id="addsOverviewManagerSelect" onchange="renderDesktopAddsOverview()" aria-label="Manager">
+              <option value="ALL">All Managers</option>
+            </select>
+            <select id="addsOverviewTypeSelect" onchange="renderDesktopAddsOverview()" aria-label="Type">
+              <option value="ALL">All Types</option>
+              <option value="ADD">Add</option>
+              <option value="DROP">Drop</option>
+              <option value="WAIVER">Waiver</option>
+            </select>
+            <input type="text" id="addsOverviewPlayerInput" list="addsOverviewPlayerDatalist"
+              placeholder="Type or select player..."
+              oninput="renderDesktopAddsOverview()" onchange="renderDesktopAddsOverview()"
+              aria-label="Player" />
+            <datalist id="addsOverviewPlayerDatalist"></datalist>
+            <select id="addsOverviewSortSelect" onchange="renderDesktopAddsOverview()" aria-label="Sort">
+              <option value="CHRONO_DESC" selected>Chrono Descending</option>
+              <option value="CHRONO_ASC">Chrono Ascending</option>
+              <option value="NAME_ASC">By Name</option>
+            </select>
+          </div>
+
+          <div id="desktopAddsOverviewList"></div>
+        </div>
+
         <div class="card">
           <div class="card-header">
             <div class="card-title">Adds, Drops &amp; Waiver Activity</div>
@@ -16147,6 +16276,7 @@
        6. OWNER-TO-OWNER TRADE WINDOW MODAL
        ========================================================================== */
     function openOwnerTradeModal(ownerAUid, partnerBUid = "ALL") {
+      if (resolvedLayoutModeState === "DESKTOP") { openDesktopManagerSpecific(ownerAUid, partnerBUid || "ALL"); return; }
       document.getElementById("modalOwnerASelect").value = ownerAUid;
       document.getElementById("modalOwnerBSelect").value = partnerBUid || "ALL";
       document.getElementById("tradeModalBackdrop").classList.remove("hidden");
