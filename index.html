@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="League Ledger" />
-  <title>League Ledger V5.82 — Multi-Season Analytics</title>
+  <title>League Ledger V5.83 — Multi-Season Analytics</title>
   <style>
     :root {
       color-scheme: dark;
@@ -2881,7 +2881,7 @@
        DESKTOP COMMAND-CENTER LAYOUT (AUTO-DETECTED >= 960px OR MANUAL OVERRIDE)
        ========================================================================== */
     body.layout-desktop {
-      --sidebar-width: 176px;
+      --sidebar-width: 150px;
       --ai-dock-width: 360px;
       padding-bottom: 28px;
     }
@@ -3109,8 +3109,8 @@
     }
 
     body.layout-desktop {
-      --sidebar-width: 176px;
-      --subsidebar-width: 212px;
+      --sidebar-width: 150px;
+      --subsidebar-width: 180px;
       --ai-dock-width: 360px;
     }
 
@@ -3409,7 +3409,7 @@
 
   <div class="app-top-banner" id="topAppBanner">
     <span>League Ledger</span>
-    <span class="version-pill" id="appVersionBadge">V5.82 Beta Build</span>
+    <span class="version-pill" id="appVersionBadge">V5.83 Beta Build</span>
   </div>
 
   <div id="loadingSplashScreen" class="loading-splash hidden" role="status" aria-live="polite">
@@ -4993,7 +4993,7 @@
     /* ==========================================================================
        1. HARDCODED LEAGUE ID, CACHE KEYS & AUTOMATIC THEME SYNC
        ========================================================================== */
-    const APP_VERSION = "V5.82";
+    const APP_VERSION = "V5.83";
     const CUSTOM_RULES_LEAGUE_ID = "";
     const TALLY_FEEDBACK_URL = "https://tally.so/r/Vp0dxE";
     const SLEEPER_BASE = "https://api.sleeper.app/v1";
@@ -15275,6 +15275,132 @@
           }).join("")
         : `<tr><td colspan="3" style="color:var(--text-secondary);">No draft pick trades recorded for this filter.</td></tr>`;
       if (activeAppTabState === "trades") syncDesktopSubMenu("trades");
+    }
+
+
+    function syncDesktopWireFilterDropdowns() {
+      const yrSel = document.getElementById("addsOverviewYearSelect");
+      if (yrSel) {
+        const prevYr = yrSel.value || "ALL";
+        const yrs = [...new Set((appData.seasons || []).map(s => String(s.season)).filter(Boolean))]
+          .sort((a, b) => Number(b) - Number(a));
+        yrSel.innerHTML = `<option value="ALL">All Years</option>` +
+          yrs.map(y => `<option value="${y}">${y}</option>`).join("");
+        yrSel.value = (prevYr !== "ALL" && yrs.includes(prevYr)) ? prevYr : "ALL";
+      }
+
+      const mgrSel = document.getElementById("addsOverviewManagerSelect");
+      if (mgrSel) {
+        const prevMgr = mgrSel.value || "ALL";
+        const mgrById = new Map();
+        for (const m of Object.values(appData.managers || {})) {
+          if (m && m.user_id) mgrById.set(String(m.user_id), m.name || String(m.user_id));
+        }
+        for (const s of (appData.seasons || [])) {
+          for (const u of (s.users || [])) {
+            if (u && u.user_id && !mgrById.has(String(u.user_id))) {
+              mgrById.set(String(u.user_id), u.display_name || u.team_name || String(u.user_id));
+            }
+          }
+        }
+        const mgrList = Array.from(mgrById.entries())
+          .map(([uid, name]) => ({ uid, name }))
+          .sort((a, b) => a.name.localeCompare(b.name));
+        mgrSel.innerHTML = `<option value="ALL">All Managers</option>` +
+          mgrList.map(m => `<option value="${m.uid}">${m.name}</option>`).join("");
+        mgrSel.value = (prevMgr !== "ALL" && mgrById.has(prevMgr)) ? prevMgr : "ALL";
+      }
+    }
+
+    function renderDesktopAddsOverview() {
+      syncDesktopWireFilterDropdowns();
+      const listEl = document.getElementById("desktopAddsOverviewList");
+      const countEl = document.getElementById("desktopAddsOverviewCount");
+      const dlEl = document.getElementById("addsOverviewPlayerDatalist");
+      if (!listEl) return;
+
+      const { events, playerNames } = collectPlayerMovementEvents();
+      if (dlEl && dlEl.childElementCount !== playerNames.length) {
+        dlEl.innerHTML = playerNames.map(n => `<option value="${n.replace(/"/g, "&quot;")}"></option>`).join("");
+      }
+
+      const yrVal = document.getElementById("addsOverviewYearSelect")?.value || "ALL";
+      const posVal = document.getElementById("addsOverviewPosSelect")?.value || "ALL";
+      const mgrVal = document.getElementById("addsOverviewManagerSelect")?.value || "ALL";
+      const typeVal = document.getElementById("addsOverviewTypeSelect")?.value || "ALL";
+      const playerQ = String(document.getElementById("addsOverviewPlayerInput")?.value || "").trim().toLowerCase();
+      const sortVal = document.getElementById("addsOverviewSortSelect")?.value || "DATE_DESC";
+
+      let rows = events.filter(ev => {
+        if (yrVal !== "ALL" && ev.seasonStr !== String(yrVal)) return false;
+        if (posVal !== "ALL" && ev.pos !== posVal) return false;
+        if (mgrVal !== "ALL" && ev.uid !== mgrVal) return false;
+        if (typeVal !== "ALL" && ev.moveType !== typeVal) return false;
+        if (playerQ && !ev.playerName.toLowerCase().includes(playerQ) && !ev.playerLabel.toLowerCase().includes(playerQ)) {
+          return false;
+        }
+        return true;
+      });
+
+      if (sortVal === "DATE_ASC") {
+        rows = [...rows].sort((a, b) => a.season - b.season || a.week - b.week || a.created - b.created);
+      } else if (sortVal === "NAME_ASC") {
+        rows = [...rows].sort((a, b) => a.playerName.localeCompare(b.playerName) || b.season - a.season || b.week - a.week);
+      } else {
+        rows = [...rows].sort((a, b) => b.season - a.season || b.week - a.week || b.created - a.created);
+      }
+
+      if (countEl) {
+        countEl.textContent = `${rows.length} Move${rows.length === 1 ? "" : "s"}`;
+      }
+
+      if (rows.length === 0) {
+        listEl.innerHTML = `<p style="font-size:13px; color:var(--text-secondary);">No player movement activity matches these filters.</p>`;
+        return;
+      }
+
+      listEl.innerHTML = rows.slice(0, 250).map(ev => {
+        const isOpen = desktopOpenWireMoveKey === ev.key;
+        const badgeCls = ev.moveType === "WAIVER" ? "badge-gold" : ev.moveType === "ADD" ? "badge-win" : "badge-loss";
+        const typeTxt = ev.moveType === "WAIVER"
+          ? `Waiver${ev.waiverBid && Number(ev.waiverBid) > 0 ? ` ($${ev.waiverBid})` : ""}`
+          : ev.moveType === "ADD" ? "Add" : "Drop";
+        const dateTxt = (ev.hasRealDate && ev.created > 0)
+          ? new Date(ev.created).toLocaleDateString([], { month: "short", day: "numeric", year: "numeric" })
+          : "";
+
+        const expandHtml = isOpen ? `
+          <div class="desktop-inline-expand-panel">
+            <div class="desktop-inline-expand-head">
+              <div>
+                <strong style="font-size:12.5px; color:var(--accent);">📈 ${ev.playerLabel} — ${ev.ownerName}</strong>
+                <span style="font-size:11px; color:var(--text-secondary); margin-left:6px;">${ev.seasonStr} • Wk ${ev.week} (${typeTxt})</span>
+              </div>
+              <button type="button" class="btn-icon" style="padding:2px 7px; font-size:11px;" onclick="toggleDesktopWireMoveBelow('${ev.key}')">✕ Collapse</button>
+            </div>
+            ${renderWireMovementGraph(ev)}
+          </div>
+        ` : "";
+
+        return `
+          <div class="wire-activity-row">
+            <div class="wire-activity-main" onclick="toggleDesktopWireMoveBelow('${ev.key}')">
+              <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap; min-width:0;">
+                <span class="badge ${badgeCls}">${typeTxt}</span>
+                <strong style="font-size:13px;">${ev.playerLabel}</strong>
+                <span style="font-size:12px; color:var(--text-secondary);">• <strong>${ev.ownerName}</strong></span>
+              </div>
+              <div style="display:flex; align-items:center; gap:8px; flex-shrink:0;">
+                <span style="font-size:11px; color:var(--text-secondary);">${ev.seasonStr} Wk ${ev.week}${dateTxt ? ` • ${dateTxt}` : ""}</span>
+                <span class="badge badge-neutral">${isOpen ? "▼ Hide Graph" : "▶ Graph"}</span>
+              </div>
+            </div>
+            ${expandHtml}
+          </div>
+        `;
+      }).join("") + (rows.length > 250
+        ? `<p style="font-size:11.5px; color:var(--text-secondary); text-align:center; margin-top:6px;">Showing first 250 of ${rows.length} moves. Narrow filters above to view more.</p>`
+        : "");
     }
 
     function renderAddsTab() {
