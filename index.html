@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="League Ledger" />
-  <title>League Ledger V5.81 — Multi-Season Analytics</title>
+  <title>League Ledger V5.82 — Multi-Season Analytics</title>
   <style>
     :root {
       color-scheme: dark;
@@ -2881,7 +2881,7 @@
        DESKTOP COMMAND-CENTER LAYOUT (AUTO-DETECTED >= 960px OR MANUAL OVERRIDE)
        ========================================================================== */
     body.layout-desktop {
-      --sidebar-width: 218px;
+      --sidebar-width: 176px;
       --ai-dock-width: 360px;
       padding-bottom: 28px;
     }
@@ -3109,8 +3109,8 @@
     }
 
     body.layout-desktop {
-      --sidebar-width: 196px;
-      --subsidebar-width: 246px;
+      --sidebar-width: 176px;
+      --subsidebar-width: 212px;
       --ai-dock-width: 360px;
     }
 
@@ -3409,7 +3409,7 @@
 
   <div class="app-top-banner" id="topAppBanner">
     <span>League Ledger</span>
-    <span class="version-pill" id="appVersionBadge">V5.81 Beta Build</span>
+    <span class="version-pill" id="appVersionBadge">V5.82 Beta Build</span>
   </div>
 
   <div id="loadingSplashScreen" class="loading-splash hidden" role="status" aria-live="polite">
@@ -3578,8 +3578,20 @@
             </table>
           </div>
         </div>
+      
+        <div class="card desktop-inline-only" id="desktopManagerOverviewCard">
+          <div class="card-header">
+            <div>
+              <div class="card-title">Manager Overview and Accolades</div>
+              <div style="font-size:11.5px; color:var(--text-secondary);" id="desktopManagerOverviewSub">
+                Select a manager to inspect career visualizations, accolades &amp; head-to-head history.
+              </div>
+            </div>
+            <select id="desktopManagerOverviewSelect" onchange="renderDesktopManagerOverview()" aria-label="Select Manager"></select>
+          </div>
+          <div id="desktopManagerOverviewBody"></div>
+        </div>
       </section>
-
       <!-- TAB 1: CURRENT STANDINGS & PLAYOFF PICTURE, CURRENT MATCHUPS & GROUPED WEEKLY STANDINGS / TROPHY CASE -->
       <section id="tab-standings" class="tab-panel hidden">
         <div class="card" id="homeStandingsCard">
@@ -3892,8 +3904,8 @@
               aria-label="Player" />
             <datalist id="addsOverviewPlayerDatalist"></datalist>
             <select id="addsOverviewSortSelect" onchange="renderDesktopAddsOverview()" aria-label="Sort">
-              <option value="CHRONO_DESC" selected>Chrono Descending</option>
-              <option value="CHRONO_ASC">Chrono Ascending</option>
+              <option value="DATE_DESC" selected>Date Descending</option>
+              <option value="DATE_ASC">Date Ascending</option>
               <option value="NAME_ASC">By Name</option>
             </select>
           </div>
@@ -4981,7 +4993,7 @@
     /* ==========================================================================
        1. HARDCODED LEAGUE ID, CACHE KEYS & AUTOMATIC THEME SYNC
        ========================================================================== */
-    const APP_VERSION = "V5.81";
+    const APP_VERSION = "V5.82";
     const CUSTOM_RULES_LEAGUE_ID = "";
     const TALLY_FEEDBACK_URL = "https://tally.so/r/Vp0dxE";
     const SLEEPER_BASE = "https://api.sleeper.app/v1";
@@ -8069,6 +8081,7 @@
 
         updateAiModeBadge();
         populateFilters();
+        populateManagerDropdowns();
         syncSectionSeasonScope(activeAppSectionState, false);
         renderAll();
         applyLeagueModeUI();
@@ -10851,6 +10864,7 @@
     let homePlayoffStatusByUid = {};
 
     function renderHomeTab() {
+      renderDesktopManagerOverview();
       const tbody = document.getElementById("homeStandingsBody");
       if (!tbody) return;
 
@@ -11992,12 +12006,21 @@
     }
 
     function openTeamProfileModal(ownerUid) {
+      if (resolvedLayoutModeState === "DESKTOP") {
+        const sel = document.getElementById("desktopManagerOverviewSelect");
+        if (sel && Array.from(sel.options).some(o => o.value === ownerUid)) sel.value = ownerUid;
+        if (activeAppSectionState === "landing") {
+          openAppSection("league", "home", true);
+        }
+        selectDesktopSubCard("home", 1);
+        renderDesktopManagerOverview(ownerUid);
+        return;
+      }
       const sel = document.getElementById("modalTeamProfileSelect");
       if (sel) sel.value = ownerUid;
       document.getElementById("teamProfileModalBackdrop").classList.remove("hidden");
       renderTeamProfileModal(ownerUid);
     }
-
     function closeTeamProfileModal() {
       document.getElementById("teamProfileModalBackdrop").classList.add("hidden");
     }
