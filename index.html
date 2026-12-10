@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="League Ledger" />
-  <title>League Ledger V5.76 — Multi-Season Analytics</title>
+  <title>League Ledger V5.77 — Multi-Season Analytics</title>
   <style>
     :root {
       color-scheme: dark;
@@ -3107,7 +3107,7 @@
 
   <div class="app-top-banner" id="topAppBanner">
     <span>League Ledger</span>
-    <span class="version-pill" id="appVersionBadge">V5.76 Beta Build</span>
+    <span class="version-pill" id="appVersionBadge">V5.77 Beta Build</span>
   </div>
 
   <div id="loadingSplashScreen" class="loading-splash hidden" role="status" aria-live="polite">
@@ -3155,13 +3155,19 @@
       <div class="pw-gate-icon">🏈</div>
       <div class="card-title" style="margin-bottom:6px;">Enter a Sleeper or ESPN League ID</div>
       <p style="font-size:12.5px; color:var(--text-secondary); margin-bottom:14px; line-height:1.45;">
-        Automatically detects <strong>Sleeper</strong> or public <strong>ESPN</strong> leagues. Enter your League ID below to load your league history:
+        Automatically detects <strong>Sleeper</strong> or public <strong>ESPN</strong> leagues. Enter your League ID below, or explore the 16-season sample league:
       </p>
-      <div style="display:flex; gap:8px; justify-content:center; margin-bottom:12px;">
+      <div style="display:flex; gap:8px; justify-content:center; margin-bottom:10px;">
         <input type="text" id="emptyStateLeagueInput" class="grow" placeholder="Sleeper or ESPN League ID"
           style="text-align:center;"
           onkeydown="if(event.key==='Enter') applyEmptyStateLeagueId()" />
         <button class="btn-primary" onclick="applyEmptyStateLeagueId()">Load League</button>
+      </div>
+      <div style="display:flex; align-items:center; justify-content:center; gap:8px; flex-wrap:wrap; margin-bottom:12px;">
+        <button type="button" class="btn-icon" onclick="loadSampleLeague()" style="border-color:rgba(224,179,84,0.55); color:var(--gold); font-weight:700;">
+          <span>⚡</span>
+          <span>Load Sample League (ID: 1)</span>
+        </button>
       </div>
       <div style="display:flex; align-items:center; justify-content:center; gap:8px; flex-wrap:wrap; padding-top:10px; border-top:1px dashed var(--border);">
         <button type="button" class="btn-icon" id="emptyEspnConnectBtn" onclick="connectEspnAccount()">
@@ -4203,6 +4209,11 @@
             <button class="btn-primary" onclick="applyLeagueIdChange()">Load League</button>
           </div>
           <div id="leagueIdError" class="hidden" style="color:var(--loss); font-size:12px; font-weight:600; margin-bottom:8px;"></div>
+          <div style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:8px;">
+            <button type="button" class="btn-icon" onclick="loadSampleLeague()" style="font-size:11.5px; border-color:rgba(224,179,84,0.55); color:var(--gold); font-weight:700;">
+              ⚡ Load Sample League (ID: 1)
+            </button>
+          </div>
           <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; padding-top:8px; border-top:1px solid var(--border);">
             <span style="font-size:11px; color:var(--text-secondary);" id="activeLeagueIdLabel">Active ID: None</span>
             <div style="display:flex; gap:6px; align-items:center;">
@@ -4510,7 +4521,7 @@
     /* ==========================================================================
        1. HARDCODED LEAGUE ID, CACHE KEYS & AUTOMATIC THEME SYNC
        ========================================================================== */
-    const APP_VERSION = "V5.76";
+    const APP_VERSION = "V5.77";
     const CUSTOM_RULES_LEAGUE_ID = "";
     const TALLY_FEEDBACK_URL = "https://tally.so/r/Vp0dxE";
     const SLEEPER_BASE = "https://api.sleeper.app/v1";
@@ -4621,6 +4632,13 @@
     let activeLeagueSourceState = ""; // "SLEEPER" | "ESPN" | ""
     let preferredLeagueSourceHint = ""; // optional explicit prefix e.g. "ESPN" or "SLEEPER"
     let currentFontScale = 100;
+
+    const SAMPLE_LEAGUE_ID = "1";
+
+    function loadSampleLeague() {
+      hideError();
+      setActiveLeagueId(SAMPLE_LEAGUE_ID, "leagueIdError", "ESPN");
+    }
 
     function parseLeagueInputToken(raw) {
       const s = String(raw || "").trim();
@@ -7435,6 +7453,11 @@
         let lockedHistoryCount = 0;
         let firstError = null;
 
+        if (activeId === SAMPLE_LEAGUE_ID && repoHistorySeasons.length > 0) {
+          seasons = repoHistorySeasons;
+          detectedSource = repoHistorySeasons[0]?.source || "ESPN";
+          cachedCount = seasons.length;
+        } else {
         for (const candidate of order) {
           try {
             if (candidate === "SLEEPER") {
@@ -7452,6 +7475,7 @@
           } catch (err) {
             if (!firstError) firstError = err;
           }
+        }
         }
 
         if ((!detectedSource || seasons.length === 0) && repoHistorySeasons.length > 0) {
