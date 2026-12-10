@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="League Ledger" />
-  <title>League Ledger V5.77 — Multi-Season Analytics</title>
+  <title>League Ledger V5.78 — Multi-Season Analytics</title>
   <style>
     :root {
       color-scheme: dark;
@@ -3107,7 +3107,7 @@
 
   <div class="app-top-banner" id="topAppBanner">
     <span>League Ledger</span>
-    <span class="version-pill" id="appVersionBadge">V5.77 Beta Build</span>
+    <span class="version-pill" id="appVersionBadge">V5.78 Beta Build</span>
   </div>
 
   <div id="loadingSplashScreen" class="loading-splash hidden" role="status" aria-live="polite">
@@ -4521,7 +4521,7 @@
     /* ==========================================================================
        1. HARDCODED LEAGUE ID, CACHE KEYS & AUTOMATIC THEME SYNC
        ========================================================================== */
-    const APP_VERSION = "V5.77";
+    const APP_VERSION = "V5.78";
     const CUSTOM_RULES_LEAGUE_ID = "";
     const TALLY_FEEDBACK_URL = "https://tally.so/r/Vp0dxE";
     const SLEEPER_BASE = "https://api.sleeper.app/v1";
@@ -4645,13 +4645,13 @@
       if (!s) return { id: "", sourceHint: "" };
 
       // Support optional prefix like "espn:899513" or "sleeper:1048341695713574912"
-      const prefixMatch = s.match(/^(espn|sleeper)[:\/_-](\d{3,25})$/i);
+      const prefixMatch = s.match(/^(espn|sleeper)[:\/_-](\d{1,25})$/i);
       if (prefixMatch) {
         return { id: prefixMatch[2], sourceHint: prefixMatch[1].toUpperCase() };
       }
 
       // Support full ESPN or Sleeper URL pasted directly into the input box
-      const espnUrlMatch = s.match(/leagueId=(\d{3,25})/i);
+      const espnUrlMatch = s.match(/leagueId=(\d{1,25})/i);
       if (espnUrlMatch && /espn\.com/i.test(s)) {
         return { id: espnUrlMatch[1], sourceHint: "ESPN" };
       }
@@ -4660,7 +4660,7 @@
         return { id: sleeperUrlMatch[1], sourceHint: "SLEEPER" };
       }
 
-      const plainMatch = s.match(/^(\d{3,25})$/);
+      const plainMatch = s.match(/^(\d{1,25})$/);
       if (plainMatch) {
         return { id: plainMatch[1], sourceHint: "" };
       }
@@ -4721,14 +4721,14 @@
       if (pathSecMatch) {
         view = normalizeSectionName(pathSecMatch[1]);
       }
-      const pathMatch = pathname.match(/\/(?:(espn|sleeper)[:_-])?(\d{3,25})\/?$/i);
+      const pathMatch = pathname.match(/\/(?:(espn|sleeper)[:_-])?(\d{1,25})\/?$/i);
       if (pathMatch) {
         id = pathMatch[2];
         sourceHint = pathMatch[1] ? pathMatch[1].toUpperCase() : "";
       }
 
       // Query string (e.g. ?1048341695713574912, ?1048341695713574912&view=league&tab=luck)
-      const bareQueryMatch = rawSearch.match(/^\?(?:(espn|sleeper)[:_-])?(\d{3,25})(?:&(.*))?$/i);
+      const bareQueryMatch = rawSearch.match(/^\?(?:(espn|sleeper)[:_-])?(\d{1,25})(?:&(.*))?$/i);
       if (bareQueryMatch && !id) {
         id = bareQueryMatch[2];
         sourceHint = bareQueryMatch[1] ? bareQueryMatch[1].toUpperCase() : "";
@@ -4771,7 +4771,7 @@
           id = parsedHash.id;
           sourceHint = parsedHash.sourceHint || sourceHint;
         }
-        const hashParamMatch = rawHash.match(/(?:league|league_id|id)=(?:(espn|sleeper)[:_-])?(\d{3,25})/i);
+        const hashParamMatch = rawHash.match(/(?:league|league_id|id)=(?:(espn|sleeper)[:_-])?(\d{1,25})/i);
         if (hashParamMatch && !id) {
           id = hashParamMatch[2];
           sourceHint = hashParamMatch[1] ? hashParamMatch[1].toUpperCase() : sourceHint;
@@ -4789,7 +4789,7 @@
       const p = window.location.pathname || "/";
       const stripped = p
         .replace(/\/(?:my-league|my-season|player-research|league|season|research)\/?$/i, "/")
-        .replace(/\/(?:(?:espn|sleeper)[:_-])?\d{3,25}\/?$/i, "/");
+        .replace(/\/(?:(?:espn|sleeper)[:_-])?\d{1,25}\/?$/i, "/");
       return stripped.endsWith("/") ? stripped : `${stripped}/`;
     }
 
