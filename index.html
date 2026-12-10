@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="League Ledger" />
-  <title>League Ledger V5.84 — Multi-Season Analytics</title>
+  <title>League Ledger V5.85 — Multi-Season Analytics</title>
   <style>
     :root {
       color-scheme: dark;
@@ -3412,7 +3412,7 @@
 
   <div class="app-top-banner" id="topAppBanner">
     <span>League Ledger</span>
-    <span class="version-pill" id="appVersionBadge">V5.84 Beta Build</span>
+    <span class="version-pill" id="appVersionBadge">V5.85 Beta Build</span>
   </div>
 
   <div id="loadingSplashScreen" class="loading-splash hidden" role="status" aria-live="polite">
@@ -3834,7 +3834,9 @@
             </div>
           </div>
           <div class="controls-row" style="margin-bottom:10px;">
-            <select id="desktopTradeManagerSelect" class="grow" onchange="renderDesktopManagerSpecific()" aria-label="Manager"></select>
+            <select id="desktopTradeManagerSelect" class="grow" onchange="renderDesktopManagerSpecific()" aria-label="Manager">
+              <option value="ALL">All Managers</option>
+            </select>
             <span style="font-size:12px; font-weight:700; color:var(--text-secondary);">WITH</span>
             <select id="desktopTradePartnerSelect" class="grow" onchange="renderDesktopManagerSpecific()" aria-label="Trade Partner">
               <option value="ALL">All Trade Partners</option>
@@ -3873,7 +3875,7 @@
             <div>
               <div class="card-title">Overview</div>
               <div style="font-size:11.5px; color:var(--text-secondary);">
-                All player movement activity (Adds, Drops &amp; Waivers, excluding trades). Select any move to expand its graph below.
+                All-time processed waivers, free-agent adds &amp; drops across every manager (excluding trades).
               </div>
             </div>
             <span class="badge badge-neutral" id="desktopAddsOverviewCount">0 Moves</span>
@@ -3913,6 +3915,7 @@
             </select>
           </div>
 
+          <div id="desktopAddsOverviewSummary" style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:10px;"></div>
           <div id="desktopAddsOverviewList"></div>
         </div>
 
@@ -4996,7 +4999,7 @@
     /* ==========================================================================
        1. HARDCODED LEAGUE ID, CACHE KEYS & AUTOMATIC THEME SYNC
        ========================================================================== */
-    const APP_VERSION = "V5.84";
+    const APP_VERSION = "V5.85";
     const CUSTOM_RULES_LEAGUE_ID = "";
     const TALLY_FEEDBACK_URL = "https://tally.so/r/Vp0dxE";
     const SLEEPER_BASE = "https://api.sleeper.app/v1";
@@ -5083,6 +5086,13 @@
     function selectDesktopSubCard(tabName, cardIdx) {
       activeDesktopSubCardByTab[tabName] = Number(cardIdx) || 0;
       syncDesktopSubMenu(tabName);
+      if (tabName === "adds" && activeDesktopSubCardByTab[tabName] === 0) {
+        renderDesktopAddsOverview();
+      } else if (tabName === "trades" && activeDesktopSubCardByTab[tabName] === 1) {
+        renderDesktopManagerSpecific();
+      } else if (tabName === "home" && activeDesktopSubCardByTab[tabName] === 2) {
+        renderDesktopManagerOverview();
+      }
       window.scrollTo({ top: 0, behavior: "smooth" });
     }
 
@@ -9900,7 +9910,7 @@
       applySelect("worstDraftManagerFilter", `<option value="ALL">All Managers</option>` + managerOpts, 0, true);
       applySelect("bestDraftManagerFilter", `<option value="ALL">All Managers</option>` + managerOpts, 0, true);
       applySelect("modalTeamProfileSelect", managerOpts, 0);
-      applySelect("desktopTradeManagerSelect", managerOpts, 0);
+      applySelect("desktopTradeManagerSelect", `<option value="ALL">All Managers</option>` + managerOpts, 0, true);
       applySelect("desktopTradePartnerSelect", `<option value="ALL">All Trade Partners</option>` + managerOpts, 0, true);
       applySelect("desktopManagerOverviewSelect", managerOpts, 0);
       if (typeof syncDesktopWireFilterDropdowns === "function") {
@@ -10584,6 +10594,7 @@
       if (tabName === "home") {
         renderLeagueOverviewCard();
         renderStandings();
+        renderDesktopManagerOverview();
       } else if (tabName === "standings") {
         renderHomeTab();
         renderWeeklyRankChart();
@@ -15416,9 +15427,220 @@
             `;
           }).join("")
         : `<tr><td colspan="3" style="color:var(--text-secondary);">No draft pick trades recorded for this filter.</td></tr>`;
+      renderDesktopManagerSpecific();
       if (activeAppTabState === "trades") syncDesktopSubMenu("trades");
     }
 
+
+    let desktopOpenTradeVizKey = null;
+    let desktopOpenTradeVizMetric = "AVG";
+
+    function openDesktopManagerSpecific(ownerAUid = "ALL", partnerBUid = "ALL") {
+      const selA = document.getElementById("desktopTradeManagerSelect");
+      const selB = document.getElementById("desktopTradePartnerSelect");
+      if (selA) selA.value = ownerAUid || "ALL";
+      if (selB) selB.value = partnerBUid || "ALL";
+      desktopOpenTradeVizKey = null;
+      selectDesktopSubCard("trades", 1);
+      renderDesktopManagerSpecific();
+    }
+
+    function toggleDesktopTradeViz(tradeKey) {
+      if (desktopOpenTradeVizKey === tradeKey) {
+        desktopOpenTradeVizKey = null;
+      } else {
+        desktopOpenTradeVizKey = tradeKey;
+        const found = findTradeByKey(tradeKey);
+        if (found) {
+          const ridA = found.tx.roster_ids[0];
+          const ridB = found.tx.roster_ids[1];
+          const countA = Object.entries(found.tx.adds || {}).filter(([, destRid]) => destRid === ridB).length;
+          const countB = Object.entries(found.tx.adds || {}).filter(([, destRid]) => destRid === ridA).length;
+          desktopOpenTradeVizMetric = (countA > 1 || countB > 1) ? "TOTAL" : "AVG";
+        }
+      }
+      renderDesktopManagerSpecific();
+    }
+
+    function changeDesktopTradeVizMetric(metricVal) {
+      desktopOpenTradeVizMetric = metricVal || "AVG";
+      renderDesktopManagerSpecific();
+    }
+
+    function renderDesktopManagerSpecific() {
+      const listEl = document.getElementById("desktopManagerSpecificList");
+      const summaryEl = document.getElementById("desktopManagerSpecificSummary");
+      const subEl = document.getElementById("desktopManagerSpecificSub");
+      if (!listEl) return;
+
+      const uidA = document.getElementById("desktopTradeManagerSelect")?.value || "ALL";
+      const uidB = document.getElementById("desktopTradePartnerSelect")?.value || "ALL";
+      const isAllA = uidA === "ALL";
+      const isAllB = uidB === "ALL";
+      const metaA = isAllA ? null : getManagerMeta(uidA);
+      const metaB = isAllB ? null : getManagerMeta(uidB);
+
+      const renderedCards = [];
+      let totalStarterPtsA = 0;
+      let totalStarterPtsB = 0;
+
+      for (const s of [...(appData.seasons || [])].reverse()) {
+        const ownerMap = s.roster_owner_map || {};
+        for (const tx of (s.trades || [])) {
+          const participantUids = (tx.roster_ids || []).map(rid => ownerMap[rid]).filter(Boolean);
+          if (isAllA && isAllB) {
+            if (getTeamScope() !== "ALL" && !participantUids.some(u => isIncludedTeam(u))) continue;
+          } else if (!isAllA && isAllB) {
+            if (!participantUids.includes(uidA)) continue;
+          } else if (isAllA && !isAllB) {
+            if (!participantUids.includes(uidB)) continue;
+          } else {
+            if (uidA === uidB) {
+              if (!participantUids.includes(uidA)) continue;
+            } else {
+              if (!participantUids.includes(uidA) || !participantUids.includes(uidB)) continue;
+            }
+          }
+
+          const sides = (tx.roster_ids || []).map(rid => {
+            const uid = ownerMap[rid];
+            const meta = getManagerMeta(uid);
+            const receivedPlayers = Object.entries(tx.adds || {})
+              .filter(([, destRid]) => destRid === rid)
+              .map(([pid]) => {
+                const prod = evaluatePlayerPostTradePoints(s, rid, pid, tx.week);
+                return { pid, label: getPlayerLabel(pid), ...prod };
+              });
+
+            const receivedPicks = (tx.draft_picks || [])
+              .filter(p => p.owner_id === rid)
+              .map(p => `${p.season} Rd ${p.round}`);
+
+            const totalStarterPts = receivedPlayers.reduce((sum, p) => sum + p.starterPts, 0);
+            if (!isAllA && uid === uidA) totalStarterPtsA += totalStarterPts;
+            if (!isAllB && uid === uidB) totalStarterPtsB += totalStarterPts;
+
+            return { rid, uid, meta, receivedPlayers, receivedPicks, totalStarterPts };
+          });
+
+          const maxStarterPts = sides.length > 0 ? Math.max(...sides.map(side => side.totalStarterPts)) : 0;
+          const hasClearPtsWinner = sides.length === 2 && maxStarterPts > 0 &&
+            sides[0].totalStarterPts !== sides[1].totalStarterPts;
+
+          const dateStr = tx.created
+            ? new Date(tx.created).toLocaleDateString([], { month: "short", day: "numeric", year: "numeric" })
+            : "";
+
+          const tradeKey = `${s.season}__${tx.transaction_id}`;
+          const isVizOpen = desktopOpenTradeVizKey === tradeKey;
+          const dcInfo = resolveTradeDraftCapital(s, tx);
+          const draftCapBtnHtml = dcInfo.hasUsedCapital
+            ? `<button type="button" class="btn-icon" style="padding:3px 8px; font-size:11px; border-color:var(--gold); color:var(--gold);"
+                onclick="openDraftCapitalModal('${tradeKey}')">🎓 View Draft Capital</button>`
+            : "";
+
+          let inlineVizHtml = "";
+          if (isVizOpen) {
+            const vizData = buildTradeSeriesData(s, tx, desktopOpenTradeVizMetric);
+            inlineVizHtml = `
+              <div class="desktop-inline-expand-panel">
+                <div class="desktop-inline-expand-head">
+                  <div>
+                    <strong style="font-size:12.5px; color:var(--accent);">📊 ${vizData.metaA.name} ↔ ${vizData.metaB.name}</strong>
+                    <span style="font-size:11px; color:var(--text-secondary); margin-left:6px;">${vizData.season} Season • Week ${vizData.tradeWeek} Trade Visualizer</span>
+                  </div>
+                  <div style="display:flex; gap:6px; align-items:center;">
+                    <select onchange="changeDesktopTradeVizMetric(this.value)" style="padding:4px 8px; font-size:11px;">
+                      <option value="AVG" ${desktopOpenTradeVizMetric === "AVG" ? "selected" : ""}>Avg Weekly Score</option>
+                      <option value="TOTAL" ${desktopOpenTradeVizMetric === "TOTAL" ? "selected" : ""}>Combined Total</option>
+                    </select>
+                    <button type="button" class="btn-icon" style="padding:2px 7px; font-size:11px;" onclick="toggleDesktopTradeViz('${tradeKey}')">✕ Collapse</button>
+                  </div>
+                </div>
+                ${renderTradeVisualizerHtml(vizData, "deskViz")}
+              </div>
+            `;
+          }
+
+          renderedCards.push(`
+            <div class="trade-card">
+              <div class="trade-header">
+                <span><strong>${s.season}</strong> • Week ${tx.week}${dateStr ? ` • ${dateStr}` : ""}</span>
+                <div style="display:flex; gap:5px; flex-wrap:wrap; align-items:center;">
+                  ${draftCapBtnHtml}
+                  <button type="button" class="btn-icon" style="padding:3px 8px; font-size:11px; border-color:var(--accent); color:var(--accent);"
+                    onclick="toggleDesktopTradeViz('${tradeKey}')">${isVizOpen ? "✕ Hide Graph" : "📊 Visualize"}</button>
+                </div>
+              </div>
+              <div class="trade-sides">
+                ${sides.map(side => {
+                  const isEdge = hasClearPtsWinner && side.totalStarterPts === maxStarterPts;
+                  const assetsHtml = [
+                    ...side.receivedPlayers.map(p => `
+                      <div class="trade-asset">
+                        <span>+ ${p.label}</span>
+                        <span class="asset-pts">${p.starterPts.toFixed(1)} starter pts (${p.starts}x)</span>
+                      </div>
+                    `),
+                    ...side.receivedPicks.map(pk => `
+                      <div class="trade-asset">
+                        <span>+ Pick: ${pk}</span>
+                        <span class="asset-pts">Draft Capital</span>
+                      </div>
+                    `)
+                  ].join("") || `<div class="trade-asset"><span>No direct assets logged</span></div>`;
+
+                  return `
+                    <div class="trade-side ${isEdge ? "edge" : ""}">
+                      <div class="trade-side-top">
+                        <div class="manager-cell">
+                          ${renderAvatar(side.meta)}
+                          <span class="manager-name">${side.meta.name}</span>
+                        </div>
+                        <span class="badge ${isEdge ? "badge-win" : "badge-neutral"}">
+                          ${side.totalStarterPts.toFixed(1)} pts
+                        </span>
+                      </div>
+                      ${assetsHtml}
+                    </div>
+                  `;
+                }).join("")}
+              </div>
+              ${inlineVizHtml}
+            </div>
+          `);
+        }
+      }
+
+      if (subEl) {
+        const scopeLabel = (isAllA && isAllB)
+          ? "All Managers (Full League History)"
+          : (!isAllA && !isAllB && uidA !== uidB)
+            ? `${metaA.name} ↔ ${metaB.name}`
+            : `${(metaA || metaB).name} — All Trades`;
+        subEl.textContent = `${scopeLabel} • ${renderedCards.length} completed trade${renderedCards.length === 1 ? "" : "s"} found`;
+      }
+
+      if (summaryEl) {
+        const parts = [`<span class="badge badge-neutral">${renderedCards.length} Trade${renderedCards.length === 1 ? "" : "s"}</span>`];
+        if (metaA && metaB && uidA !== uidB && renderedCards.length > 0) {
+          parts.push(`<span class="badge badge-neutral">${metaA.name}: ${totalStarterPtsA.toFixed(1)} post-trade starter pts</span>`);
+          parts.push(`<span class="badge badge-neutral">${metaB.name}: ${totalStarterPtsB.toFixed(1)} post-trade starter pts</span>`);
+        }
+        summaryEl.innerHTML = parts.join("");
+      }
+
+      listEl.innerHTML = renderedCards.length > 0
+        ? renderedCards.join("")
+        : `<p style="font-size:13px; color:var(--text-secondary);">No completed trades found for this selection.</p>`;
+    }
+
+    let desktopAddsOverviewLimit = 150;
+
+    function loadMoreDesktopAddsOverview() {
+      desktopAddsOverviewLimit += 150;
+      renderDesktopAddsOverview(true);
+    }
 
     function syncDesktopWireFilterDropdowns() {
       const yrSel = document.getElementById("addsOverviewYearSelect");
@@ -15436,13 +15658,8 @@
         const prevMgr = mgrSel.value || "ALL";
         const mgrById = new Map();
         for (const m of Object.values(appData.managers || {})) {
-          if (m && m.user_id) mgrById.set(String(m.user_id), m.name || String(m.user_id));
-        }
-        for (const s of (appData.seasons || [])) {
-          for (const u of (s.users || [])) {
-            if (u && u.user_id && !mgrById.has(String(u.user_id))) {
-              mgrById.set(String(u.user_id), u.display_name || u.team_name || String(u.user_id));
-            }
+          if (m && m.user_id && isIncludedTeam(m.user_id)) {
+            mgrById.set(String(m.user_id), m.name || String(m.user_id));
           }
         }
         const mgrList = Array.from(mgrById.entries())
@@ -15454,17 +15671,14 @@
       }
     }
 
-    function renderDesktopAddsOverview() {
+    function renderDesktopAddsOverview(keepLimit = false) {
+      if (!keepLimit) desktopAddsOverviewLimit = 150;
       syncDesktopWireFilterDropdowns();
       const listEl = document.getElementById("desktopAddsOverviewList");
+      const summaryEl = document.getElementById("desktopAddsOverviewSummary");
       const countEl = document.getElementById("desktopAddsOverviewCount");
       const dlEl = document.getElementById("addsOverviewPlayerDatalist");
       if (!listEl) return;
-
-      const { events, playerNames } = collectPlayerMovementEvents();
-      if (dlEl && dlEl.childElementCount !== playerNames.length) {
-        dlEl.innerHTML = playerNames.map(n => `<option value="${n.replace(/"/g, "&quot;")}"></option>`).join("");
-      }
 
       const yrVal = document.getElementById("addsOverviewYearSelect")?.value || "ALL";
       const posVal = document.getElementById("addsOverviewPosSelect")?.value || "ALL";
@@ -15472,80 +15686,206 @@
       const typeVal = document.getElementById("addsOverviewTypeSelect")?.value || "ALL";
       const playerQ = String(document.getElementById("addsOverviewPlayerInput")?.value || "").trim().toLowerCase();
       const sortVal = document.getElementById("addsOverviewSortSelect")?.value || "DATE_DESC";
+      const isAllOwners = mgrVal === "ALL";
 
-      let rows = events.filter(ev => {
-        if (yrVal !== "ALL" && ev.seasonStr !== String(yrVal)) return false;
-        if (posVal !== "ALL" && ev.pos !== posVal) return false;
-        if (mgrVal !== "ALL" && ev.uid !== mgrVal) return false;
-        if (typeVal !== "ALL" && ev.moveType !== typeVal) return false;
-        if (playerQ && !ev.playerName.toLowerCase().includes(playerQ) && !ev.playerLabel.toLowerCase().includes(playerQ)) {
-          return false;
+      const targetSeasons = yrVal === "ALL"
+        ? [...(appData.seasons || [])].reverse()
+        : (appData.seasons || []).filter(s => String(s.season) === String(yrVal));
+
+      const moves = [];
+      const allPlayerNamesSet = new Set();
+
+      for (const s of targetSeasons) {
+        const ownerMap = s.roster_owner_map || {};
+        const failedByWeekPid = {};
+        for (const fw of (s.failed_waivers || [])) {
+          const wk = Number(fw.week || 0);
+          for (const [pid, destRid] of Object.entries(fw.adds || {})) {
+            const bidderUid = ownerMap[destRid];
+            if (!bidderUid) continue;
+            const key = `${wk}_${pid}`;
+            if (!failedByWeekPid[key]) failedByWeekPid[key] = [];
+            failedByWeekPid[key].push({
+              uid: bidderUid,
+              name: getManagerMeta(bidderUid).name,
+              bid: fw.waiver_bid,
+              created: Number(fw.created || 0)
+            });
+          }
         }
-        return true;
-      });
+
+        for (const wtx of (s.wire_transactions || [])) {
+          const wk = Number(wtx.week || 1);
+          const created = Number(wtx.created || 0);
+          const isWaiver = wtx.type === "waiver";
+
+          const uidsInTx = [...new Set([
+            ...(wtx.roster_ids || []).map(rid => ownerMap[rid]),
+            ...Object.values(wtx.adds || {}).map(rid => ownerMap[rid]),
+            ...Object.values(wtx.drops || {}).map(rid => ownerMap[rid])
+          ].filter(Boolean))];
+
+          for (const uid of uidsInTx) {
+            if (!isAllOwners && uid !== mgrVal) continue;
+            if (isAllOwners && !isIncludedTeam(uid)) continue;
+
+            const addedPids = Object.entries(wtx.adds || {})
+              .filter(([, rid]) => ownerMap[rid] === uid)
+              .map(([pid]) => pid);
+            const droppedPids = Object.entries(wtx.drops || {})
+              .filter(([, rid]) => ownerMap[rid] === uid)
+              .map(([pid]) => pid);
+
+            const allPids = [...addedPids, ...droppedPids];
+            if (allPids.length === 0) continue;
+
+            for (const pid of allPids) {
+              const nm = getPlayerNameOnly(pid);
+              if (nm && nm !== "Empty") allPlayerNamesSet.add(nm);
+            }
+
+            const isDropOnly = addedPids.length === 0 && droppedPids.length > 0;
+
+            if (typeVal === "WAIVER" && !isWaiver) continue;
+            if (typeVal === "ADD" && (isWaiver || addedPids.length === 0)) continue;
+            if (typeVal === "DROP" && droppedPids.length === 0) continue;
+
+            if (posVal !== "ALL" && !allPids.some(pid => String(getPlayerPos(pid)).toUpperCase() === posVal)) {
+              continue;
+            }
+            if (playerQ && !allPids.some(pid =>
+              getPlayerNameOnly(pid).toLowerCase().includes(playerQ) ||
+              getPlayerLabel(pid).toLowerCase().includes(playerQ)
+            )) {
+              continue;
+            }
+
+            const competitors = [];
+            if (isWaiver && addedPids.length > 0) {
+              const seenCompUids = new Set();
+              for (const pid of addedPids) {
+                const cands = failedByWeekPid[`${wk}_${pid}`] || [];
+                for (const c of cands) {
+                  if (c.uid === uid) continue;
+                  if (created > 0 && c.created > 0 && Math.abs(created - c.created) > 36 * 3600 * 1000) continue;
+                  const dedupKey = `${c.uid}_${pid}`;
+                  if (seenCompUids.has(dedupKey)) continue;
+                  seenCompUids.add(dedupKey);
+                  competitors.push({
+                    name: c.name,
+                    bid: c.bid,
+                    player: getPlayerNameOnly(pid)
+                  });
+                }
+              }
+            }
+
+            const primaryName = getPlayerNameOnly(addedPids[0] || droppedPids[0] || "");
+            moves.push({
+              season: Number(s.season),
+              seasonStr: String(s.season),
+              week: wk,
+              created,
+              uid,
+              ownerName: getManagerMeta(uid).name,
+              isWaiver,
+              isDropOnly,
+              waiverBid: wtx.waiver_bid ?? null,
+              addedPids,
+              droppedPids,
+              competitors,
+              primaryName
+            });
+          }
+        }
+      }
+
+      if (dlEl) {
+        const sortedNames = Array.from(allPlayerNamesSet).sort((a, b) => a.localeCompare(b));
+        if (dlEl.childElementCount !== sortedNames.length) {
+          dlEl.innerHTML = sortedNames.map(n => `<option value="${n.replace(/"/g, "&quot;")}"></option>`).join("");
+        }
+      }
 
       if (sortVal === "DATE_ASC") {
-        rows = [...rows].sort((a, b) => a.season - b.season || a.week - b.week || a.created - b.created);
+        moves.sort((a, b) => a.season - b.season || a.week - b.week || a.created - b.created);
       } else if (sortVal === "NAME_ASC") {
-        rows = [...rows].sort((a, b) => a.playerName.localeCompare(b.playerName) || b.season - a.season || b.week - a.week);
+        moves.sort((a, b) => a.primaryName.localeCompare(b.primaryName) || b.season - a.season || b.week - a.week);
       } else {
-        rows = [...rows].sort((a, b) => b.season - a.season || b.week - a.week || b.created - a.created);
+        moves.sort((a, b) => b.season - a.season || b.week - a.week || b.created - a.created);
       }
+
+      const waiverCnt = moves.filter(m => m.isWaiver).length;
+      const faAddCnt = moves.filter(m => !m.isWaiver && m.addedPids.length > 0).length;
+      const dropCnt = moves.filter(m => m.droppedPids.length > 0).length;
+      const contestedCnt = moves.filter(m => m.competitors.length > 0).length;
 
       if (countEl) {
-        countEl.textContent = `${rows.length} Move${rows.length === 1 ? "" : "s"}`;
+        countEl.textContent = `${moves.length} Move${moves.length === 1 ? "" : "s"}`;
       }
 
-      if (rows.length === 0) {
-        listEl.innerHTML = `<p style="font-size:13px; color:var(--text-secondary);">No player movement activity matches these filters.</p>`;
+      if (summaryEl) {
+        summaryEl.innerHTML = `
+          <span class="badge badge-neutral">${moves.length} Move${moves.length === 1 ? "" : "s"}</span>
+          ${waiverCnt > 0 ? `<span class="badge badge-win">${waiverCnt} Waiver${waiverCnt === 1 ? "" : "s"}</span>` : ""}
+          ${faAddCnt > 0 ? `<span class="badge badge-gold">${faAddCnt} FA Add${faAddCnt === 1 ? "" : "s"}</span>` : ""}
+          ${dropCnt > 0 ? `<span class="badge badge-loss">${dropCnt} With Drop${dropCnt === 1 ? "" : "s"}</span>` : ""}
+          ${contestedCnt > 0 ? `<span class="badge badge-gold">⚔️ ${contestedCnt} Contested</span>` : ""}
+        `;
+      }
+
+      if (moves.length === 0) {
+        listEl.innerHTML = `<p style="font-size:13px; color:var(--text-secondary);">No matching adds, drops, or waivers found for this filter.</p>`;
         return;
       }
 
-      listEl.innerHTML = rows.slice(0, 250).map(ev => {
-        const isOpen = desktopOpenWireMoveKey === ev.key;
-        const badgeCls = ev.moveType === "WAIVER" ? "badge-gold" : ev.moveType === "ADD" ? "badge-win" : "badge-loss";
-        const typeTxt = ev.moveType === "WAIVER"
-          ? `Waiver${ev.waiverBid && Number(ev.waiverBid) > 0 ? ` ($${ev.waiverBid})` : ""}`
-          : ev.moveType === "ADD" ? "Add" : "Drop";
-        const dateTxt = (ev.hasRealDate && ev.created > 0)
-          ? new Date(ev.created).toLocaleDateString([], { month: "short", day: "numeric", year: "numeric" })
+      const visibleMoves = moves.slice(0, desktopAddsOverviewLimit);
+      listEl.innerHTML = visibleMoves.map(m => {
+        const dateTxt = m.created
+          ? new Date(m.created).toLocaleDateString([], { month: "short", day: "numeric", year: "numeric" })
+          : "";
+        const typeBadgeCls = m.isWaiver ? "badge-win" : m.isDropOnly ? "badge-loss" : "badge-gold";
+        const bidTxt = m.isWaiver && m.waiverBid !== null && Number(m.waiverBid) > 0 ? ` • $${m.waiverBid}` : "";
+        const typeTxt = m.isWaiver ? `Waiver${bidTxt}` : m.isDropOnly ? "Drop" : "FA Add";
+
+        const addsHtml = m.addedPids.map(pid =>
+          `<div class="trade-asset"><span style="color:var(--win); font-weight:600;">+ ${getPlayerLabel(pid)}</span></div>`
+        ).join("");
+        const dropsHtml = m.droppedPids.map(pid =>
+          `<div class="trade-asset"><span style="color:var(--loss);">- ${getPlayerLabel(pid)}</span></div>`
+        ).join("");
+
+        const compHtml = m.competitors.length > 0
+          ? `<div style="margin-top:6px; padding-top:6px; border-top:1px dashed var(--border); font-size:11px; color:var(--gold);">
+              ⚔️ <strong>Also put in a waiver:</strong> ${m.competitors.map(c => `${c.name}${c.bid !== null && Number(c.bid) > 0 ? ` ($${c.bid})` : ""}`).join(", ")}
+            </div>`
           : "";
 
-        const expandHtml = isOpen ? `
-          <div class="desktop-inline-expand-panel">
-            <div class="desktop-inline-expand-head">
-              <div>
-                <strong style="font-size:12.5px; color:var(--accent);">📈 ${ev.playerLabel} — ${ev.ownerName}</strong>
-                <span style="font-size:11px; color:var(--text-secondary); margin-left:6px;">${ev.seasonStr} • Wk ${ev.week} (${typeTxt})</span>
-              </div>
-              <button type="button" class="btn-icon" style="padding:2px 7px; font-size:11px;" onclick="toggleDesktopWireMoveBelow('${ev.key}')">✕ Collapse</button>
-            </div>
-            ${renderWireMovementGraph(ev)}
-          </div>
-        ` : "";
-
         return `
-          <div class="wire-activity-row">
-            <div class="wire-activity-main" onclick="toggleDesktopWireMoveBelow('${ev.key}')">
-              <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap; min-width:0;">
-                <span class="badge ${badgeCls}">${typeTxt}</span>
-                <strong style="font-size:13px;">${ev.playerLabel}</strong>
-                <span style="font-size:12px; color:var(--text-secondary);">• <strong>${ev.ownerName}</strong></span>
+          <div class="inj-detail-card">
+            <div class="inj-detail-top">
+              <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+                <span class="badge ${typeBadgeCls}">${typeTxt}</span>
+                <strong style="font-size:12.5px;">${m.ownerName}</strong>
               </div>
-              <div style="display:flex; align-items:center; gap:8px; flex-shrink:0;">
-                <span style="font-size:11px; color:var(--text-secondary);">${ev.seasonStr} Wk ${ev.week}${dateTxt ? ` • ${dateTxt}` : ""}</span>
-                <span class="badge badge-neutral">${isOpen ? "▼ Hide Graph" : "▶ Graph"}</span>
-              </div>
+              <span style="font-size:11px; color:var(--text-secondary);">${m.seasonStr} • Wk ${m.week}${dateTxt ? ` (${dateTxt})` : ""}</span>
             </div>
-            ${expandHtml}
+            ${addsHtml}
+            ${dropsHtml}
+            ${compHtml}
           </div>
         `;
-      }).join("") + (rows.length > 250
-        ? `<p style="font-size:11.5px; color:var(--text-secondary); text-align:center; margin-top:6px;">Showing first 250 of ${rows.length} moves. Narrow filters above to view more.</p>`
+      }).join("") + (moves.length > visibleMoves.length
+        ? `<div style="text-align:center; margin-top:10px;">
+             <button type="button" class="btn-icon" onclick="loadMoreDesktopAddsOverview()">
+               Show More (${visibleMoves.length} of ${moves.length} shown)
+             </button>
+           </div>`
         : "");
     }
 
     function renderAddsTab() {
+      renderDesktopAddsOverview();
       const filter = getSelectedSeason();
       const { rows } = computePositionsAndActivity(filter);
       const visibleRows = rows.filter(r => isIncludedTeam(r.user_id));
@@ -19422,13 +19762,33 @@
         </div>
       `;
 
-      const gameLogHtml = `<div style="font-size:11px; color:var(--text-secondary); margin-bottom:6px;">Tap any matchup below to view full starter &amp; bench box score stats:</div>` +
+      const gameLogHtml = `<div style="font-size:11px; color:var(--text-secondary); margin-bottom:6px;">Tap any matchup below to expand full starter &amp; bench box score stats directly below it:</div>` +
         [...games].reverse().map(g => {
           const aWon = g.ptsA > g.ptsB;
           const bWon = g.ptsB > g.ptsA;
           const rowOutcomeCls = aWon ? "win" : bWon ? "loss" : "";
+          const mKey = `${g.season}__${g.week}__${uidA}__${uidB}`;
+          const isOpen = activeVersusMatchupKey === mKey;
+          let inlineDetailHtml = "";
+          if (isOpen) {
+            const detail = buildMatchupDetailHtml(g.season, g.week, uidA, uidB);
+            if (detail) {
+              inlineDetailHtml = `
+                <div class="desktop-inline-expand-panel" style="margin-top:-2px; margin-bottom:10px;">
+                  <div class="desktop-inline-expand-head">
+                    <div>
+                      <strong style="font-size:12.5px; color:var(--accent);">${detail.title}</strong>
+                      <span style="font-size:11px; color:var(--text-secondary); margin-left:6px;">${detail.sub}</span>
+                    </div>
+                    <button type="button" class="btn-icon" style="padding:2px 7px; font-size:11px;" onclick="toggleVersusMatchupInline('${g.season}', ${g.week}, '${uidA}', '${uidB}')">✕ Collapse</button>
+                  </div>
+                  ${detail.html}
+                </div>
+              `;
+            }
+          }
           return `
-            <div class="versus-game-row clickable ${rowOutcomeCls}" onclick="openMatchupDetailModal('${g.season}', ${g.week}, '${uidA}', '${uidB}')" title="View fantasy matchup stats">
+            <div class="versus-game-row clickable ${rowOutcomeCls}" onclick="toggleVersusMatchupInline('${g.season}', ${g.week}, '${uidA}', '${uidB}')" title="Toggle fantasy matchup stats below">
               <div class="versus-date-col">
                 <strong style="white-space:nowrap;">${g.season} Wk ${g.week}</strong>
                 ${g.isPlayoff ? `<span class="badge badge-gold" style="font-size:9.5px; padding:1px 5px;">Playoff</span>` : ""}
@@ -19444,16 +19804,31 @@
                   <span class="versus-team-score">${g.ptsB.toFixed(2)}</span>
                 </div>
               </div>
-              <span style="color:var(--accent); font-weight:700; flex-shrink:0;">›</span>
+              <span style="color:var(--accent); font-weight:700; flex-shrink:0;">${isOpen ? "▾" : "›"}</span>
             </div>
+            ${inlineDetailHtml}
           `;
         }).join("");
 
       area.innerHTML = summaryHtml + gameLogHtml;
     }
 
+    let activeVersusMatchupKey = null;
+
+    function toggleVersusMatchupInline(seasonStr, weekNum, uidA, uidB) {
+      stopMatchupReplayTimer();
+      const modalBody = document.getElementById("matchupDetailBody");
+      if (modalBody) modalBody.innerHTML = "";
+      document.getElementById("matchupDetailModalBackdrop")?.classList.add("hidden");
+      const mKey = `${seasonStr}__${weekNum}__${uidA}__${uidB}`;
+      activeVersusMatchupKey = (activeVersusMatchupKey === mKey) ? null : mKey;
+      renderTwoTeamMatchup();
+    }
+
     function closeMatchupDetailModal() {
       stopMatchupReplayTimer();
+      const bodyEl = document.getElementById("matchupDetailBody");
+      if (bodyEl) bodyEl.innerHTML = "";
       document.getElementById("matchupDetailModalBackdrop").classList.add("hidden");
     }
 
@@ -21193,16 +21568,16 @@
       return baseByPos[pos] || 8.0;
     }
 
-    function openMatchupDetailModal(seasonStr, weekNum, uidA, uidB) {
+    function buildMatchupDetailHtml(seasonStr, weekNum, uidA, uidB) {
       const s = appData.seasons.find(item => String(item.season) === String(seasonStr));
-      if (!s) return;
+      if (!s) return null;
 
       const entries = s.matchups_by_week[String(weekNum)] || [];
       const entryA = entries.find(e => e.owner_id === uidA);
       const entryB = uidB
         ? entries.find(e => e.owner_id === uidB)
         : entries.find(e => entryA && e.matchup_id === entryA.matchup_id && e.owner_id !== uidA);
-      if (!entryA || !entryB) return;
+      if (!entryA || !entryB) return null;
 
       const metaA = getManagerMeta(entryA.owner_id);
       const metaB = getManagerMeta(entryB.owner_id);
@@ -21298,8 +21673,8 @@
       ].sort((a, b) => b.pts - a.pts);
       const gameMvp = allStartersCombined[0] || null;
 
-      document.getElementById("matchupDetailTitle").textContent = `${metaA.name} vs ${metaB.name}`;
-      document.getElementById("matchupDetailSub").textContent =
+      const detailTitle = `${metaA.name} vs ${metaB.name}`;
+      const detailSub =
         `${s.season} Season • Week ${weekNum}${isPlayoff ? " (Playoffs)" : " (Regular Season)"}`;
 
       const slotComparisonHtml = slotDefs.map((def, idx) => {
@@ -21346,7 +21721,7 @@
       const minStartA = boxA.lowStarter ? boxA.lowStarter.pts : Infinity;
       const minStartB = boxB.lowStarter ? boxB.lowStarter.pts : Infinity;
 
-      document.getElementById("matchupDetailBody").innerHTML = `
+      const detailHtml = `
         <div class="versus-summary">
           <div class="versus-scoreboard">
             <div>
@@ -21455,6 +21830,19 @@
         </div>
       `;
 
+      return { title: detailTitle, sub: detailSub, html: detailHtml };
+    }
+
+    function openMatchupDetailModal(seasonStr, weekNum, uidA, uidB) {
+      const detail = buildMatchupDetailHtml(seasonStr, weekNum, uidA, uidB);
+      if (!detail) return;
+      if (activeVersusMatchupKey) {
+        activeVersusMatchupKey = null;
+        if (document.getElementById("versusResultArea")) renderTwoTeamMatchup();
+      }
+      document.getElementById("matchupDetailTitle").textContent = detail.title;
+      document.getElementById("matchupDetailSub").textContent = detail.sub;
+      document.getElementById("matchupDetailBody").innerHTML = detail.html;
       document.getElementById("matchupDetailModalBackdrop").classList.remove("hidden");
     }
 
