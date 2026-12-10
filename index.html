@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="League Ledger" />
-  <title>League Ledger V5.90 — Multi-Season Analytics</title>
+  <title>League Ledger V5.92 — Multi-Season Analytics</title>
   <style>
     :root {
       color-scheme: dark;
@@ -3457,7 +3457,7 @@
 
   <div class="app-top-banner" id="topAppBanner">
     <span>League Ledger</span>
-    <span class="version-pill" id="appVersionBadge">V5.90 Beta Build</span>
+    <span class="version-pill" id="appVersionBadge">V5.92 Beta Build</span>
   </div>
 
   <div id="loadingSplashScreen" class="loading-splash hidden" role="status" aria-live="polite">
@@ -3595,6 +3595,16 @@
             <span class="badge badge-gold" id="leagueOverviewSpanBadge">All-Time</span>
           </div>
           <div id="leagueOverviewSpotlights" class="league-overview-grid"></div>
+        </div>
+
+        <div class="card" id="podiumMedalCard">
+          <div class="card-header">
+            <div>
+              <div class="card-title">Podium &amp; Medal Count</div>
+              <div style="font-size:11px; color:var(--text-secondary);">All-time championships, runner-ups &amp; 3rd-place finishes by manager</div>
+            </div>
+            <span class="badge badge-gold">All-Time</span>
+          </div>
           <div id="podiumMedalBarGraphWrap"></div>
         </div>
 
@@ -3681,10 +3691,9 @@
           <div id="homeMatchupsList" class="home-matchup-grid"></div>
         </div>
 
-        <!-- Grouped Card: Weekly Standings Progression & Season Trophy Case -->
         <div class="card" id="weeklyRankChartCard">
           <div class="card-header">
-            <div class="card-title" id="weeklyRankCardTitle">📈 Weekly Standings Rank Progression</div>
+            <div class="card-title" id="weeklyRankCardTitle">Weekly Standings Rank Progression</div>
           </div>
           <div class="controls-row" style="flex-wrap:nowrap;">
             <select id="weeklyRankMetricSelect" onchange="renderWeeklyRankChart()" aria-label="Weekly Progression Metric" style="flex:1 1 0; min-width:0;">
@@ -3695,15 +3704,15 @@
             <select id="weeklyRankSeasonSelect" onchange="onGroupedStandingsSeasonChange()" aria-label="Weekly Rank Season" style="flex:0 0 auto;"></select>
           </div>
           <div id="weeklyRankChartArea"></div>
+        </div>
 
-          <div style="margin-top:16px; padding-top:14px; border-top:1px solid var(--border-strong);">
-            <div class="card-header" style="margin-bottom:10px;">
-              <div class="card-title">Season Trophy Case &amp; Bracket</div>
-              <select id="playoffSeasonSelect" onchange="onTrophySeasonChange()"></select>
-            </div>
-            <div id="seasonPodiumArea" class="podium-grid"></div>
-            <div id="seasonBracketList"></div>
+        <div class="card" id="seasonTrophyCaseCard">
+          <div class="card-header" style="margin-bottom:10px;">
+            <div class="card-title">Season Trophy Case &amp; Bracket</div>
+            <select id="playoffSeasonSelect" onchange="onTrophySeasonChange()"></select>
           </div>
+          <div id="seasonPodiumArea" class="podium-grid"></div>
+          <div id="seasonBracketList"></div>
         </div>
       </section>
 
@@ -3844,22 +3853,18 @@
           </div>
         </div>
 
-        <!-- Card 4: Worst Weekly Scores Ever & Weekly/Yearly 1st/Last Place Counts -->
+        <!-- Card 4A: Manager 1st & Last Place Scoring Finishes -->
         <div class="card" id="weeklyExtremesCard">
           <div class="card-header">
             <div>
-              <div class="card-title">Weekly Extremes &amp; Scoring Ranks</div>
+              <div class="card-title">1st &amp; Last Place Scoring Finishes</div>
               <div style="font-size:11.5px; color:var(--text-secondary);">
-                Lowest single-week team scores ever, plus each manager's total 1st &amp; last place finishes by week and by season points.
+                Each manager's total 1st &amp; last place finishes by week and by season points.
               </div>
             </div>
             <span class="badge badge-neutral" id="weeklyExtremesSpanBadge">All-Time</span>
           </div>
-
-          <div style="font-size:12px; font-weight:700; color:var(--text-primary); margin-bottom:6px;">
-            Manager 1st &amp; Last Place Scoring Finishes
-          </div>
-          <div class="table-wrap" style="margin-bottom:14px;">
+          <div class="table-wrap">
             <table class="grouped-analytics-table frozen-mgr-table" data-sort-table="weeklyExtremes">
               <thead>
                 <tr class="grp-top-row">
@@ -3878,9 +3883,17 @@
               <tbody id="weeklyExtremesBody"></tbody>
             </table>
           </div>
+        </div>
 
-          <div style="font-size:12px; font-weight:700; color:var(--text-primary); margin-bottom:6px;">
-            Worst Weekly Scores Ever (Bottom 10)
+        <!-- Card 4B: Worst Weekly Scores Ever (Bottom 10) -->
+        <div class="card" id="worstWeeklyScoresCard">
+          <div class="card-header">
+            <div>
+              <div class="card-title">Worst Weekly Scores Ever</div>
+              <div style="font-size:11.5px; color:var(--text-secondary);">
+                Bottom 10 lowest single-week team scores in league history.
+              </div>
+            </div>
           </div>
           <div class="table-wrap">
             <table>
@@ -4191,22 +4204,43 @@
           </div>
         </div>
 
-        <!-- Card 2B: Draft Position vs. Finishing Position (League & Per-Manager) -->
-        <div class="card" id="draftPositionFinishCard">
+        <!-- Card 2B-1: Draft Position vs. Finish Heatmap -->
+        <div class="card" id="draftPosFinishHeatmapCard">
           <div class="card-header">
             <div>
-              <div class="card-title">Draft Position vs. Finish</div>
+              <div class="card-title">Draft Position vs. Finish Heatmap</div>
               <div style="font-size:11.5px; color:var(--text-secondary);">
-                Average final standing by draft slot, plus each manager's pick count and average finish from every draft position.
+                Distribution of final standings by draft slot (Green = best, Yellow = median, Red = worst).
               </div>
             </div>
-            <span class="badge badge-neutral" id="draftPosFinishSpanBadge">All-Time</span>
+            <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+              <div style="display:flex; align-items:center; gap:6px; font-size:10.5px; color:var(--text-secondary);">
+                <span style="display:inline-flex; align-items:center; gap:3px;"><span style="width:10px; height:10px; border-radius:2px; background:rgb(76,195,138); display:inline-block;"></span>Best</span>
+                <span style="display:inline-flex; align-items:center; gap:3px;"><span style="width:10px; height:10px; border-radius:2px; background:rgb(224,179,84); display:inline-block;"></span>Median</span>
+                <span style="display:inline-flex; align-items:center; gap:3px;"><span style="width:10px; height:10px; border-radius:2px; background:rgb(229,115,115); display:inline-block;"></span>Worst</span>
+              </div>
+              <span class="badge badge-neutral" id="draftPosFinishSpanBadge">All-Time</span>
+            </div>
           </div>
+          <div class="table-wrap">
+            <table class="frozen-mgr-table" id="draftPosFinishHeatmapTable" style="font-size:11.5px;">
+              <thead id="draftPosFinishHeatmapHead"></thead>
+              <tbody id="draftPosFinishHeatmapBody"></tbody>
+            </table>
+          </div>
+        </div>
 
-          <div style="font-size:12px; font-weight:700; color:var(--text-primary); margin-bottom:6px;">
-            League Average Finish by Draft Position
+        <!-- Card 2B-2: League Average Finish by Draft Position -->
+        <div class="card" id="draftSlotSummaryCard">
+          <div class="card-header">
+            <div>
+              <div class="card-title">League Avg Finish by Draft Position</div>
+              <div style="font-size:11.5px; color:var(--text-secondary);">
+                Average finish, best/worst finish, titles, and podiums for every draft slot.
+              </div>
+            </div>
           </div>
-          <div class="table-wrap" style="margin-bottom:14px;">
+          <div class="table-wrap">
             <table id="draftSlotSummaryTable">
               <thead>
                 <tr>
@@ -4221,13 +4255,18 @@
               <tbody id="draftSlotSummaryBody"></tbody>
             </table>
           </div>
+        </div>
 
-          <div style="font-size:12px; font-weight:700; color:var(--text-primary); margin-bottom:4px;">
-            Manager History by Draft Position (Times Drafted &amp; Avg Finish)
+        <!-- Card 2B-3: Manager History by Draft Position -->
+        <div class="card" id="draftSlotManagerMatrixCard">
+          <div class="card-header">
+            <div>
+              <div class="card-title">Manager History by Draft Position</div>
+              <div style="font-size:11.5px; color:var(--text-secondary);">
+                Each cell shows how many times a manager drafted in that slot (top) and their average final finish from that slot (bottom).
+              </div>
+            </div>
           </div>
-          <p style="font-size:11.5px; color:var(--text-secondary); margin-bottom:8px;">
-            Each cell shows how many times a manager drafted in that slot (top) and their average final finish from that slot (bottom). Hover or tap a cell for season details.
-          </p>
           <div class="table-wrap">
             <table class="frozen-mgr-table" id="draftSlotManagerMatrixTable">
               <thead id="draftSlotManagerMatrixHead"></thead>
@@ -4330,22 +4369,18 @@
           <div id="draftBustsList"></div>
         </div>
 
-        <!-- Card 7: Manager Draft Tendencies & Strategy Profile -->
-        <div class="card" id="draftTendenciesCard">
+        <!-- Card 7A: 1st Round Breakdown & Rounds 1–3 Strategy -->
+        <div class="card" id="draftTendenciesStrategyCard">
           <div class="card-header">
             <div>
-              <div class="card-title">Manager Draft Tendencies</div>
+              <div class="card-title">1st Round % &amp; Rds 1–3 Strategy</div>
               <div style="font-size:11.5px; color:var(--text-secondary);">
-                1st-round position breakdown, Rounds 1–3 build strategies, and average draft round by position.
+                1st-round position breakdown and Rounds 1–3 build strategies by manager.
               </div>
             </div>
             <span class="badge badge-neutral" id="draftTendenciesSpanBadge">All-Time</span>
           </div>
-
-          <div style="font-size:12px; font-weight:700; color:var(--text-primary); margin-bottom:6px;">
-            1st Round Breakdown &amp; Rounds 1–3 Strategy
-          </div>
-          <div class="table-wrap" style="margin-bottom:16px;">
+          <div class="table-wrap">
             <table class="grouped-analytics-table frozen-mgr-table" data-sort-table="draftTendencies">
               <thead>
                 <tr class="grp-top-row">
@@ -4369,9 +4404,17 @@
               <tbody id="draftTendenciesBody"></tbody>
             </table>
           </div>
+        </div>
 
-          <div style="font-size:12px; font-weight:700; color:var(--text-primary); margin-bottom:6px;">
-            Average First Pick Round by Position
+        <!-- Card 7B: Average First Pick Round by Position -->
+        <div class="card" id="draftAvgPickRdCard">
+          <div class="card-header">
+            <div>
+              <div class="card-title">Avg First Pick Round by Position</div>
+              <div style="font-size:11.5px; color:var(--text-secondary);">
+                Average draft round for each manager's first QB, RB, WR, 2nd RB, 2nd WR, TE, DEF &amp; K. Tap any manager for their 7-round history.
+              </div>
+            </div>
           </div>
           <div class="table-wrap">
             <table class="grouped-analytics-table frozen-mgr-table" data-sort-table="draftAvgPickRd">
@@ -4395,58 +4438,52 @@
               <tbody id="draftAvgPickRdBody"></tbody>
             </table>
           </div>
-          <p style="font-size:11px; color:var(--text-secondary); margin-top:6px; margin-bottom:16px;">
-            Tap any manager row above to view the first 7 rounds of every draft they have participated in.
-          </p>
+        </div>
 
-          <!-- Expected Next Move Box -->
-          <div style="background:var(--bg-subtle); border:1px solid var(--border-strong); border-radius:9px; padding:11px 12px;">
-            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:8px;">
-              <div>
-                <div style="font-size:12.5px; font-weight:800; text-transform:uppercase; letter-spacing:0.03em; color:var(--text-primary);">
-                  Expected Next Move
-                </div>
-                <div style="font-size:11px; color:var(--text-secondary);" id="expectedNextMoveSub">
-                  Select a 1st-round position (and optional 2nd-round position) to see each manager's next-round tendencies.
-                </div>
-              </div>
-              <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
-                <label style="font-size:11px; font-weight:700; color:var(--text-secondary);">1st Rd:</label>
-                <select id="nextMoveRd1Select" onchange="renderExpectedNextMoveTable()" style="padding:5px 8px; font-size:12px;">
-                  <option value="RB" selected>RB</option>
-                  <option value="WR">WR</option>
-                  <option value="QB">QB</option>
-                  <option value="TE">TE</option>
-                </select>
-                <label style="font-size:11px; font-weight:700; color:var(--text-secondary);">2nd Rd:</label>
-                <select id="nextMoveRd2Select" onchange="renderExpectedNextMoveTable()" style="padding:5px 8px; font-size:12px;">
-                  <option value="NONE" selected>Any (Predict Rd 2)</option>
-                  <option value="RB">RB (Predict Rd 3)</option>
-                  <option value="WR">WR (Predict Rd 3)</option>
-                  <option value="QB">QB (Predict Rd 3)</option>
-                  <option value="TE">TE (Predict Rd 3)</option>
-                </select>
+        <!-- Card 7C: Expected Next Move -->
+        <div class="card" id="draftNextMoveCard">
+          <div class="card-header">
+            <div>
+              <div class="card-title">Expected Next Move</div>
+              <div style="font-size:11.5px; color:var(--text-secondary);" id="expectedNextMoveSub">
+                Select a 1st-round position (and optional 2nd-round position) to see each manager's next-round tendencies.
               </div>
             </div>
-
-            <div class="table-wrap" style="margin:0;">
-              <table class="grouped-analytics-table frozen-mgr-table" data-sort-table="draftNextMove">
-                <thead>
-                  <tr class="grp-top-row">
-                    <th rowspan="2" data-col="name" onclick="sortTable('draftNextMove', 'name')">Manager</th>
-                    <th rowspan="2" class="grp-hdr-blue grp-divider" style="text-align:center;" id="nextMovePrimaryColHdr" data-col="matchCount" onclick="sortTable('draftNextMove', 'matchCount')">RB 1st</th>
-                    <th colspan="4" class="grp-hdr-green grp-divider" style="text-align:center;" id="nextMoveSecondaryGrpHdr">Expected Rd 2 Move</th>
-                  </tr>
-                  <tr class="grp-sub-row">
-                    <th class="grp-divider" style="text-align:center;" data-col="nextRbPct" onclick="sortTable('draftNextMove', 'nextRbPct')">RB</th>
-                    <th style="text-align:center;" data-col="nextWrPct" onclick="sortTable('draftNextMove', 'nextWrPct')">WR</th>
-                    <th style="text-align:center;" data-col="nextQbPct" onclick="sortTable('draftNextMove', 'nextQbPct')">QB</th>
-                    <th style="text-align:center;" data-col="nextTePct" onclick="sortTable('draftNextMove', 'nextTePct')">TE</th>
-                  </tr>
-                </thead>
-                <tbody id="draftNextMoveBody"></tbody>
-              </table>
+            <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+              <label style="font-size:11px; font-weight:700; color:var(--text-secondary);">1st Rd:</label>
+              <select id="nextMoveRd1Select" onchange="renderExpectedNextMoveTable()" style="padding:5px 8px; font-size:12px;">
+                <option value="RB" selected>RB</option>
+                <option value="WR">WR</option>
+                <option value="QB">QB</option>
+                <option value="TE">TE</option>
+              </select>
+              <label style="font-size:11px; font-weight:700; color:var(--text-secondary);">2nd Rd:</label>
+              <select id="nextMoveRd2Select" onchange="renderExpectedNextMoveTable()" style="padding:5px 8px; font-size:12px;">
+                <option value="NONE" selected>Any (Predict Rd 2)</option>
+                <option value="RB">RB (Predict Rd 3)</option>
+                <option value="WR">WR (Predict Rd 3)</option>
+                <option value="QB">QB (Predict Rd 3)</option>
+                <option value="TE">TE (Predict Rd 3)</option>
+              </select>
             </div>
+          </div>
+          <div class="table-wrap">
+            <table class="grouped-analytics-table frozen-mgr-table" data-sort-table="draftNextMove">
+              <thead>
+                <tr class="grp-top-row">
+                  <th rowspan="2" data-col="name" onclick="sortTable('draftNextMove', 'name')">Manager</th>
+                  <th rowspan="2" class="grp-hdr-blue grp-divider" style="text-align:center;" id="nextMovePrimaryColHdr" data-col="matchCount" onclick="sortTable('draftNextMove', 'matchCount')">RB 1st</th>
+                  <th colspan="4" class="grp-hdr-green grp-divider" style="text-align:center;" id="nextMoveSecondaryGrpHdr">Expected Rd 2 Move</th>
+                </tr>
+                <tr class="grp-sub-row">
+                  <th class="grp-divider" style="text-align:center;" data-col="nextRbPct" onclick="sortTable('draftNextMove', 'nextRbPct')">RB</th>
+                  <th style="text-align:center;" data-col="nextWrPct" onclick="sortTable('draftNextMove', 'nextWrPct')">WR</th>
+                  <th style="text-align:center;" data-col="nextQbPct" onclick="sortTable('draftNextMove', 'nextQbPct')">QB</th>
+                  <th style="text-align:center;" data-col="nextTePct" onclick="sortTable('draftNextMove', 'nextTePct')">TE</th>
+                </tr>
+              </thead>
+              <tbody id="draftNextMoveBody"></tbody>
+            </table>
           </div>
         </div>
       </section>
@@ -5327,7 +5364,7 @@
     /* ==========================================================================
        1. HARDCODED LEAGUE ID, CACHE KEYS & AUTOMATIC THEME SYNC
        ========================================================================== */
-    const APP_VERSION = "V5.90";
+    const APP_VERSION = "V5.92";
     const CUSTOM_RULES_LEAGUE_ID = "";
     const TALLY_FEEDBACK_URL = "https://tally.so/r/Vp0dxE";
     const SLEEPER_BASE = "https://api.sleeper.app/v1";
@@ -5411,14 +5448,23 @@
       }
     }
 
-    function selectDesktopSubCard(tabName, cardIdx) {
-      activeDesktopSubCardByTab[tabName] = Number(cardIdx) || 0;
+    function selectDesktopSubCard(tabName, cardIdxOrId) {
+      const cards = getTabSubCards(tabName);
+      let targetIdx = 0;
+      if (typeof cardIdxOrId === "string") {
+        const found = cards.findIndex(c => c.el && c.el.id === cardIdxOrId);
+        targetIdx = found >= 0 ? found : 0;
+      } else {
+        targetIdx = Number(cardIdxOrId) || 0;
+      }
+      activeDesktopSubCardByTab[tabName] = targetIdx;
       syncDesktopSubMenu(tabName);
-      if (tabName === "adds" && activeDesktopSubCardByTab[tabName] === 0) {
+      const activeCardId = cards[targetIdx]?.el?.id || "";
+      if (activeCardId === "desktopAddsOverviewCard") {
         renderDesktopAddsOverview();
-      } else if (tabName === "trades" && activeDesktopSubCardByTab[tabName] === 1) {
+      } else if (activeCardId === "desktopManagerSpecificCard") {
         renderDesktopManagerSpecific();
-      } else if (tabName === "home" && activeDesktopSubCardByTab[tabName] === 2) {
+      } else if (activeCardId === "desktopManagerOverviewCard") {
         renderDesktopManagerOverview();
       }
       window.scrollTo({ top: 0, behavior: "smooth" });
@@ -12510,7 +12556,7 @@
         if (activeAppSectionState === "landing") {
           openAppSection("league", "home", true);
         }
-        selectDesktopSubCard("home", 1);
+        selectDesktopSubCard("home", "desktopManagerOverviewCard");
         renderDesktopManagerOverview(ownerUid);
         return;
       }
@@ -15786,7 +15832,7 @@
       if (selA) selA.value = ownerAUid || "ALL";
       if (selB) selB.value = partnerBUid || "ALL";
       desktopOpenTradeVizKey = null;
-      selectDesktopSubCard("trades", 1);
+      selectDesktopSubCard("trades", "desktopManagerSpecificCard");
       renderDesktopManagerSpecific();
     }
 
@@ -18392,12 +18438,103 @@
       }
 
       const { slotRows, managerRows, maxSlot } = computeDraftPositionFinishAnalysis(seasonFilter);
+      const hmHead = document.getElementById("draftPosFinishHeatmapHead");
+      const hmBody = document.getElementById("draftPosFinishHeatmapBody");
 
       if (slotRows.length === 0 || maxSlot === 0) {
+        if (hmHead) hmHead.innerHTML = "";
+        if (hmBody) hmBody.innerHTML = `<tr><td style="color:var(--text-secondary);">No draft position vs. finish data available for this selection.</td></tr>`;
         summaryBody.innerHTML = `<tr><td colspan="6" style="color:var(--text-secondary);">No draft slot &amp; finishing position data available for this selection.</td></tr>`;
         matrixHead.innerHTML = "";
         matrixBody.innerHTML = `<tr><td style="color:var(--text-secondary);">No manager draft position data available.</td></tr>`;
         return;
+      }
+
+      // Helper: continuous Green (best=1) -> Yellow (median) -> Red (worst=maxFinish) RGB interpolator
+      const getHeatRgb = (val, minVal, maxVal) => {
+        const span = Math.max(1, maxVal - minVal);
+        const t = Math.max(0, Math.min(1, (val - minVal) / span));
+        const g = [76, 195, 138];   // Green (best)
+        const y = [224, 179, 84];   // Yellow (median)
+        const r = [229, 115, 115];  // Red (worst)
+        let c;
+        if (t <= 0.5) {
+          const k = t / 0.5;
+          c = [
+            Math.round(g[0] + (y[0] - g[0]) * k),
+            Math.round(g[1] + (y[1] - g[1]) * k),
+            Math.round(g[2] + (y[2] - g[2]) * k)
+          ];
+        } else {
+          const k = (t - 0.5) / 0.5;
+          c = [
+            Math.round(y[0] + (r[0] - y[0]) * k),
+            Math.round(y[1] + (r[1] - y[1]) * k),
+            Math.round(y[2] + (r[2] - y[2]) * k)
+          ];
+        }
+        return c;
+      };
+
+      // Render Draft Position vs. Finishing Position Heatmap
+      if (hmHead && hmBody) {
+        let maxFinish = maxSlot;
+        for (const r of slotRows) {
+          for (const d of (r.details || [])) {
+            if (d.finishPos > maxFinish) maxFinish = d.finishPos;
+          }
+        }
+        const finishArr = Array.from({ length: maxFinish }, (_, i) => i + 1);
+
+        hmHead.innerHTML = `
+          <tr>
+            <th style="text-align:center;">Draft Pos</th>
+            ${finishArr.map(f => `<th style="text-align:center;">${formatOrdinalRank(f)}</th>`).join("")}
+            <th style="text-align:center;">Avg Fin</th>
+          </tr>
+        `;
+
+        hmBody.innerHTML = slotRows.map(r => {
+          const byFin = {};
+          let maxCellCnt = 1;
+          for (const d of (r.details || [])) {
+            if (!byFin[d.finishPos]) byFin[d.finishPos] = [];
+            byFin[d.finishPos].push(d);
+            if (byFin[d.finishPos].length > maxCellCnt) maxCellCnt = byFin[d.finishPos].length;
+          }
+          const totalInSlot = Math.max(1, r.count || 0);
+
+          const finCells = finishArr.map(f => {
+            const list = byFin[f] || [];
+            if (list.length === 0) {
+              return `<td style="text-align:center; color:var(--text-muted); opacity:0.35; padding:6px 4px;">·</td>`;
+            }
+            const [cr, cg, cb] = getHeatRgb(f, 1, maxFinish);
+            const intensity = 0.20 + 0.48 * (list.length / maxCellCnt);
+            const pct = Math.round((list.length / totalInSlot) * 100);
+            const tip = `Draft #${r.slot} → Finished ${formatOrdinalRank(f)} (${list.length}x, ${pct}%): ` +
+              list.map(d => `${d.season} ${getManagerMeta(d.uid).name}`).join(", ");
+            return `
+              <td style="text-align:center; padding:6px 4px; background:rgba(${cr},${cg},${cb},${intensity.toFixed(2)}); border:1px solid rgba(${cr},${cg},${cb},0.35); color:#ffffff; font-weight:800;" title="${tip.replace(/"/g, "&quot;")}">
+                ${list.length}
+              </td>
+            `;
+          }).join("");
+
+          let avgCellHtml = `<td style="text-align:center; color:var(--text-muted);">-</td>`;
+          if (r.avgFinish !== null) {
+            const [ar, ag, ab] = getHeatRgb(r.avgFinish, 1, maxFinish);
+            avgCellHtml = `<td style="text-align:center; font-weight:800; background:rgba(${ar},${ag},${ab},0.28); color:rgb(${ar},${ag},${ab});">#${r.avgFinish.toFixed(2)}</td>`;
+          }
+
+          return `
+            <tr>
+              <td style="text-align:center; font-weight:800; color:var(--text-primary);">${formatOrdinalRank(r.slot)}</td>
+              ${finCells}
+              ${avgCellHtml}
+            </tr>
+          `;
+        }).join("");
       }
 
       const goodCutoff = Math.max(3, Math.ceil(maxSlot * 0.35));
@@ -23426,7 +23563,7 @@
       if (selScope) selScope.value = scope || "all";
       renderTwoTeamMatchup();
       if (resolvedLayoutModeState === "DESKTOP") {
-        selectDesktopSubCard("h2h", 1);
+        selectDesktopSubCard("h2h", "versusInspectorCard");
       }
       const card = document.getElementById("versusInspectorCard");
       if (card && card.scrollIntoView) {
