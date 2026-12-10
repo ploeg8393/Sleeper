@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="League Ledger" />
-  <title>League Ledger V5.83 — Multi-Season Analytics</title>
+  <title>League Ledger V5.84 — Multi-Season Analytics</title>
   <style>
     :root {
       color-scheme: dark;
@@ -2881,7 +2881,7 @@
        DESKTOP COMMAND-CENTER LAYOUT (AUTO-DETECTED >= 960px OR MANUAL OVERRIDE)
        ========================================================================== */
     body.layout-desktop {
-      --sidebar-width: 150px;
+      --sidebar-width: 140px;
       --ai-dock-width: 360px;
       padding-bottom: 28px;
     }
@@ -3109,8 +3109,8 @@
     }
 
     body.layout-desktop {
-      --sidebar-width: 150px;
-      --subsidebar-width: 180px;
+      --sidebar-width: 140px;
+      --subsidebar-width: 168px;
       --ai-dock-width: 360px;
     }
 
@@ -3348,6 +3348,9 @@
     body:not(.layout-desktop) .desktop-inline-only {
       display: none !important;
     }
+    body.layout-desktop .desktop-inline-only {
+      display: block !important;
+    }
 
     .desktop-inline-expand-panel {
       margin-top: 10px;
@@ -3409,7 +3412,7 @@
 
   <div class="app-top-banner" id="topAppBanner">
     <span>League Ledger</span>
-    <span class="version-pill" id="appVersionBadge">V5.83 Beta Build</span>
+    <span class="version-pill" id="appVersionBadge">V5.84 Beta Build</span>
   </div>
 
   <div id="loadingSplashScreen" class="loading-splash hidden" role="status" aria-live="polite">
@@ -4993,7 +4996,7 @@
     /* ==========================================================================
        1. HARDCODED LEAGUE ID, CACHE KEYS & AUTOMATIC THEME SYNC
        ========================================================================== */
-    const APP_VERSION = "V5.83";
+    const APP_VERSION = "V5.84";
     const CUSTOM_RULES_LEAGUE_ID = "";
     const TALLY_FEEDBACK_URL = "https://tally.so/r/Vp0dxE";
     const SLEEPER_BASE = "https://api.sleeper.app/v1";
@@ -9865,7 +9868,7 @@
     }
 
     function populateManagerDropdowns() {
-      const sortedManagers = Object.values(appData.managers)
+      const sortedManagers = Object.values(appData.managers || {})
         .filter(m => isIncludedTeam(m.user_id))
         .sort((a, b) => a.name.localeCompare(b.name));
       const managerOpts = sortedManagers.map(m => `<option value="${m.user_id}">${m.name}</option>`).join("");
@@ -9897,6 +9900,12 @@
       applySelect("worstDraftManagerFilter", `<option value="ALL">All Managers</option>` + managerOpts, 0, true);
       applySelect("bestDraftManagerFilter", `<option value="ALL">All Managers</option>` + managerOpts, 0, true);
       applySelect("modalTeamProfileSelect", managerOpts, 0);
+      applySelect("desktopTradeManagerSelect", managerOpts, 0);
+      applySelect("desktopTradePartnerSelect", `<option value="ALL">All Trade Partners</option>` + managerOpts, 0, true);
+      applySelect("desktopManagerOverviewSelect", managerOpts, 0);
+      if (typeof syncDesktopWireFilterDropdowns === "function") {
+        syncDesktopWireFilterDropdowns();
+      }
     }
 
     function computeLeagueOverviewAndAccolades() {
