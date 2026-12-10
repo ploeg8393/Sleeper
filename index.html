@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="League Ledger" />
-  <title>League Ledger V5.85 — Multi-Season Analytics</title>
+  <title>League Ledger V5.86 — Multi-Season Analytics</title>
   <style>
     :root {
       color-scheme: dark;
@@ -3412,7 +3412,7 @@
 
   <div class="app-top-banner" id="topAppBanner">
     <span>League Ledger</span>
-    <span class="version-pill" id="appVersionBadge">V5.85 Beta Build</span>
+    <span class="version-pill" id="appVersionBadge">V5.86 Beta Build</span>
   </div>
 
   <div id="loadingSplashScreen" class="loading-splash hidden" role="status" aria-live="polite">
@@ -4999,7 +4999,7 @@
     /* ==========================================================================
        1. HARDCODED LEAGUE ID, CACHE KEYS & AUTOMATIC THEME SYNC
        ========================================================================== */
-    const APP_VERSION = "V5.85";
+    const APP_VERSION = "V5.86";
     const CUSTOM_RULES_LEAGUE_ID = "";
     const TALLY_FEEDBACK_URL = "https://tally.so/r/Vp0dxE";
     const SLEEPER_BASE = "https://api.sleeper.app/v1";
@@ -15489,7 +15489,7 @@
         for (const tx of (s.trades || [])) {
           const participantUids = (tx.roster_ids || []).map(rid => ownerMap[rid]).filter(Boolean);
           if (isAllA && isAllB) {
-            if (getTeamScope() !== "ALL" && !participantUids.some(u => isIncludedTeam(u))) continue;
+            // Show every trade across the entire history of every manager
           } else if (!isAllA && isAllB) {
             if (!participantUids.includes(uidA)) continue;
           } else if (isAllA && !isAllB) {
@@ -15658,7 +15658,7 @@
         const prevMgr = mgrSel.value || "ALL";
         const mgrById = new Map();
         for (const m of Object.values(appData.managers || {})) {
-          if (m && m.user_id && isIncludedTeam(m.user_id)) {
+          if (m && m.user_id) {
             mgrById.set(String(m.user_id), m.name || String(m.user_id));
           }
         }
@@ -15727,7 +15727,6 @@
 
           for (const uid of uidsInTx) {
             if (!isAllOwners && uid !== mgrVal) continue;
-            if (isAllOwners && !isIncludedTeam(uid)) continue;
 
             const addedPids = Object.entries(wtx.adds || {})
               .filter(([, rid]) => ownerMap[rid] === uid)
@@ -19654,6 +19653,8 @@
         : `<p style="font-size:13px; color:var(--text-secondary);">No weeks recorded for ${meta.name} in this category and timeframe.</p>`;
     }
 
+    let activeVersusMatchupKey = null;
+
     function renderTwoTeamMatchup() {
       const uidA = document.getElementById("versusTeamASelect").value;
       const uidB = document.getElementById("versusTeamBSelect").value;
@@ -19810,10 +19811,14 @@
           `;
         }).join("");
 
+      const hasOpenInCurrentPair = games.some(g => `${g.season}__${g.week}__${uidA}__${uidB}` === activeVersusMatchupKey);
+      if (activeVersusMatchupKey && !hasOpenInCurrentPair) {
+        stopMatchupReplayTimer();
+        activeVersusMatchupKey = null;
+      }
+
       area.innerHTML = summaryHtml + gameLogHtml;
     }
-
-    let activeVersusMatchupKey = null;
 
     function toggleVersusMatchupInline(seasonStr, weekNum, uidA, uidB) {
       stopMatchupReplayTimer();
