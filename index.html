@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="League Ledger" />
-  <title>League Ledger V5.88 — Multi-Season Analytics</title>
+  <title>League Ledger V5.89 — Multi-Season Analytics</title>
   <style>
     :root {
       color-scheme: dark;
@@ -3457,7 +3457,7 @@
 
   <div class="app-top-banner" id="topAppBanner">
     <span>League Ledger</span>
-    <span class="version-pill" id="appVersionBadge">V5.88 Beta Build</span>
+    <span class="version-pill" id="appVersionBadge">V5.89 Beta Build</span>
   </div>
 
   <div id="loadingSplashScreen" class="loading-splash hidden" role="status" aria-live="polite">
@@ -4336,36 +4336,63 @@
             <div>
               <div class="card-title">Manager Draft Tendencies</div>
               <div style="font-size:11.5px; color:var(--text-secondary);">
-                1st-round position breakdown, average round taking QB/TE/DEF/K, 3-WR / 3-RB starts, and Round 1–2 RB+WR probability.
+                1st-round position breakdown, Rounds 1–3 build strategies, and average draft round by position.
               </div>
             </div>
             <span class="badge badge-neutral" id="draftTendenciesSpanBadge">All-Time</span>
           </div>
-          <div class="table-wrap">
+
+          <div style="font-size:12px; font-weight:700; color:var(--text-primary); margin-bottom:6px;">
+            1st Round Breakdown &amp; Rounds 1–3 Strategy
+          </div>
+          <div class="table-wrap" style="margin-bottom:16px;">
             <table class="grouped-analytics-table frozen-mgr-table" data-sort-table="draftTendencies">
               <thead>
                 <tr class="grp-top-row">
                   <th rowspan="2" data-col="name" onclick="sortTable('draftTendencies', 'name')">Manager</th>
                   <th rowspan="2" style="text-align:center;" data-col="draftsCount" onclick="sortTable('draftTendencies', 'draftsCount')">Drafts</th>
                   <th colspan="4" class="grp-hdr-blue grp-divider" style="text-align:center;">1st Round %</th>
-                  <th colspan="4" class="grp-hdr-gold grp-divider" style="text-align:center;">Avg 1st Pick Round</th>
-                  <th colspan="3" class="grp-hdr-green grp-divider" style="text-align:center;">Rds 1–3 Strategy</th>
+                  <th colspan="5" class="grp-hdr-green grp-divider" style="text-align:center;">Rds 1–3 Strategy</th>
                 </tr>
                 <tr class="grp-sub-row">
                   <th class="grp-divider" style="text-align:center;" data-col="rd1RbPct" onclick="sortTable('draftTendencies', 'rd1RbPct')">RB%</th>
                   <th style="text-align:center;" data-col="rd1WrPct" onclick="sortTable('draftTendencies', 'rd1WrPct')">WR%</th>
                   <th style="text-align:center;" data-col="rd1QbPct" onclick="sortTable('draftTendencies', 'rd1QbPct')">QB%</th>
                   <th style="text-align:center;" data-col="rd1TePct" onclick="sortTable('draftTendencies', 'rd1TePct')">TE%</th>
-                  <th class="grp-divider" style="text-align:center;" data-col="avgQbRd" onclick="sortTable('draftTendencies', 'avgQbRd')">QB</th>
-                  <th style="text-align:center;" data-col="avgTeRd" onclick="sortTable('draftTendencies', 'avgTeRd')">TE</th>
-                  <th style="text-align:center;" data-col="avgDefRd" onclick="sortTable('draftTendencies', 'avgDefRd')">DEF</th>
-                  <th style="text-align:center;" data-col="avgKRd" onclick="sortTable('draftTendencies', 'avgKRd')">K</th>
                   <th class="grp-divider" style="text-align:center;" data-col="threeWrCount" onclick="sortTable('draftTendencies', 'threeWrCount')">3 WR</th>
                   <th style="text-align:center;" data-col="threeRbCount" onclick="sortTable('draftTendencies', 'threeRbCount')">3 RB</th>
+                  <th style="text-align:center;" data-col="twoRbOneWrCount" onclick="sortTable('draftTendencies', 'twoRbOneWrCount')">2 RB / 1 WR</th>
+                  <th style="text-align:center;" data-col="twoWrOneRbCount" onclick="sortTable('draftTendencies', 'twoWrOneRbCount')">2 WR / 1 RB</th>
                   <th style="text-align:center;" data-col="rbWr12Pct" onclick="sortTable('draftTendencies', 'rbWr12Pct')">R1+2 RB/WR</th>
                 </tr>
               </thead>
               <tbody id="draftTendenciesBody"></tbody>
+            </table>
+          </div>
+
+          <div style="font-size:12px; font-weight:700; color:var(--text-primary); margin-bottom:6px;">
+            Average First Pick Round by Position
+          </div>
+          <div class="table-wrap">
+            <table class="grouped-analytics-table frozen-mgr-table" data-sort-table="draftAvgPickRd">
+              <thead>
+                <tr class="grp-top-row">
+                  <th rowspan="2" data-col="name" onclick="sortTable('draftAvgPickRd', 'name')">Manager</th>
+                  <th rowspan="2" style="text-align:center;" data-col="draftsCount" onclick="sortTable('draftAvgPickRd', 'draftsCount')">Drafts</th>
+                  <th colspan="8" class="grp-hdr-gold grp-divider" style="text-align:center;">Average Pick Round</th>
+                </tr>
+                <tr class="grp-sub-row">
+                  <th class="grp-divider" style="text-align:center;" data-col="avgQbRd" onclick="sortTable('draftAvgPickRd', 'avgQbRd')">QB</th>
+                  <th style="text-align:center;" data-col="avgRbRd" onclick="sortTable('draftAvgPickRd', 'avgRbRd')">RB</th>
+                  <th style="text-align:center;" data-col="avgWrRd" onclick="sortTable('draftAvgPickRd', 'avgWrRd')">WR</th>
+                  <th style="text-align:center;" data-col="avgRb2Rd" onclick="sortTable('draftAvgPickRd', 'avgRb2Rd')">2nd RB</th>
+                  <th style="text-align:center;" data-col="avgWr2Rd" onclick="sortTable('draftAvgPickRd', 'avgWr2Rd')">2nd WR</th>
+                  <th style="text-align:center;" data-col="avgTeRd" onclick="sortTable('draftAvgPickRd', 'avgTeRd')">TE</th>
+                  <th style="text-align:center;" data-col="avgDefRd" onclick="sortTable('draftAvgPickRd', 'avgDefRd')">DEF</th>
+                  <th style="text-align:center;" data-col="avgKRd" onclick="sortTable('draftAvgPickRd', 'avgKRd')">K</th>
+                </tr>
+              </thead>
+              <tbody id="draftAvgPickRdBody"></tbody>
             </table>
           </div>
         </div>
@@ -5230,7 +5257,7 @@
     /* ==========================================================================
        1. HARDCODED LEAGUE ID, CACHE KEYS & AUTOMATIC THEME SYNC
        ========================================================================== */
-    const APP_VERSION = "V5.88";
+    const APP_VERSION = "V5.89";
     const CUSTOM_RULES_LEAGUE_ID = "";
     const TALLY_FEEDBACK_URL = "https://tally.so/r/Vp0dxE";
     const SLEEPER_BASE = "https://api.sleeper.app/v1";
@@ -5995,7 +6022,8 @@
         closeGames: { col: "closeWins", dir: "desc" },
         weeklyExtremes: { col: "wkFirst", dir: "desc" },
         topPosPerf: { col: "pts", dir: "desc" },
-        draftTendencies: { col: "rbWr12Pct", dir: "desc" }
+        draftTendencies: { col: "rbWr12Pct", dir: "desc" },
+        draftAvgPickRd: { col: "avgRbRd", dir: "asc" }
       },
       modalInjuryDir: "desc",
       waiverIntel: {
@@ -6186,7 +6214,7 @@
       else if (tableKey === "efficiency") renderEfficiencyCard();
       else if (tableKey === "weeklyExtremes") renderWeeklyExtremesCard();
       else if (tableKey === "topPosPerf") renderTopPosPerformancesCard();
-      else if (tableKey === "draftTendencies") renderDraftTendenciesSection(getSelectedSeason());
+      else if (tableKey === "draftTendencies" || tableKey === "draftAvgPickRd") renderDraftTendenciesSection(getSelectedSeason());
       else if (tableKey === "trades" || tableKey === "pickTrades") renderTradesTab();
       else if (tableKey === "adds" || tableKey === "commish") renderAddsTab();
       else if (tableKey === "draft") renderDraftAnalysis();
@@ -17738,9 +17766,11 @@
               draftsCount: 0,
               rd1Counts: { RB: 0, WR: 0, QB: 0, TE: 0, OTHER: 0 },
               rd1Total: 0,
-              firstRdByPos: { QB: [], TE: [], DEF: [], K: [] },
+              firstRdByPos: { QB: [], RB: [], WR: [], RB2: [], WR2: [], TE: [], DEF: [], K: [] },
               threeWrSeasons: [],
               threeRbSeasons: [],
+              twoRbOneWrSeasons: [],
+              twoWrOneRbSeasons: [],
               rbWr12Count: 0,
               rbWr12Eligible: 0
             };
@@ -17778,21 +17808,29 @@
               else rec.rd1Counts.OTHER += 1;
             }
 
-            // Average first round taking QB, TE, DEF, K
-            for (const pos of ["QB", "TE", "DEF", "K"]) {
-              const firstPick = list.find(p => p.pos === pos);
-              if (firstPick && firstPick.round < 99) {
-                rec.firstRdByPos[pos].push(firstPick.round);
+            // Average first pick round for QB, RB, WR, TE, DEF, K + 2nd RB & 2nd WR
+            for (const pos of ["QB", "RB", "WR", "TE", "DEF", "K"]) {
+              const posPicks = list.filter(p => p.pos === pos && p.round < 99);
+              if (posPicks.length >= 1) {
+                rec.firstRdByPos[pos].push(posPicks[0].round);
+              }
+              if (pos === "RB" && posPicks.length >= 2) {
+                rec.firstRdByPos.RB2.push(posPicks[1].round);
+              }
+              if (pos === "WR" && posPicks.length >= 2) {
+                rec.firstRdByPos.WR2.push(posPicks[1].round);
               }
             }
 
-            // First 3 rounds: 3 WRs or 3 RBs
+            // First 3 rounds: 3 WR, 3 RB, 2 RB + 1 WR, 2 WR + 1 RB
             const first3 = list.filter(p => p.round <= 3);
             if (first3.length >= 3) {
               const wr3 = first3.filter(p => p.pos === "WR").length;
               const rb3 = first3.filter(p => p.pos === "RB").length;
               if (wr3 >= 3) rec.threeWrSeasons.push(s.season);
               if (rb3 >= 3) rec.threeRbSeasons.push(s.season);
+              if (rb3 === 2 && wr3 === 1) rec.twoRbOneWrSeasons.push(s.season);
+              if (wr3 === 2 && rb3 === 1) rec.twoWrOneRbSeasons.push(s.season);
             }
 
             // Rounds 1 + 2: RB + WR combo (in either order)
@@ -17817,11 +17855,17 @@
             rd1QbPct: r.rd1Total > 0 ? (r.rd1Counts.QB / d) * 100 : 0,
             rd1TePct: r.rd1Total > 0 ? (r.rd1Counts.TE / d) * 100 : 0,
             avgQbRd: avgArr(r.firstRdByPos.QB),
+            avgRbRd: avgArr(r.firstRdByPos.RB),
+            avgWrRd: avgArr(r.firstRdByPos.WR),
+            avgRb2Rd: avgArr(r.firstRdByPos.RB2),
+            avgWr2Rd: avgArr(r.firstRdByPos.WR2),
             avgTeRd: avgArr(r.firstRdByPos.TE),
             avgDefRd: avgArr(r.firstRdByPos.DEF),
             avgKRd: avgArr(r.firstRdByPos.K),
             threeWrCount: r.threeWrSeasons.length,
             threeRbCount: r.threeRbSeasons.length,
+            twoRbOneWrCount: r.twoRbOneWrSeasons.length,
+            twoWrOneRbCount: r.twoWrOneRbSeasons.length,
             rbWr12Pct: r.rbWr12Eligible > 0 ? (r.rbWr12Count / r.rbWr12Eligible) * 100 : 0
           };
         });
@@ -17830,8 +17874,9 @@
 
     function renderDraftTendenciesSection(seasonFilter) {
       const tbody = document.getElementById("draftTendenciesBody");
+      const avgBody = document.getElementById("draftAvgPickRdBody");
       const spanBadge = document.getElementById("draftTendenciesSpanBadge");
-      if (!tbody) return;
+      if (!tbody || !avgBody) return;
 
       if (spanBadge) {
         spanBadge.textContent = seasonFilter === "ALL"
@@ -17840,32 +17885,22 @@
       }
 
       const rawRows = computeDraftTendencies(seasonFilter).filter(r => isIncludedTeam(r.user_id));
-      const rows = sortRowsGeneric(rawRows, "draftTendencies", {
-        avgQbRd: r => r.avgQbRd ?? 99,
-        avgTeRd: r => r.avgTeRd ?? 99,
-        avgDefRd: r => r.avgDefRd ?? 99,
-        avgKRd: r => r.avgKRd ?? 99
-      });
-
-      if (rows.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="13" style="color:var(--text-secondary);">No draft pick data available for this selection.</td></tr>`;
+      if (rawRows.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="11" style="color:var(--text-secondary);">No draft pick data available for this selection.</td></tr>`;
+        avgBody.innerHTML = `<tr><td colspan="10" style="color:var(--text-secondary);">No draft pick data available for this selection.</td></tr>`;
         return;
       }
 
-      const fmtRd = (val) => val !== null ? `Rd ${val.toFixed(1)}` : `<span style="color:var(--text-muted);">-</span>`;
+      const stratRows = sortRowsGeneric(rawRows, "draftTendencies");
       const fmtPct = (pct, cnt, tot) => tot > 0
         ? `<span title="${cnt}/${tot} drafts">${pct.toFixed(0)}%</span>`
         : `<span style="color:var(--text-muted);">-</span>`;
+      const fmtStrat = (cnt, seasons, tone) => cnt > 0
+        ? `<span class="badge ${tone}" title="${seasons.join(", ")}">Yes (${cnt}x)</span>`
+        : `<span style="color:var(--text-muted);">No</span>`;
 
-      tbody.innerHTML = rows.map(r => {
-        const threeWrHtml = r.threeWrCount > 0
-          ? `<span class="badge badge-win" title="${r.threeWrSeasons.join(", ")}">Yes (${r.threeWrCount}x)</span>`
-          : `<span style="color:var(--text-muted);">No</span>`;
-        const threeRbHtml = r.threeRbCount > 0
-          ? `<span class="badge badge-gold" title="${r.threeRbSeasons.join(", ")}">Yes (${r.threeRbCount}x)</span>`
-          : `<span style="color:var(--text-muted);">No</span>`;
-        const rbWrBadge = r.rbWr12Pct >= 50 ? "badge-win" : r.rbWr12Pct > 0 ? "badge-neutral" : "badge-neutral";
-
+      tbody.innerHTML = stratRows.map(r => {
+        const rbWrBadge = r.rbWr12Pct >= 50 ? "badge-win" : "badge-neutral";
         return `
           <tr>
             <td title="${r.name}">
@@ -17879,16 +17914,46 @@
             <td style="text-align:center;">${fmtPct(r.rd1WrPct, r.rd1Counts.WR, r.rd1Total)}</td>
             <td style="text-align:center;">${fmtPct(r.rd1QbPct, r.rd1Counts.QB, r.rd1Total)}</td>
             <td style="text-align:center;">${fmtPct(r.rd1TePct, r.rd1Counts.TE, r.rd1Total)}</td>
-            <td class="grp-divider" style="text-align:center;">${fmtRd(r.avgQbRd)}</td>
-            <td style="text-align:center;">${fmtRd(r.avgTeRd)}</td>
-            <td style="text-align:center;">${fmtRd(r.avgDefRd)}</td>
-            <td style="text-align:center;">${fmtRd(r.avgKRd)}</td>
-            <td class="grp-divider" style="text-align:center;">${threeWrHtml}</td>
-            <td style="text-align:center;">${threeRbHtml}</td>
+            <td class="grp-divider" style="text-align:center;">${fmtStrat(r.threeWrCount, r.threeWrSeasons, "badge-win")}</td>
+            <td style="text-align:center;">${fmtStrat(r.threeRbCount, r.threeRbSeasons, "badge-gold")}</td>
+            <td style="text-align:center;">${fmtStrat(r.twoRbOneWrCount, r.twoRbOneWrSeasons, "badge-win")}</td>
+            <td style="text-align:center;">${fmtStrat(r.twoWrOneRbCount, r.twoWrOneRbSeasons, "badge-gold")}</td>
             <td style="text-align:center;"><span class="badge ${rbWrBadge}" title="${r.rbWr12Count}/${r.rbWr12Eligible} drafts">${r.rbWr12Pct.toFixed(0)}%</span></td>
           </tr>
         `;
       }).join("");
+
+      const avgRows = sortRowsGeneric(rawRows, "draftAvgPickRd", {
+        avgQbRd: r => r.avgQbRd ?? 99,
+        avgRbRd: r => r.avgRbRd ?? 99,
+        avgWrRd: r => r.avgWrRd ?? 99,
+        avgRb2Rd: r => r.avgRb2Rd ?? 99,
+        avgWr2Rd: r => r.avgWr2Rd ?? 99,
+        avgTeRd: r => r.avgTeRd ?? 99,
+        avgDefRd: r => r.avgDefRd ?? 99,
+        avgKRd: r => r.avgKRd ?? 99
+      });
+      const fmtRd = (val) => val !== null ? `Rd ${val.toFixed(1)}` : `<span style="color:var(--text-muted);">-</span>`;
+
+      avgBody.innerHTML = avgRows.map(r => `
+        <tr>
+          <td title="${r.name}">
+            <div class="manager-cell">
+              ${renderAvatar(r)}
+              <span class="manager-name">${formatManagerShortName(r.name)}</span>
+            </div>
+          </td>
+          <td style="text-align:center; color:var(--text-secondary);">${r.draftsCount}</td>
+          <td class="grp-divider" style="text-align:center;">${fmtRd(r.avgQbRd)}</td>
+          <td style="text-align:center;">${fmtRd(r.avgRbRd)}</td>
+          <td style="text-align:center;">${fmtRd(r.avgWrRd)}</td>
+          <td style="text-align:center;">${fmtRd(r.avgRb2Rd)}</td>
+          <td style="text-align:center;">${fmtRd(r.avgWr2Rd)}</td>
+          <td style="text-align:center;">${fmtRd(r.avgTeRd)}</td>
+          <td style="text-align:center;">${fmtRd(r.avgDefRd)}</td>
+          <td style="text-align:center;">${fmtRd(r.avgKRd)}</td>
+        </tr>
+      `).join("");
     }
 
     function computeDraftPositionFinishAnalysis(seasonFilter) {
