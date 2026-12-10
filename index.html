@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="League Ledger" />
-  <title>League Ledger V5.79 — Multi-Season Analytics</title>
+  <title>League Ledger V5.80 — Multi-Season Analytics</title>
   <style>
     :root {
       color-scheme: dark;
@@ -3201,6 +3201,146 @@
       margin-bottom: 12px;
     }
 
+
+    /* Inline Desktop Draft Board inside #tab-draft */
+    body.layout-desktop .draftboard-mobile-launcher {
+      display: none !important;
+    }
+
+    body:not(.layout-desktop) .draftboard-desktop-inline {
+      display: none !important;
+    }
+
+    .draftboard-inline-scroll {
+      width: 100%;
+      max-height: calc(100dvh - 230px);
+      overflow: auto;
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      background: var(--bg-canvas);
+    }
+
+    .draftboard-inline-scroll .draftboard-table {
+      width: 100%;
+      table-layout: fixed;
+    }
+
+    .draftboard-inline-scroll .draftboard-table th.rd-col,
+    .draftboard-inline-scroll .draftboard-table td.rd-cell {
+      width: 42px;
+      min-width: 42px;
+      max-width: 42px;
+    }
+
+    .draftboard-inline-scroll .draftboard-table th:not(.rd-col) {
+      width: auto;
+      max-width: none;
+      font-size: 11px;
+      padding: 6px 5px;
+    }
+
+    .draftboard-inline-scroll .draft-cell {
+      width: auto;
+      min-width: 0;
+      max-width: none;
+      padding: 5px 6px;
+    }
+
+    /* Full Owner-by-Owner Rivalry Matrix Grid Table */
+    .rivalry-matrix-wrap {
+      width: 100%;
+      overflow-x: auto;
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      background: var(--bg-canvas);
+    }
+
+    table.rivalry-matrix-table {
+      width: 100%;
+      border-collapse: separate;
+      border-spacing: 0;
+      font-size: 11.5px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    table.rivalry-matrix-table th {
+      background: var(--bg-subtle);
+      color: var(--text-primary);
+      font-size: 10.5px;
+      font-weight: 700;
+      padding: 7px 6px;
+      text-align: center;
+      border-bottom: 1px solid var(--border-strong);
+      border-right: 1px solid var(--border);
+      cursor: default;
+      white-space: nowrap;
+    }
+
+    table.rivalry-matrix-table th.rm-corner {
+      position: sticky;
+      left: 0;
+      z-index: 5;
+      text-align: left;
+      padding-left: 9px;
+      background: var(--bg-surface);
+      border-right: 1px solid var(--border-strong);
+    }
+
+    table.rivalry-matrix-table td.rm-row-hdr {
+      position: sticky;
+      left: 0;
+      z-index: 3;
+      background: var(--bg-surface);
+      font-weight: 700;
+      padding: 7px 9px;
+      border-right: 1px solid var(--border-strong);
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+
+    table.rivalry-matrix-table td.rm-cell {
+      text-align: center;
+      padding: 6px 5px;
+      border-right: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
+      cursor: pointer;
+      transition: background-color 0.14s ease;
+    }
+
+    table.rivalry-matrix-table td.rm-cell:hover {
+      background: var(--bg-hover) !important;
+    }
+
+    table.rivalry-matrix-table td.rm-cell.rm-diag {
+      background: rgba(255, 255, 255, 0.03);
+      color: var(--text-muted);
+      cursor: default;
+    }
+
+    table.rivalry-matrix-table td.rm-cell.rm-win {
+      background: rgba(76, 195, 138, 0.14);
+      color: var(--win);
+    }
+
+    table.rivalry-matrix-table td.rm-cell.rm-loss {
+      background: rgba(229, 115, 115, 0.14);
+      color: var(--loss);
+    }
+
+    table.rivalry-matrix-table td.rm-cell.rm-tie {
+      background: rgba(224, 179, 84, 0.12);
+      color: var(--gold);
+    }
+
+    /* Mobile vs Desktop card visibility helpers */
+    body.layout-desktop .mobile-only-card {
+      display: none !important;
+    }
+
+    body:not(.layout-desktop) .desktop-only-card {
+      display: none !important;
+    }
+
     .hidden { display: none !important; }
   </style>
 </head>
@@ -3208,7 +3348,7 @@
 
   <div class="app-top-banner" id="topAppBanner">
     <span>League Ledger</span>
-    <span class="version-pill" id="appVersionBadge">V5.79 Beta Build</span>
+    <span class="version-pill" id="appVersionBadge">V5.80 Beta Build</span>
   </div>
 
   <div id="loadingSplashScreen" class="loading-splash hidden" role="status" aria-live="polite">
@@ -3692,22 +3832,41 @@
 
       <!-- TAB 5: COMPREHENSIVE DRAFT ANALYSIS -->
       <section id="tab-draft" class="tab-panel hidden">
-        <!-- Top Draftboard Launcher Card -->
-        <div class="card" style="padding:11px 14px;">
-          <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;">
+        <!-- Card 1: Draft Board (Inline Expanded on Desktop; Launcher on Mobile) -->
+        <div class="card" id="draftBoardCard">
+          <div class="card-header">
             <div>
-              <div class="card-title">📋 Season Draft Board &amp; Pick Outcomes</div>
-              <div style="font-size:11.5px; color:var(--text-secondary); margin-top:2px;">
-                Inspect full year-by-year draft boards, position total points heatmaps, and kept/traded/dropped status.
+              <div class="card-title" id="inlineDraftBoardTitle">Draft Board</div>
+              <div style="font-size:11.5px; color:var(--text-secondary);" id="inlineDraftBoardSub">
+                Full year-by-year draft board with position points heatmap and kept/traded/dropped status.
               </div>
             </div>
-            <button type="button" class="btn-primary" onclick="openDraftBoardModal()" style="white-space:nowrap;">
-              View Draftboard
-            </button>
+            <div class="draftboard-mobile-launcher">
+              <button type="button" class="btn-primary" onclick="openDraftBoardModal()" style="white-space:nowrap;">
+                View Draftboard
+              </button>
+            </div>
+            <div class="draftboard-desktop-inline" style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
+              <select id="inlineDraftBoardSeasonSelect" onchange="renderInlineDraftBoard()" aria-label="Draft Board Season"></select>
+            </div>
+          </div>
+
+          <div class="draftboard-desktop-inline">
+            <div style="display:flex; gap:5px; flex-wrap:wrap; align-items:center; margin-bottom:10px;" id="inlineDraftBoardPosButtons">
+              <span style="font-size:11px; font-weight:700; color:var(--text-secondary); margin-right:2px;">Position:</span>
+              <button type="button" class="pos-filter-pill active" data-pos="ALL" onclick="setInlineDraftBoardPosHighlight('ALL')">All</button>
+              <button type="button" class="pos-filter-pill" data-pos="QB" onclick="setInlineDraftBoardPosHighlight('QB')">QB</button>
+              <button type="button" class="pos-filter-pill" data-pos="RB" onclick="setInlineDraftBoardPosHighlight('RB')">RB</button>
+              <button type="button" class="pos-filter-pill" data-pos="WR" onclick="setInlineDraftBoardPosHighlight('WR')">WR</button>
+              <button type="button" class="pos-filter-pill" data-pos="TE" onclick="setInlineDraftBoardPosHighlight('TE')">TE</button>
+              <button type="button" class="pos-filter-pill" data-pos="K" onclick="setInlineDraftBoardPosHighlight('K')">K</button>
+              <button type="button" class="pos-filter-pill" data-pos="DEF" onclick="setInlineDraftBoardPosHighlight('DEF')">DEF</button>
+            </div>
+            <div id="inlineDraftBoardGridArea"></div>
           </div>
         </div>
 
-        <!-- Card 1: Manager Draft Retention & No-Transactions Simulation -->
+        <!-- Card 2: Manager Draft Retention & No-Transactions Simulation -->
         <div class="card">
           <div class="card-header">
             <div class="card-title">Draft Retention &amp; No-Transactions Sim</div>
@@ -3739,22 +3898,85 @@
           </div>
         </div>
 
-        <!-- Card 2: Worst 1st, 2nd & 3rd Round Picks of All Time (Ignoring Injuries) -->
-        <div class="card">
+        <!-- Card 3: Worst Draft Picks (Rounds 1-5 default + Year, Position, Manager Filters) -->
+        <div class="card" id="worstDraftPicksCard">
           <div class="card-header">
-            <div class="card-title">Worst 1st, 2nd & 3rd Round Picks of All Time</div>
+            <div class="card-title">Worst Draft Picks</div>
           </div>
-          <p style="font-size:12px; color:var(--text-secondary); margin-bottom:10px;">
-            All-time lowest-scoring healthy picks in Rounds 1, 2, and 3. Excludes players sidelined by season-ending injuries (requires 10+ active games or 65%+ of played weeks).
+          <div class="controls-row" style="margin-bottom:8px;">
+            <select id="worstDraftYearFilter" onchange="renderDraftAnalysis()" aria-label="Worst Draft Picks Year">
+              <option value="ALL">All Years</option>
+            </select>
+            <select id="worstDraftPosFilter" onchange="renderDraftAnalysis()" aria-label="Worst Draft Picks Position">
+              <option value="ALL">All Positions</option>
+              <option value="QB">QB</option>
+              <option value="RB">RB</option>
+              <option value="WR">WR</option>
+              <option value="TE">TE</option>
+              <option value="K">K</option>
+              <option value="DEF">DEF</option>
+            </select>
+            <select id="worstDraftManagerFilter" class="grow" onchange="renderDraftAnalysis()" aria-label="Worst Draft Picks Manager">
+              <option value="ALL">All Managers</option>
+            </select>
+          </div>
+          <p style="font-size:12px; color:var(--text-secondary); margin-bottom:10px;" id="worstDraftPicksDesc">
+            Worst healthy pick in each of the first 5 rounds (excludes season-ending injuries). Filter by year, position, or manager above.
           </p>
           <div id="worstTop3RoundsArea"></div>
         </div>
 
-        <!-- Combined Card: Best Drafted Players, Best Late-Round Sleepers & Terrible Early Selections -->
-        <div class="card">
+        <!-- Card 4: Best Draft Picks (Rounds 1-5 default + Year, Position, Manager Filters) -->
+        <div class="card" id="bestDraftPicksCard">
           <div class="card-header">
-            <div class="card-title" id="draftCuratedCardTitle">Best Drafted Players</div>
-            <select id="bestDraftedPosFilter" onchange="renderDraftAnalysis()" aria-label="Filter Draft Selections by Position">
+            <div class="card-title">Best Draft Picks</div>
+          </div>
+          <div class="controls-row" style="margin-bottom:8px;">
+            <select id="bestDraftYearFilter" onchange="renderDraftAnalysis()" aria-label="Best Draft Picks Year">
+              <option value="ALL">All Years</option>
+            </select>
+            <select id="bestDraftedPosFilter" onchange="renderDraftAnalysis()" aria-label="Best Draft Picks Position">
+              <option value="ALL">All Positions</option>
+              <option value="QB">QB</option>
+              <option value="RB">RB</option>
+              <option value="WR">WR</option>
+              <option value="TE">TE</option>
+              <option value="K">K</option>
+              <option value="DEF">DEF</option>
+            </select>
+            <select id="bestDraftManagerFilter" class="grow" onchange="renderDraftAnalysis()" aria-label="Best Draft Picks Manager">
+              <option value="ALL">All Managers</option>
+            </select>
+          </div>
+          <p style="font-size:12px; color:var(--text-secondary); margin-bottom:10px;" id="bestDraftPicksDesc">
+            Best single-season pick in each of the first 5 rounds. Filter by year, position, or manager above.
+          </p>
+          <div id="bestDraftPicksArea"></div>
+        </div>
+
+        <!-- Card 5: Late Round Sleepers (Dedicated Desktop Sub-Menu Card) -->
+        <div class="card" id="lateRoundSleepersCard">
+          <div class="card-header">
+            <div class="card-title">Late Round Sleepers</div>
+            <select id="sleepersPosFilter" onchange="renderDraftAnalysis()" aria-label="Filter Late Round Sleepers by Position">
+              <option value="ALL">All Positions</option>
+              <option value="RB">RB</option>
+              <option value="WR">WR</option>
+              <option value="TE">TE</option>
+            </select>
+          </div>
+          <p style="font-size:12px; color:var(--text-secondary); margin-bottom:10px;">
+            Highest-scoring RB, WR, and TE steals drafted in Round 9 or later.
+          </p>
+          <div id="draftSleepersStrip" style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:10px;"></div>
+          <div id="draftSleepersList"></div>
+        </div>
+
+        <!-- Card 6: Early Round Busts (Dedicated Desktop Sub-Menu Card) -->
+        <div class="card" id="earlyRoundBustsCard">
+          <div class="card-header">
+            <div class="card-title">Early Round Busts</div>
+            <select id="bustsPosFilter" onchange="renderDraftAnalysis()" aria-label="Filter Early Round Busts by Position">
               <option value="ALL">All Positions</option>
               <option value="QB">QB</option>
               <option value="RB">RB</option>
@@ -3764,22 +3986,10 @@
               <option value="DEF">DEF</option>
             </select>
           </div>
-          <div style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:10px;" id="draftCuratedModeButtons">
-            <button type="button" class="pos-filter-pill active" data-draft-mode="BEST" onclick="setDraftCuratedMode('BEST')">
-              Best Drafted Players
-            </button>
-            <button type="button" class="pos-filter-pill" data-draft-mode="SLEEPERS" onclick="setDraftCuratedMode('SLEEPERS')">
-              Best Late-Round Sleepers
-            </button>
-            <button type="button" class="pos-filter-pill" data-draft-mode="TERRIBLE" onclick="setDraftCuratedMode('TERRIBLE')">
-              Terrible Early Selections
-            </button>
-          </div>
-          <p style="font-size:12px; color:var(--text-secondary); margin-bottom:10px;" id="draftCuratedDesc">
-            Highest total fantasy points produced in a single season by drafted players.
+          <p style="font-size:12px; color:var(--text-secondary); margin-bottom:10px;">
+            Lowest-scoring healthy picks drafted in Rounds 1–5 (injuries excluded).
           </p>
-          <div id="draftCuratedStrip" style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:10px;"></div>
-          <div id="draftCuratedList"></div>
+          <div id="draftBustsList"></div>
         </div>
       </section>
 
@@ -3913,7 +4123,7 @@
 
       <!-- TAB 8: HEAD-TO-HEAD -->
       <section id="tab-h2h" class="tab-panel hidden">
-        <div class="sticky-h2h-bar">
+        <div class="sticky-h2h-bar mobile-only-card">
           <div style="display:flex; gap:8px; align-items:center; flex-wrap:nowrap;">
             <select id="h2hManagerSelect" class="grow" onchange="onPrimaryH2HManagerChange()" aria-label="Select Primary Team for Head-to-Head"></select>
             <select id="h2hScopeSelect" onchange="onPrimaryH2HScopeChange()" aria-label="Select Game Scope for Head-to-Head">
@@ -3924,11 +4134,28 @@
           </div>
         </div>
 
-        <div class="card">
+        <div class="card mobile-only-card">
           <div class="card-header">
             <div class="card-title" id="h2hMatrixTitle">Rivalry Matrix</div>
           </div>
           <div id="h2hGrid" class="h2h-grid"></div>
+        </div>
+
+        <div class="card desktop-only-card" id="desktopRivalryMatrixCard">
+          <div class="card-header">
+            <div>
+              <div class="card-title">Rivalry Matrix</div>
+              <div style="font-size:11.5px; color:var(--text-secondary);">
+                Row manager vs. column manager head-to-head record, average margin &amp; points. Click any cell to inspect all matchups.
+              </div>
+            </div>
+            <select id="desktopH2hScopeSelect" onchange="onDesktopH2hScopeChange()" aria-label="Rivalry Matrix Game Scope">
+              <option value="all">All Games</option>
+              <option value="regular">Regular Season</option>
+              <option value="playoffs">Playoffs Only</option>
+            </select>
+          </div>
+          <div id="desktopRivalryMatrixArea"></div>
         </div>
 
         <div class="card" id="versusInspectorCard">
@@ -4625,7 +4852,7 @@
     /* ==========================================================================
        1. HARDCODED LEAGUE ID, CACHE KEYS & AUTOMATIC THEME SYNC
        ========================================================================== */
-    const APP_VERSION = "V5.79";
+    const APP_VERSION = "V5.80";
     const CUSTOM_RULES_LEAGUE_ID = "";
     const TALLY_FEEDBACK_URL = "https://tally.so/r/Vp0dxE";
     const SLEEPER_BASE = "https://api.sleeper.app/v1";
@@ -4639,10 +4866,11 @@
     function getTabSubCards(tabName) {
       const panel = document.getElementById(`tab-${tabName}`);
       if (!panel) return [];
-      const cards = Array.from(panel.children).filter(el => el.classList && el.classList.contains("card"));
-      if (tabName === "trades") {
-        // Check if draftPickTradeCard has any pick trades at all; if hidden on mobile only because empty, still keep title clean
-      }
+      const cards = Array.from(panel.children).filter(el =>
+        el.classList &&
+        el.classList.contains("card") &&
+        !el.classList.contains("mobile-only-card")
+      );
       return cards.map((cardEl, idx) => {
         const titleEl = cardEl.querySelector(".card-title");
         const rawTitle = titleEl ? titleEl.textContent.replace(/\s+/g, " ").trim() : `View ${idx + 1}`;
@@ -8666,6 +8894,7 @@
       return {
         managerRows,
         roundRows,
+        allPicks: allTimePicks,
         bestDrafted,
         sleepers,
         terribleEarly,
@@ -9477,6 +9706,19 @@
       document.getElementById("modalWireSeasonSelect").innerHTML = seasonOpts;
       document.getElementById("modalStartSitSeasonSelect").innerHTML = seasonOpts;
 
+      const worstYrSel = document.getElementById("worstDraftYearFilter");
+      if (worstYrSel) {
+        const prev = worstYrSel.value;
+        worstYrSel.innerHTML = `<option value="ALL">All Years</option>` + singleSeasonOpts;
+        if (prev && Array.from(worstYrSel.options).some(o => o.value === prev)) worstYrSel.value = prev;
+      }
+      const bestYrSel = document.getElementById("bestDraftYearFilter");
+      if (bestYrSel) {
+        const prev = bestYrSel.value;
+        bestYrSel.innerHTML = `<option value="ALL">All Years</option>` + singleSeasonOpts;
+        if (prev && Array.from(bestYrSel.options).some(o => o.value === prev)) bestYrSel.value = prev;
+      }
+
       populateManagerDropdowns();
     }
 
@@ -9510,6 +9752,8 @@
       applySelect("modalCommishOwnerSelect", `<option value="ALL">All Managers</option>` + managerOpts, 0, true);
       applySelect("modalWireOwnerSelect", `<option value="ALL">All Managers</option>` + managerOpts, 0, true);
       applySelect("modalStartSitOwnerSelect", `<option value="ALL">All Managers</option>` + managerOpts, 0, true);
+      applySelect("worstDraftManagerFilter", `<option value="ALL">All Managers</option>` + managerOpts, 0, true);
+      applySelect("bestDraftManagerFilter", `<option value="ALL">All Managers</option>` + managerOpts, 0, true);
       applySelect("modalTeamProfileSelect", managerOpts, 0);
     }
 
@@ -16120,183 +16364,193 @@
     /* ==========================================================================
        7. DRAFT ANALYSIS & INJURIES RENDERING + SORTABLE INJURY DETAIL MODAL
        ========================================================================== */
-    function renderDraftAnalysis() {
-      const filter = getSelectedSeason();
-      const {
-        managerRows: rawManagerRows,
-        roundRows,
-        bestDrafted,
-        sleepers,
-        terribleEarly,
-        worstByRoundAllTime
-      } = computeDraftAnalysis(filter);
+    function buildRoundExtremesHtml(picksPool, { yearFilter = "ALL", posFilter = "ALL", mgrFilter = "ALL", mode = "WORST" }) {
+      const isWorst = mode === "WORST";
+      const scoped = (picksPool || []).filter(p => {
+        if (!isIncludedTeam(p.ownerId)) return false;
+        if (yearFilter !== "ALL" && String(p.season) !== String(yearFilter)) return false;
+        if (posFilter !== "ALL" && String(p.pos) !== String(posFilter)) return false;
+        if (mgrFilter !== "ALL" && String(p.ownerId) !== String(mgrFilter)) return false;
+        if (isWorst && !p.isHealthyEnough) return false;
+        return true;
+      });
 
-      const managerRows = sortRowsGeneric(rawManagerRows.filter(r => isIncludedTeam(r.user_id)), "draft");
-
-      if (managerRows.length === 0) {
-        document.getElementById("draftBody").innerHTML =
-          `<tr><td colspan="7" style="color:var(--text-secondary);">No draft pick records available for this selection.</td></tr>`;
-        return;
-      }
-
-      document.getElementById("draftHighlightStrip").innerHTML = "";
-
-      document.getElementById("draftBody").innerHTML = managerRows.map(r => {
-        const netSign = r.moveNet >= 0 ? "+" : "";
-        const netBadge = r.moveNet >= 5 ? "badge-win" : r.moveNet <= -5 ? "badge-loss" : "badge-neutral";
-        return `
-          <tr>
-            <td title="${r.name}">
-              <div class="manager-cell">
-                ${renderAvatar(r)}
-                <span class="manager-name">${formatManagerShortName(r.name)}</span>
-              </div>
-            </td>
-            <td class="grp-divider" style="text-align:center;"><strong>${r.retainedCount}</strong></td>
-            <td style="text-align:center;">${r.draftedCount}</td>
-            <td style="text-align:center;">${r.retainedPct.toFixed(0)}%</td>
-            <td class="grp-divider" style="text-align:center;"><strong>${r.actualPf.toFixed(1)}</strong></td>
-            <td style="text-align:center;">${r.draftOnlyPf.toFixed(1)}</td>
-            <td class="grp-divider" style="text-align:center;"><span class="badge ${netBadge}">${netSign}${r.moveNet.toFixed(1)}</span></td>
-          </tr>
-        `;
-      }).join("");
-
-      // 1. Worst 1st, 2nd & 3rd Round Picks of All Time (Ignoring Injuries)
-      document.getElementById("worstTop3RoundsArea").innerHTML = [1, 2, 3].map(rdNum => {
-        const list = (worstByRoundAllTime[rdNum] || []).filter(p => isIncludedTeam(p.ownerId));
-        const rdLabel = rdNum === 1 ? "1st Round" : rdNum === 2 ? "2nd Round" : "3rd Round";
-        if (list.length === 0) return "";
-        const worst = list[0];
-        const runners = list.slice(1).map(p =>
+      const roundsToDisplay = [1, 2, 3, 4, 5];
+      const blocks = roundsToDisplay.map(rdNum => {
+        const rdList = scoped
+          .filter(p => Number(p.round) === rdNum)
+          .sort((a, b) => isWorst ? (a.totalPts - b.totalPts) : (b.totalPts - a.totalPts));
+        if (rdList.length === 0) return "";
+        const topPick = rdList[0];
+        const runners = rdList.slice(1, 3).map(p =>
           `${p.playerName} (${p.pos}, ${p.ownerName} ${p.season} #${p.pickNo} — ${p.totalPts.toFixed(1)} pts)`
         ).join(" • ");
+        const badgeCls = isWorst ? "badge-loss" : "badge-win";
+        const badgePrefix = isWorst ? `Worst Rd ${rdNum}` : `Best Rd ${rdNum}`;
+        const runnerLabel = isWorst ? "Next worst" : "Next best";
+        const wksNote = isWorst ? ` • ${topPick.activeWeeks} healthy wks` : "";
 
         return `
           <div class="inj-detail-card">
             <div class="inj-detail-top">
               <div>
-                <span class="badge badge-loss" style="margin-right:6px;">Worst ${rdLabel}</span>
-                <strong style="font-size:13px;">${worst.playerName}</strong>
-                <span style="font-size:12px; color:var(--text-secondary);">(${worst.pos})</span>
+                <span class="badge ${badgeCls}" style="margin-right:6px;">${badgePrefix}</span>
+                <strong style="font-size:13px;">${topPick.playerName}</strong>
+                <span style="font-size:12px; color:var(--text-secondary);">(${topPick.pos})</span>
               </div>
-              <span class="badge badge-neutral">${worst.totalPts.toFixed(1)} pts (${worst.ppg.toFixed(1)} PPG)</span>
+              <span class="badge badge-neutral">${topPick.totalPts.toFixed(1)} pts (${topPick.ppg.toFixed(1)} PPG)</span>
             </div>
             <div style="font-size:11.5px; color:var(--text-secondary);">
-              Drafted by <strong>${worst.ownerName}</strong> in <strong>${worst.season}</strong> (Pick #${worst.pickNo} • ${worst.activeWeeks} healthy wks)
+              Drafted by <strong>${topPick.ownerName}</strong> in <strong>${topPick.season}</strong> (Pick #${topPick.pickNo}${wksNote})
             </div>
-            ${runners ? `<div style="font-size:11px; color:var(--text-muted); margin-top:5px; padding-top:5px; border-top:1px dashed var(--border);">Next worst: ${runners}</div>` : ""}
+            ${runners ? `<div style="font-size:11px; color:var(--text-muted); margin-top:5px; padding-top:5px; border-top:1px dashed var(--border);">${runnerLabel}: ${runners}</div>` : ""}
           </div>
         `;
-      }).join("");
+      }).filter(Boolean);
 
-      const posFilter = document.getElementById("bestDraftedPosFilter")?.value || "ALL";
-      const titleEl = document.getElementById("draftCuratedCardTitle");
-      const descEl = document.getElementById("draftCuratedDesc");
-      const stripEl = document.getElementById("draftCuratedStrip");
-      const listEl = document.getElementById("draftCuratedList");
+      if (blocks.length === 0) {
+        return `<p style="font-size:13px; color:var(--text-secondary);">No matching Round 1–5 draft picks found for the selected filters.</p>`;
+      }
+      return blocks.join("");
+    }
 
-      const filterByPos = (arr) => posFilter === "ALL" ? arr : arr.filter(p => p.pos === posFilter);
+    function renderDraftAnalysis() {
+      const filter = getSelectedSeason();
+      const {
+        managerRows: rawManagerRows,
+        allPicks,
+        sleepers,
+        terribleEarly
+      } = computeDraftAnalysis(filter);
 
-      if (draftCuratedMode === "SLEEPERS") {
-        if (titleEl) titleEl.textContent = "Best Late-Round Sleepers";
-        if (descEl) descEl.textContent = "Highest-scoring RB, WR, and TE steals drafted in Round 9 or later.";
+      // Keep inline Desktop Draft Board synced with currently selected season
+      populateInlineDraftBoardSelect();
+      renderInlineDraftBoard();
 
-        const visibleSleepers = filterByPos(sleepers.filter(p => isIncludedTeam(p.ownerId)));
-        const sleeperCounts = {};
-        visibleSleepers.slice(0, 15).forEach(sl => {
-          sleeperCounts[sl.ownerName] = (sleeperCounts[sl.ownerName] || 0) + 1;
-        });
-        const topSleeperHunters = Object.entries(sleeperCounts).sort((a, b) => b[1] - a[1]).slice(0, 3);
-        if (stripEl) {
-          stripEl.innerHTML = topSleeperHunters.map(([name, cnt]) =>
-            `<span class="badge badge-gold">${name}: ${cnt} top-15 sleeper${cnt === 1 ? "" : "s"}</span>`
-          ).join("");
-        }
-        if (listEl) {
-          listEl.innerHTML = visibleSleepers.length > 0
-            ? visibleSleepers.slice(0, 10).map((p, i) => `
-                <div class="versus-game-row">
-                  <div>
-                    <strong>#${i + 1} ${p.playerName}</strong> <span style="color:var(--text-secondary);">(${p.pos})</span>
-                    <div style="font-size:11px; color:var(--text-secondary);">
-                      Drafted by <strong>${p.ownerName}</strong> • ${p.season} Rd ${p.round} (#${p.pickNo})
-                    </div>
-                  </div>
-                  <div style="text-align:right;">
-                    <span class="badge badge-win">${p.totalPts.toFixed(1)} pts</span>
-                    <div style="font-size:10.5px; color:var(--text-secondary); margin-top:2px;">${p.ppg.toFixed(1)} PPG</div>
-                  </div>
-                </div>
-              `).join("")
-            : `<p style="font-size:13px; color:var(--text-secondary);">No late-round (Rd 9+) skill position data found${posFilter !== "ALL" ? ` for ${posFilter}` : ""}.</p>`;
-        }
-      } else if (draftCuratedMode === "TERRIBLE") {
-        if (titleEl) titleEl.textContent = "Terrible Early Selections";
-        if (descEl) descEl.textContent = "Lowest-scoring healthy picks drafted in Rounds 1–5 (injuries excluded).";
-        if (stripEl) stripEl.innerHTML = "";
-
-        const visibleTerribleEarly = filterByPos(terribleEarly.filter(p => isIncludedTeam(p.ownerId)));
-        if (listEl) {
-          listEl.innerHTML = visibleTerribleEarly.length > 0
-            ? visibleTerribleEarly.slice(0, 10).map((p, i) => `
-                <div class="versus-game-row">
-                  <div>
-                    <strong>#${i + 1} ${p.playerName}</strong> <span style="color:var(--text-secondary);">(${p.pos})</span>
-                    <div style="font-size:11px; color:var(--text-secondary);">
-                      Drafted by <strong>${p.ownerName}</strong> • ${p.season} Rd ${p.round} (#${p.pickNo} • ${p.activeWeeks} healthy wks)
-                    </div>
-                  </div>
-                  <div style="text-align:right;">
-                    <span class="badge badge-loss">${p.totalPts.toFixed(1)} pts</span>
-                    <div style="font-size:10.5px; color:var(--text-secondary); margin-top:2px;">${p.ppg.toFixed(1)} PPG</div>
-                  </div>
-                </div>
-              `).join("")
-            : `<p style="font-size:13px; color:var(--text-secondary);">Not enough completed healthy weeks yet to evaluate early-round busts${posFilter !== "ALL" ? ` for ${posFilter}` : ""}.</p>`;
-        }
+      const managerRows = sortRowsGeneric(rawManagerRows.filter(r => isIncludedTeam(r.user_id)), "draft");
+      if (managerRows.length === 0) {
+        document.getElementById("draftBody").innerHTML =
+          `<tr><td colspan="7" style="color:var(--text-secondary);">No draft pick records available for this selection.</td></tr>`;
       } else {
-        if (titleEl) titleEl.textContent = "Best Drafted Players";
-        if (descEl) descEl.textContent = "Highest total fantasy points produced in a single season by drafted players.";
-        if (stripEl) stripEl.innerHTML = "";
+        document.getElementById("draftHighlightStrip").innerHTML = "";
+        document.getElementById("draftBody").innerHTML = managerRows.map(r => {
+          const netSign = r.moveNet >= 0 ? "+" : "";
+          const netBadge = r.moveNet >= 5 ? "badge-win" : r.moveNet <= -5 ? "badge-loss" : "badge-neutral";
+          return `
+            <tr>
+              <td title="${r.name}">
+                <div class="manager-cell">
+                  ${renderAvatar(r)}
+                  <span class="manager-name">${formatManagerShortName(r.name)}</span>
+                </div>
+              </td>
+              <td class="grp-divider" style="text-align:center;"><strong>${r.retainedCount}</strong></td>
+              <td style="text-align:center;">${r.draftedCount}</td>
+              <td style="text-align:center;">${r.retainedPct.toFixed(0)}%</td>
+              <td class="grp-divider" style="text-align:center;"><strong>${r.actualPf.toFixed(1)}</strong></td>
+              <td style="text-align:center;">${r.draftOnlyPf.toFixed(1)}</td>
+              <td class="grp-divider" style="text-align:center;"><span class="badge ${netBadge}">${netSign}${r.moveNet.toFixed(1)}</span></td>
+            </tr>
+          `;
+        }).join("");
+      }
 
-        const filteredBestDrafted = filterByPos(bestDrafted.filter(p => isIncludedTeam(p.ownerId)));
-        if (listEl) {
-          listEl.innerHTML = filteredBestDrafted.length > 0
-            ? filteredBestDrafted.slice(0, 10).map((p, i) => `
-                <div class="versus-game-row">
-                  <div>
-                    <strong>#${i + 1} ${p.playerName}</strong> <span style="color:var(--text-secondary);">(${p.pos})</span>
-                    <div style="font-size:11px; color:var(--text-secondary);">
-                      Drafted by <strong>${p.ownerName}</strong> • ${p.season} Rd ${p.round} (#${p.pickNo})
-                    </div>
-                  </div>
-                  <div style="text-align:right;">
-                    <span class="badge badge-win">${p.totalPts.toFixed(1)} pts</span>
-                    <div style="font-size:10.5px; color:var(--text-secondary); margin-top:2px;">${p.ppg.toFixed(1)} PPG</div>
+      // Worst Draft Picks (Rounds 1–5 default + Year, Position, Manager filters)
+      const worstYear = document.getElementById("worstDraftYearFilter")?.value || "ALL";
+      const worstPos = document.getElementById("worstDraftPosFilter")?.value || "ALL";
+      const worstMgr = document.getElementById("worstDraftManagerFilter")?.value || "ALL";
+      const worstArea = document.getElementById("worstTop3RoundsArea");
+      if (worstArea) {
+        worstArea.innerHTML = buildRoundExtremesHtml(allPicks, {
+          yearFilter: worstYear,
+          posFilter: worstPos,
+          mgrFilter: worstMgr,
+          mode: "WORST"
+        });
+      }
+
+      // Best Draft Picks (Rounds 1–5 default + Year, Position, Manager filters)
+      const bestYear = document.getElementById("bestDraftYearFilter")?.value || "ALL";
+      const bestPos = document.getElementById("bestDraftedPosFilter")?.value || "ALL";
+      const bestMgr = document.getElementById("bestDraftManagerFilter")?.value || "ALL";
+      const bestArea = document.getElementById("bestDraftPicksArea");
+      if (bestArea) {
+        bestArea.innerHTML = buildRoundExtremesHtml(allPicks, {
+          yearFilter: bestYear,
+          posFilter: bestPos,
+          mgrFilter: bestMgr,
+          mode: "BEST"
+        });
+      }
+
+      // Late Round Sleepers (dedicated card)
+      const sleepersPos = document.getElementById("sleepersPosFilter")?.value || "ALL";
+      const visibleSleepers = sleepers
+        .filter(p => isIncludedTeam(p.ownerId))
+        .filter(p => sleepersPos === "ALL" || p.pos === sleepersPos);
+      const sleeperCounts = {};
+      visibleSleepers.slice(0, 15).forEach(sl => {
+        sleeperCounts[sl.ownerName] = (sleeperCounts[sl.ownerName] || 0) + 1;
+      });
+      const topSleeperHunters = Object.entries(sleeperCounts).sort((a, b) => b[1] - a[1]).slice(0, 3);
+      const sleepersStripEl = document.getElementById("draftSleepersStrip");
+      if (sleepersStripEl) {
+        sleepersStripEl.innerHTML = topSleeperHunters.map(([name, cnt]) =>
+          `<span class="badge badge-gold">${name}: ${cnt} top-15 sleeper${cnt === 1 ? "" : "s"}</span>`
+        ).join("");
+      }
+      const sleepersListEl = document.getElementById("draftSleepersList");
+      if (sleepersListEl) {
+        sleepersListEl.innerHTML = visibleSleepers.length > 0
+          ? visibleSleepers.slice(0, 15).map((p, i) => `
+              <div class="versus-game-row">
+                <div>
+                  <strong>#${i + 1} ${p.playerName}</strong> <span style="color:var(--text-secondary);">(${p.pos})</span>
+                  <div style="font-size:11px; color:var(--text-secondary);">
+                    Drafted by <strong>${p.ownerName}</strong> • ${p.season} Rd ${p.round} (#${p.pickNo})
                   </div>
                 </div>
-              `).join("")
-            : `<p style="font-size:13px; color:var(--text-secondary);">No drafted ${posFilter} records found for this selection.</p>`;
-        }
+                <div style="text-align:right;">
+                  <span class="badge badge-win">${p.totalPts.toFixed(1)} pts</span>
+                  <div style="font-size:10.5px; color:var(--text-secondary); margin-top:2px;">${p.ppg.toFixed(1)} PPG</div>
+                </div>
+              </div>
+            `).join("")
+          : `<p style="font-size:13px; color:var(--text-secondary);">No late-round (Rd 9+) skill position data found${sleepersPos !== "ALL" ? ` for ${sleepersPos}` : ""}.</p>`;
+      }
+
+      // Early Round Busts (dedicated card)
+      const bustsPos = document.getElementById("bustsPosFilter")?.value || "ALL";
+      const visibleBusts = terribleEarly
+        .filter(p => isIncludedTeam(p.ownerId))
+        .filter(p => bustsPos === "ALL" || p.pos === bustsPos);
+      const bustsListEl = document.getElementById("draftBustsList");
+      if (bustsListEl) {
+        bustsListEl.innerHTML = visibleBusts.length > 0
+          ? visibleBusts.slice(0, 15).map((p, i) => `
+              <div class="versus-game-row">
+                <div>
+                  <strong>#${i + 1} ${p.playerName}</strong> <span style="color:var(--text-secondary);">(${p.pos})</span>
+                  <div style="font-size:11px; color:var(--text-secondary);">
+                    Drafted by <strong>${p.ownerName}</strong> • ${p.season} Rd ${p.round} (#${p.pickNo} • ${p.activeWeeks} healthy wks)
+                  </div>
+                </div>
+                <div style="text-align:right;">
+                  <span class="badge badge-loss">${p.totalPts.toFixed(1)} pts</span>
+                  <div style="font-size:10.5px; color:var(--text-secondary); margin-top:2px;">${p.ppg.toFixed(1)} PPG</div>
+                </div>
+              </div>
+            `).join("")
+          : `<p style="font-size:13px; color:var(--text-secondary);">Not enough completed healthy weeks yet to evaluate early-round busts${bustsPos !== "ALL" ? ` for ${bustsPos}` : ""}.</p>`;
       }
     }
 
-    let draftCuratedMode = "BEST";
-
-    function setDraftCuratedMode(mode) {
-      draftCuratedMode = mode || "BEST";
-      document.querySelectorAll("#draftCuratedModeButtons .pos-filter-pill").forEach(btn => {
-        btn.classList.toggle("active", btn.dataset.draftMode === draftCuratedMode);
-      });
-      renderDraftAnalysis();
-    }
-
     /* ==========================================================================
-       7B. INTERACTIVE SEASON DRAFT BOARD POPUP (PPG GRADIENT + ROSTER MOVES)
+       7B. INTERACTIVE SEASON DRAFT BOARD (INLINE DESKTOP + POPUP MODAL)
        ========================================================================== */
     const draftBoardShowMoves = true;
     let draftBoardPosHighlight = "ALL";
+    let inlineDraftBoardPosHighlight = "ALL";
 
     const DRAFT_POS_RGB = {
       QB: [229, 95, 115],    // Coral / Rose
@@ -16326,8 +16580,7 @@
       return [];
     }
 
-    function openDraftBoardModal(seasonYear = "") {
-      const sel = document.getElementById("draftBoardSeasonSelect");
+    function buildDraftBoardOptionsList() {
       const allOptions = [];
       for (const s of [...appData.seasons].reverse()) {
         const entries = getSeasonDraftEntries(s);
@@ -16343,6 +16596,160 @@
           });
         });
       }
+      return allOptions;
+    }
+
+    function populateInlineDraftBoardSelect() {
+      const sel = document.getElementById("inlineDraftBoardSeasonSelect");
+      if (!sel) return;
+      const allOptions = buildDraftBoardOptionsList();
+      const targetYr = getSelectedSeason() !== "ALL"
+        ? getSelectedSeason()
+        : getLatestSeasonYearStr();
+      const prevVal = sel.value;
+      sel.innerHTML = allOptions.length > 0
+        ? allOptions.map(o => `<option value="${o.value}">${o.label}</option>`).join("")
+        : `<option value="">No Draft Data</option>`;
+
+      if (targetYr && getSelectedSeason() !== "ALL") {
+        const matchYr = allOptions.find(o => o.season === String(targetYr));
+        if (matchYr) sel.value = matchYr.value;
+      } else if (prevVal && allOptions.some(o => o.value === prevVal)) {
+        sel.value = prevVal;
+      } else if (targetYr) {
+        const matchLatest = allOptions.find(o => o.season === String(targetYr));
+        if (matchLatest) sel.value = matchLatest.value;
+      }
+    }
+
+    function setInlineDraftBoardPosHighlight(pos) {
+      inlineDraftBoardPosHighlight = pos || "ALL";
+      document.querySelectorAll("#inlineDraftBoardPosButtons .pos-filter-pill").forEach(btn => {
+        btn.classList.toggle("active", btn.dataset.pos === inlineDraftBoardPosHighlight);
+      });
+      renderInlineDraftBoard();
+    }
+
+    function renderDraftBoardTableInto(gridArea, selVal, posHighlight, titleEl, scrollClass = "draftboard-scroll") {
+      if (!gridArea) return;
+      const [seasonYr, draftIdxStr] = String(selVal || "").split("__");
+      const draftIdx = Number(draftIdxStr || 0);
+      const s = appData.seasons.find(item => String(item.season) === String(seasonYr));
+      if (!s) {
+        gridArea.innerHTML = `<p style="font-size:13px; color:var(--text-secondary);">No draft pick data available.</p>`;
+        return;
+      }
+
+      const entries = getSeasonDraftEntries(s);
+      const activeDraft = entries[draftIdx] || entries[0] || null;
+      const draftTitleSuffix = entries.length > 1 ? ` (Draft ${draftIdx + 1})` : "";
+      if (titleEl) {
+        titleEl.textContent = titleEl.id === "inlineDraftBoardTitle"
+          ? `Draft Board — ${s.season}${draftTitleSuffix}`
+          : `📋 ${s.season} Season Draft Board${draftTitleSuffix}`;
+      }
+
+      if (!activeDraft || !Array.isArray(activeDraft.picks) || activeDraft.picks.length === 0) {
+        gridArea.innerHTML = `<p style="font-size:13px; color:var(--text-secondary);">No draft pick data available for ${s.season}.</p>`;
+        return;
+      }
+
+      const { colTeams, grid, posMaxPts, posMinPts } = computeDraftBoardData(s, activeDraft);
+      const hasPosFilter = posHighlight && posHighlight !== "ALL";
+
+      const headerHtml = `
+        <thead>
+          <tr>
+            <th class="rd-col">Rd</th>
+            ${colTeams.map(t => `<th title="Slot ${t.slot}: ${t.name}">${t.name}</th>`).join("")}
+          </tr>
+        </thead>
+      `;
+
+      const bodyRowsHtml = grid.map((rowCells, rIdx) => {
+        const rdNum = rIdx + 1;
+        const cellsHtml = rowCells.map((pk, cIdx) => {
+          const slotTeam = colTeams[cIdx];
+          const pickCode = `${rdNum}.${String(cIdx + 1).padStart(2, "0")}`;
+          if (!pk) {
+            return `<td class="draft-cell" style="opacity:0.35;"><div class="draft-cell-top"><span>${pickCode}</span></div><div class="draft-cell-name">—</div></td>`;
+          }
+
+          const isMatchPos = !hasPosFilter || pk.pos === posHighlight;
+          const rgb = DRAFT_POS_RGB[pk.pos] || DRAFT_POS_RGB.OTHER;
+          const maxP = posMaxPts[pk.pos] || 250;
+          const minP = posMinPts[pk.pos] || 0;
+          const rawNorm = maxP > minP ? Math.max(0, Math.min(1, (pk.totPts - minP) / (maxP - minP))) : (pk.totPts > 0 ? 0.65 : 0.1);
+          const vividNorm = Math.pow(rawNorm, 1.45);
+          const hiR = Math.min(255, Math.round(rgb[0] + (255 - rgb[0]) * vividNorm * 0.42));
+          const hiG = Math.min(255, Math.round(rgb[1] + (255 - rgb[1]) * vividNorm * 0.42));
+          const hiB = Math.min(255, Math.round(rgb[2] + (255 - rgb[2]) * vividNorm * 0.42));
+          const loR = Math.round(rgb[0] * (0.06 + vividNorm * 0.55));
+          const loG = Math.round(rgb[1] * (0.06 + vividNorm * 0.55));
+          const loB = Math.round(rgb[2] * (0.06 + vividNorm * 0.55));
+          const hiAlpha = (0.06 + vividNorm * 0.88).toFixed(2);
+          const loAlpha = (0.03 + vividNorm * 0.68).toFixed(2);
+          const borderAlpha = (0.16 + vividNorm * 0.84).toFixed(2);
+          const bgStyle = `background: linear-gradient(155deg, rgba(${hiR},${hiG},${hiB},${hiAlpha}) 0%, rgba(${loR},${loG},${loB},${loAlpha}) 100%); border-color: rgba(${hiR},${hiG},${hiB},${borderAlpha});`;
+
+          const ptsTxt = `${pk.totPts.toFixed(1)} pts`;
+          const ppgTipTxt = pk.wks > 0 ? `${pk.ppg.toFixed(1)} PPG` : "0.0 PPG";
+          const isTradedPick = Boolean(slotTeam?.owner_id && pk.pickerUid && pk.pickerUid !== slotTeam.owner_id);
+          const tradedPickHtml = isTradedPick
+            ? `<div class="draft-traded-owner" title="Traded pick — drafted by ${pk.pickerName}">⇄ ${pk.pickerName}</div>`
+            : "";
+          const moveCls = pk.moveStatus === "KEPT" ? "kept" : pk.moveStatus === "TRADED" ? "traded" : "dropped";
+          const inlineMoveHtml = draftBoardShowMoves
+            ? `<span class="draft-move-inline ${moveCls}">${pk.moveLabel}</span>`
+            : "";
+          const irBadgeHtml = pk.isOnIr
+            ? `<span class="draft-ir-badge" title="On Injured Reserve (IR)">IR</span>`
+            : "";
+
+          return `
+            <td class="draft-cell ${!isMatchPos ? "dimmed" : (hasPosFilter ? "pos-highlight" : "")}" style="${bgStyle}"
+              title="#${pk.pick_no} ${pk.cleanName} (${pk.pos}${pk.isOnIr ? " • IR" : ""}) • Drafted by ${pk.pickerName} • ${ptsTxt} (${ppgTipTxt}) • ${pk.moveTooltip}">
+              <div class="draft-cell-top">
+                <span>${pickCode}</span>
+                ${irBadgeHtml}
+                ${inlineMoveHtml}
+                <span>${pk.pos}</span>
+              </div>
+              <div class="draft-cell-name">${pk.shortName}</div>
+              <div class="draft-cell-ppg">${ptsTxt}</div>
+              ${tradedPickHtml}
+            </td>
+          `;
+        }).join("");
+
+        return `
+          <tr>
+            <td class="rd-cell">R${rdNum}</td>
+            ${cellsHtml}
+          </tr>
+        `;
+      }).join("");
+
+      gridArea.innerHTML = `
+        <div class="${scrollClass}">
+          <table class="draftboard-table">
+            ${headerHtml}
+            <tbody>${bodyRowsHtml}</tbody>
+          </table>
+        </div>
+      `;
+    }
+
+    function renderInlineDraftBoard() {
+      const selVal = document.getElementById("inlineDraftBoardSeasonSelect")?.value || "";
+      const gridArea = document.getElementById("inlineDraftBoardGridArea");
+      const titleEl = document.getElementById("inlineDraftBoardTitle");
+      renderDraftBoardTableInto(gridArea, selVal, inlineDraftBoardPosHighlight, titleEl, "draftboard-inline-scroll");
+    }
+
+    function openDraftBoardModal(seasonYear = "") {
+      const sel = document.getElementById("draftBoardSeasonSelect");
+      const allOptions = buildDraftBoardOptionsList();
 
       if (sel) {
         const targetYr = seasonYear || (getSelectedSeason() !== "ALL" ? getSelectedSeason() : "");
@@ -16714,106 +17121,9 @@
 
     function renderDraftBoardModal() {
       const selVal = document.getElementById("draftBoardSeasonSelect")?.value || "";
-      const [seasonYr, draftIdxStr] = selVal.split("__");
-      const draftIdx = Number(draftIdxStr || 0);
-      const s = appData.seasons.find(item => String(item.season) === String(seasonYr));
       const gridArea = document.getElementById("draftBoardGridArea");
-      if (!s || !gridArea) return;
-
-      const entries = getSeasonDraftEntries(s);
-      const activeDraft = entries[draftIdx] || entries[0] || null;
-      const draftTitleSuffix = entries.length > 1 ? ` (Draft ${draftIdx + 1})` : "";
-      document.getElementById("draftBoardModalTitle").textContent = `📋 ${s.season} Season Draft Board${draftTitleSuffix}`;
-
-      if (!activeDraft || !Array.isArray(activeDraft.picks) || activeDraft.picks.length === 0) {
-        gridArea.innerHTML = `<p style="font-size:13px; color:var(--text-secondary);">No draft pick data available for ${s.season}.</p>`;
-        return;
-      }
-
-      const { colTeams, grid, maxRound, posMaxPts, posMinPts } = computeDraftBoardData(s, activeDraft);
-      const hasPosFilter = draftBoardPosHighlight && draftBoardPosHighlight !== "ALL";
-
-      const headerHtml = `
-        <thead>
-          <tr>
-            <th class="rd-col">Rd</th>
-            ${colTeams.map(t => `<th title="Slot ${t.slot}: ${t.name}">${t.name}</th>`).join("")}
-          </tr>
-        </thead>
-      `;
-
-      const bodyRowsHtml = grid.map((rowCells, rIdx) => {
-        const rdNum = rIdx + 1;
-        const cellsHtml = rowCells.map((pk, cIdx) => {
-          const slotTeam = colTeams[cIdx];
-          const pickCode = `${rdNum}.${String(cIdx + 1).padStart(2, "0")}`;
-          if (!pk) {
-            return `<td class="draft-cell" style="opacity:0.35;"><div class="draft-cell-top"><span>${pickCode}</span></div><div class="draft-cell-name">—</div></td>`;
-          }
-
-          const isMatchPos = !hasPosFilter || pk.pos === draftBoardPosHighlight;
-          const rgb = DRAFT_POS_RGB[pk.pos] || DRAFT_POS_RGB.OTHER;
-          const maxP = posMaxPts[pk.pos] || 250;
-          const minP = posMinPts[pk.pos] || 0;
-          const rawNorm = maxP > minP ? Math.max(0, Math.min(1, (pk.totPts - minP) / (maxP - minP))) : (pk.totPts > 0 ? 0.65 : 0.1);
-          const vividNorm = Math.pow(rawNorm, 1.45);
-          const hiR = Math.min(255, Math.round(rgb[0] + (255 - rgb[0]) * vividNorm * 0.42));
-          const hiG = Math.min(255, Math.round(rgb[1] + (255 - rgb[1]) * vividNorm * 0.42));
-          const hiB = Math.min(255, Math.round(rgb[2] + (255 - rgb[2]) * vividNorm * 0.42));
-          const loR = Math.round(rgb[0] * (0.06 + vividNorm * 0.55));
-          const loG = Math.round(rgb[1] * (0.06 + vividNorm * 0.55));
-          const loB = Math.round(rgb[2] * (0.06 + vividNorm * 0.55));
-          const hiAlpha = (0.06 + vividNorm * 0.88).toFixed(2);
-          const loAlpha = (0.03 + vividNorm * 0.68).toFixed(2);
-          const borderAlpha = (0.16 + vividNorm * 0.84).toFixed(2);
-          const bgStyle = `background: linear-gradient(155deg, rgba(${hiR},${hiG},${hiB},${hiAlpha}) 0%, rgba(${loR},${loG},${loB},${loAlpha}) 100%); border-color: rgba(${hiR},${hiG},${hiB},${borderAlpha});`;
-
-          const ptsTxt = `${pk.totPts.toFixed(1)} pts`;
-          const ppgTipTxt = pk.wks > 0 ? `${pk.ppg.toFixed(1)} PPG` : "0.0 PPG";
-          const isTradedPick = Boolean(slotTeam?.owner_id && pk.pickerUid && pk.pickerUid !== slotTeam.owner_id);
-          const tradedPickHtml = isTradedPick
-            ? `<div class="draft-traded-owner" title="Traded pick — drafted by ${pk.pickerName}">⇄ ${pk.pickerName}</div>`
-            : "";
-          const moveCls = pk.moveStatus === "KEPT" ? "kept" : pk.moveStatus === "TRADED" ? "traded" : "dropped";
-          const inlineMoveHtml = draftBoardShowMoves
-            ? `<span class="draft-move-inline ${moveCls}">${pk.moveLabel}</span>`
-            : "";
-          const irBadgeHtml = pk.isOnIr
-            ? `<span class="draft-ir-badge" title="On Injured Reserve (IR)">IR</span>`
-            : "";
-
-          return `
-            <td class="draft-cell ${!isMatchPos ? "dimmed" : (hasPosFilter ? "pos-highlight" : "")}" style="${bgStyle}"
-              title="#${pk.pick_no} ${pk.cleanName} (${pk.pos}${pk.isOnIr ? " • IR" : ""}) • Drafted by ${pk.pickerName} • ${ptsTxt} (${ppgTipTxt}) • ${pk.moveTooltip}">
-              <div class="draft-cell-top">
-                <span>${pickCode}</span>
-                ${irBadgeHtml}
-                ${inlineMoveHtml}
-                <span>${pk.pos}</span>
-              </div>
-              <div class="draft-cell-name">${pk.shortName}</div>
-              <div class="draft-cell-ppg">${ptsTxt}</div>
-              ${tradedPickHtml}
-            </td>
-          `;
-        }).join("");
-
-        return `
-          <tr>
-            <td class="rd-cell">R${rdNum}</td>
-            ${cellsHtml}
-          </tr>
-        `;
-      }).join("");
-
-      gridArea.innerHTML = `
-        <div class="draftboard-scroll">
-          <table class="draftboard-table">
-            ${headerHtml}
-            <tbody>${bodyRowsHtml}</tbody>
-          </table>
-        </div>
-      `;
+      const titleEl = document.getElementById("draftBoardModalTitle");
+      renderDraftBoardTableInto(gridArea, selVal, draftBoardPosHighlight, titleEl, "draftboard-scroll");
     }
 
     function renderInjuries() {
@@ -20745,14 +21055,161 @@
     function onPrimaryH2HScopeChange() {
       const scope = document.getElementById("h2hScopeSelect")?.value || "all";
       const vScope = document.getElementById("versusScopeSelect");
+      const dScope = document.getElementById("desktopH2hScopeSelect");
+      if (vScope) vScope.value = scope;
+      if (dScope) dScope.value = scope;
+      renderH2H();
+      renderTwoTeamMatchup();
+    }
+
+    function onDesktopH2hScopeChange() {
+      const scope = document.getElementById("desktopH2hScopeSelect")?.value || "all";
+      const pScope = document.getElementById("h2hScopeSelect");
+      const vScope = document.getElementById("versusScopeSelect");
+      if (pScope) pScope.value = scope;
       if (vScope) vScope.value = scope;
       renderH2H();
       renderTwoTeamMatchup();
     }
 
+    function renderDesktopRivalryMatrix(scope = "all") {
+      const areaEl = document.getElementById("desktopRivalryMatrixArea");
+      if (!areaEl) return;
+
+      const activeSeasonFilter = getSelectedSeason();
+      const targetSeasons = activeSeasonFilter === "ALL"
+        ? appData.seasons
+        : appData.seasons.filter(s => String(s.season) === String(activeSeasonFilter));
+
+      const managers = Object.values(appData.managers)
+        .filter(m => isIncludedTeam(m.user_id))
+        .sort((a, b) => a.name.localeCompare(b.name));
+
+      if (managers.length === 0) {
+        areaEl.innerHTML = `<p style="font-size:13px; color:var(--text-secondary);">No managers available for this filter.</p>`;
+        return;
+      }
+
+      const matrix = {};
+      for (const m of managers) {
+        matrix[m.user_id] = {};
+      }
+
+      for (const s of targetSeasons) {
+        const playoffStart = s.playoff_week_start || 15;
+        for (const [weekStr, entries] of Object.entries(s.matchups_by_week || {})) {
+          const wk = Number(weekStr);
+          if (scope === "regular" && wk >= playoffStart) continue;
+          if (scope === "playoffs" && wk < playoffStart) continue;
+
+          const byMatchup = {};
+          for (const e of entries) {
+            if (e.matchup_id === null || e.matchup_id === undefined) continue;
+            if (!byMatchup[e.matchup_id]) byMatchup[e.matchup_id] = [];
+            byMatchup[e.matchup_id].push(e);
+          }
+
+          for (const pair of Object.values(byMatchup)) {
+            if (pair.length !== 2) continue;
+            const [a, b] = pair;
+            if (!a.owner_id || !b.owner_id || (a.points === 0 && b.points === 0)) continue;
+            if (!matrix[a.owner_id] || !matrix[b.owner_id]) continue;
+
+            if (!matrix[a.owner_id][b.owner_id]) {
+              matrix[a.owner_id][b.owner_id] = { wins: 0, losses: 0, ties: 0, pf: 0, pa: 0 };
+            }
+            if (!matrix[b.owner_id][a.owner_id]) {
+              matrix[b.owner_id][a.owner_id] = { wins: 0, losses: 0, ties: 0, pf: 0, pa: 0 };
+            }
+
+            const cellAB = matrix[a.owner_id][b.owner_id];
+            const cellBA = matrix[b.owner_id][a.owner_id];
+            cellAB.pf += Number(a.points || 0);
+            cellAB.pa += Number(b.points || 0);
+            cellBA.pf += Number(b.points || 0);
+            cellBA.pa += Number(a.points || 0);
+
+            if (a.points > b.points) {
+              cellAB.wins++;
+              cellBA.losses++;
+            } else if (b.points > a.points) {
+              cellBA.wins++;
+              cellAB.losses++;
+            } else {
+              cellAB.ties++;
+              cellBA.ties++;
+            }
+          }
+        }
+      }
+
+      const headerCols = managers.map(m => `
+        <th title="${m.name}">
+          <div style="display:flex; flex-direction:column; align-items:center; gap:3px;">
+            ${renderAvatar(m)}
+            <span>${m.name}</span>
+          </div>
+        </th>
+      `).join("");
+
+      const rowsHtml = managers.map(rowMgr => {
+        const cells = managers.map(colMgr => {
+          if (rowMgr.user_id === colMgr.user_id) {
+            return `<td class="rm-cell rm-diag">—</td>`;
+          }
+          const stat = matrix[rowMgr.user_id]?.[colMgr.user_id];
+          if (!stat || (stat.wins + stat.losses + stat.ties) === 0) {
+            return `<td class="rm-cell" style="color:var(--text-muted);" onclick="openTwoTeamMatchupFromRivalry('${rowMgr.user_id}', '${colMgr.user_id}', '${scope}')">0-0</td>`;
+          }
+          const games = stat.wins + stat.losses + stat.ties;
+          const diff = (stat.pf - stat.pa) / games;
+          const diffStr = `${diff >= 0 ? "+" : ""}${diff.toFixed(1)}`;
+          const recStr = `${stat.wins}-${stat.losses}${stat.ties ? `-${stat.ties}` : ""}`;
+          const cls = stat.wins > stat.losses ? "rm-win" : stat.wins < stat.losses ? "rm-loss" : "rm-tie";
+          return `
+            <td class="rm-cell ${cls}"
+              onclick="openTwoTeamMatchupFromRivalry('${rowMgr.user_id}', '${colMgr.user_id}', '${scope}')"
+              title="${rowMgr.name} vs ${colMgr.name}: ${recStr} (${stat.pf.toFixed(1)}–${stat.pa.toFixed(1)} pts, avg ${diffStr})">
+              <div style="font-weight:800; font-size:12px;">${recStr}</div>
+              <div style="font-size:10px; opacity:0.88;">${diffStr}</div>
+            </td>
+          `;
+        }).join("");
+
+        return `
+          <tr>
+            <td class="rm-row-hdr" title="${rowMgr.name}">
+              <div class="manager-cell">
+                ${renderAvatar(rowMgr)}
+                <span class="manager-name">${rowMgr.name}</span>
+              </div>
+            </td>
+            ${cells}
+          </tr>
+        `;
+      }).join("");
+
+      areaEl.innerHTML = `
+        <div class="rivalry-matrix-wrap">
+          <table class="rivalry-matrix-table">
+            <thead>
+              <tr>
+                <th class="rm-corner">Manager \ Opp</th>
+                ${headerCols}
+              </tr>
+            </thead>
+            <tbody>
+              ${rowsHtml}
+            </tbody>
+          </table>
+        </div>
+      `;
+    }
+
     function renderH2H() {
       const targetUid = document.getElementById("h2hManagerSelect").value;
       const scope = document.getElementById("h2hScopeSelect").value;
+      renderDesktopRivalryMatrix(scope);
       if (!targetUid) return;
       const titleEl = document.getElementById("h2hMatrixTitle");
       if (titleEl) {
