@@ -1,5 +1,25 @@
 [
   {
+    "version": "V5.112",
+    "title": "Global NFL Roster % & Start % on Player Usage Scatter",
+    "category": "Rosters & Bug Fix",
+    "changes": [
+      "Fixed the vertical column banding on Player Points vs. Roster / Start % (where dividing by 3 or 5 league weeks forced every dot into 3 or 5 discrete columns).",
+      "Switched default X-axis Roster % and Start % to pull live platform-wide NFL ownership (percentOwned and percentStarted) from ESPN's public kona_player_info endpoint—averaged across the selected Full Year, Last 3 Weeks, Last 5 Weeks, or specific week window and mapped to both Sleeper and ESPN player IDs.",
+      "Removed artificial horizontal jitter, added optional League Weeks Rostered/Started % choices in the X-axis dropdown, and updated hover tooltips to show both global NFL ownership % and your league's rostered/started weeks."
+    ]
+  },
+  {
+    "version": "V5.111",
+    "title": "100% Live Waivers Tab (Sleeper Trending Adds & Drops)",
+    "category": "Waivers",
+    "changes": [
+      "Removed the hardcoded Week 13 EXPERT_WAIVER_TARGETS list so the Waivers tab is now 100% live.",
+      "Wired refreshWaiverWireIntel to fetch both live 24h Sleeper Trending Adds and Trending Drops (top 50 each) alongside real-time league roster availability for Sleeper and ESPN leagues.",
+      "Replaced the static expert-source filter with a Trend Mode selector (Trending Adds, Trending Drops, Net Trending), added Kicker (K) to the position filter, and wired player names to open the in-app weekly scoring breakdown modal."
+    ]
+  },
+  {
     "version": "V5.110",
     "title": "Desktop Dropdown Fix, Merged Draft Scatter, Usage Scatter Spread, Sankey & Player Log Tags",
     "category": "UI & Analytics",
