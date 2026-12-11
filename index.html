@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="League Ledger" />
-  <title>League Ledger V5.105 — Multi-Season Analytics</title>
+  <title>League Ledger V5.107 — Multi-Season Analytics</title>
   <style>
     :root {
       color-scheme: dark;
@@ -3703,7 +3703,7 @@
 
   <div class="app-top-banner" id="topAppBanner">
     <span>League Ledger</span>
-    <span class="version-pill" id="appVersionBadge">V5.105 Beta Build</span>
+    <span class="version-pill" id="appVersionBadge">V5.107 Beta Build</span>
   </div>
 
   <div id="loadingSplashScreen" class="loading-splash hidden" role="status" aria-live="polite">
@@ -5811,7 +5811,7 @@
     /* ==========================================================================
        1. HARDCODED LEAGUE ID, CACHE KEYS & AUTOMATIC THEME SYNC
        ========================================================================== */
-    const APP_VERSION = "V5.105";
+    const APP_VERSION = "V5.107";
     const CUSTOM_RULES_LEAGUE_ID = "";
     const TALLY_FEEDBACK_URL = "https://tally.so/r/Vp0dxE";
     const SLEEPER_BASE = "https://api.sleeper.app/v1";
@@ -14183,6 +14183,9 @@
       renderPositionsPlayerScatter(filter);
     }
 
+    let activePosScatterPoints = [];
+    let activePosScatterSeasonParam = "";
+
     function showPosScatterTip(evt, text) {
       const tip = document.getElementById("posScatterHoverTip");
       const wrap = document.getElementById("posScatterSvgWrap");
@@ -14193,10 +14196,34 @@
       const relX = (evt.clientX || (rect.left + rect.width / 2)) - rect.left;
       const relY = (evt.clientY || (rect.top + 30)) - rect.top;
       const tipW = tip.offsetWidth || 220;
+      const tipH = tip.offsetHeight || 68;
       const leftPos = Math.max(6, Math.min(rect.width - tipW - 6, relX - tipW / 2));
-      const topPos = Math.max(6, relY - 52);
+      const topPos = relY > tipH + 18 ? (relY - tipH - 14) : Math.min(rect.height - tipH - 6, relY + 14);
       tip.style.left = `${leftPos}px`;
-      tip.style.top = `${topPos}px`;
+      tip.style.top = `${Math.max(6, topPos)}px`;
+    }
+
+    function showPosScatterTipByIdx(evt, ptIdx) {
+      const pt = activePosScatterPoints[ptIdx];
+      if (!pt) return;
+      const esc = (s) => String(s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+      const tipHtml = `
+        <div style="font-size:12px; font-weight:800; color:#ffffff; margin-bottom:2px;">
+          ${esc(pt.name)} <span style="color:var(--accent); font-weight:700;">(${esc(pt.pos)}${pt.nflTeam ? ` • ${esc(pt.nflTeam)}` : ""})</span>
+        </div>
+        <div style="color:var(--text-secondary);">Manager: <strong style="color:var(--text-primary);">${esc(pt.managerName)}</strong></div>
+        <div>Total: <strong>${pt.totalPts.toFixed(1)} pts</strong> • Played Avg: <strong>${pt.avgPlayedPts.toFixed(1)} PPG</strong> (${pt.playedWeeks} gms)</div>
+        <div>Rostered: <strong>${pt.rosterPct.toFixed(0)}%</strong> (${pt.rosteredWeeks}w) • Started: <strong>${pt.startPct.toFixed(0)}%</strong> (${pt.startedWeeks}w)</div>
+        <div style="font-size:10px; color:var(--accent); margin-top:3px;">Click dot to open player graph &amp; weekly game log</div>
+      `;
+      showPosScatterTip(evt, tipHtml);
+    }
+
+    function openPosScatterPlayerByIdx(ptIdx) {
+      const pt = activePosScatterPoints[ptIdx];
+      if (!pt || !pt.pid) return;
+      hidePosScatterTip();
+      openPlayerProfileModal(pt.pid, activePosScatterSeasonParam, "PLAYERS");
     }
 
     function hidePosScatterTip() {
@@ -14238,7 +14265,8 @@
           ? (appData.seasons || [])
           : (appData.seasons || []).filter(s => String(s.season) === String(seasonFilter));
 
-        let totalLeagueWeeks = 0;
+        // Track each manager's completed weeks (per season) and per-(manager, player) rostered/started/played counts
+        const mgrWeeksBySeason = {}; // `${uid}|${season}` -> Set of wk
         const playerAgg = {}; // `${uid}|${pid}` -> stats
 
         for (const s of targetSeasons) {
@@ -14255,8 +14283,6 @@
             const targetWk = Number(weekScope.slice(3));
             completedWks = completedWks.filter(w => w === targetWk);
           }
-
-          totalLeagueWeeks += completedWks.length;
 
           const activeNflTeamsByWk = {};
           for (const wk of completedWks) {
@@ -14279,6 +14305,11 @@
             for (const e of entries) {
               const uid = e.owner_id;
               if (!uid) continue;
+
+              const mgrSeasonKey = `${uid}|${s.season}`;
+              if (!mgrWeeksBySeason[mgrSeasonKey]) mgrWeeksBySeason[mgrSeasonKey] = new Set();
+              mgrWeeksBySeason[mgrSeasonKey].add(wk);
+
               const startersSet = new Set((e.starters || []).filter(p => !isEmptyLineupSlotPid(p)));
               const rosterIds = [...new Set([
                 ...(Array.isArray(e.players) ? e.players : []),
@@ -14331,15 +14362,25 @@
           }
         }
 
-        const denomWeeks = Math.max(1, totalLeagueWeeks);
-        const rows = Object.values(playerAgg).map(r => ({
-          ...r,
-          rosterPct: Math.min(100, (r.rosteredWeeks / denomWeeks) * 100),
-          startPct: Math.min(100, (r.startedWeeks / denomWeeks) * 100),
-          avgPlayedPts: r.playedWeeks > 0 ? (r.playedPts / r.playedWeeks) : 0
-        }));
+        // Sum completed weeks for each manager across the selected seasons
+        const mgrTotalWeeks = {};
+        for (const [msKey, wkSet] of Object.entries(mgrWeeksBySeason)) {
+          const uid = msKey.split("|")[0];
+          mgrTotalWeeks[uid] = (mgrTotalWeeks[uid] || 0) + wkSet.size;
+        }
 
-        return { rows, totalLeagueWeeks: denomWeeks };
+        const rows = Object.values(playerAgg).map(r => {
+          const denomWeeks = Math.max(1, mgrTotalWeeks[r.uid] || r.rosteredWeeks || 1);
+          return {
+            ...r,
+            denomWeeks,
+            rosterPct: Math.min(100, (r.rosteredWeeks / denomWeeks) * 100),
+            startPct: Math.min(100, (r.startedWeeks / denomWeeks) * 100),
+            avgPlayedPts: r.playedWeeks > 0 ? (r.playedPts / r.playedWeeks) : 0
+          };
+        });
+
+        return { rows };
       });
     }
 
@@ -14473,7 +14514,10 @@
         return aHi - bHi;
       });
 
-      const dotsSvg = orderedPts.map(pt => {
+      activePosScatterPoints = orderedPts;
+      activePosScatterSeasonParam = filter !== "ALL" ? filter : "";
+
+      const dotsSvg = orderedPts.map((pt, ptIdx) => {
         const cx = xForPct(pt.xVal).toFixed(1);
         const cy = yForVal(pt.yVal).toFixed(1);
         const isHighlighted = selectedMgrUid === "ALL" || pt.uid === selectedMgrUid;
@@ -14481,20 +14525,20 @@
         const opacity = isHighlighted ? "0.88" : "0.14";
         const stroke = selectedMgrUid !== "ALL" && pt.uid === selectedMgrUid ? "#ffffff" : "#161a1f";
         const strokeW = selectedMgrUid !== "ALL" && pt.uid === selectedMgrUid ? "1.6" : "1.1";
-
-        const escTip = (str) => String(str || "").replace(/"/g, "&quot;").replace(/'/g, "\'");
-        const tipHtml = `<strong>${escTip(pt.name)}</strong> (${pt.pos}${pt.nflTeam ? ` • ${pt.nflTeam}` : ""})<br/>Manager: <strong>${escTip(pt.managerName)}</strong><br/>Total: <strong>${pt.totalPts.toFixed(1)} pts</strong> • Played Avg: <strong>${pt.avgPlayedPts.toFixed(1)} PPG</strong> (${pt.playedWeeks} gms)<br/>Rostered: <strong>${pt.rosterPct.toFixed(0)}%</strong> (${pt.rosteredWeeks}w) • Started: <strong>${pt.startPct.toFixed(0)}%</strong> (${pt.startedWeeks}w)`;
+        const safeName = String(pt.name || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
         const labelSvg = (selectedMgrUid !== "ALL" && pt.uid === selectedMgrUid && pt.yVal >= maxY * 0.35)
-          ? `<text x="${cx}" y="${(Number(cy) - 8).toFixed(1)}" text-anchor="middle" fill="#e6ebf0" font-size="9" font-weight="700" font-family="sans-serif">${pt.name.split(" ").pop()}</text>`
+          ? `<text x="${cx}" y="${(Number(cy) - 8).toFixed(1)}" text-anchor="middle" fill="#e6ebf0" font-size="9" font-weight="700" font-family="sans-serif">${safeName.split(" ").pop()}</text>`
           : "";
 
         return `
           <g style="cursor:pointer;"
-             onmouseenter="showPosScatterTip(event, '${tipHtml}')"
-             onmousemove="showPosScatterTip(event, '${tipHtml}')"
+             onmouseenter="showPosScatterTipByIdx(event, ${ptIdx})"
+             onmousemove="showPosScatterTipByIdx(event, ${ptIdx})"
              onmouseleave="hidePosScatterTip()"
-             onclick="showPosScatterTip(event, '${tipHtml}'); selectPosScatterManager('${pt.uid}')">
+             onclick="openPosScatterPlayerByIdx(${ptIdx})">
+            <title>${safeName} (${pt.pos}) — Click for weekly graph &amp; game log</title>
+            <circle cx="${cx}" cy="${cy}" r="9" fill="transparent" />
             <circle cx="${cx}" cy="${cy}" r="${r}" fill="${pt.color}" fill-opacity="${opacity}" stroke="${stroke}" stroke-width="${strokeW}" />
             ${labelSvg}
           </g>
