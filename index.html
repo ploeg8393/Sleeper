@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="League Ledger" />
-  <title>League Ledger V5.95 — Multi-Season Analytics</title>
+  <title>League Ledger V5.97 — Multi-Season Analytics</title>
   <style>
     :root {
       color-scheme: dark;
@@ -3483,7 +3483,7 @@
 
   <div class="app-top-banner" id="topAppBanner">
     <span>League Ledger</span>
-    <span class="version-pill" id="appVersionBadge">V5.95 Beta Build</span>
+    <span class="version-pill" id="appVersionBadge">V5.97 Beta Build</span>
   </div>
 
   <div id="loadingSplashScreen" class="loading-splash hidden" role="status" aria-live="polite">
@@ -3506,16 +3506,12 @@
       </div>
     </div>
     <div class="topbar-controls">
+      <select id="globalSeasonFilter" onchange="onGlobalSeasonChange()" aria-label="Season Year Filter">
+        <option value="ALL">All-Time</option>
+      </select>
       <select id="teamScopeFilter" onchange="onTeamScopeChange()" aria-label="Team Scope Filter">
         <option value="CURRENT" selected>Current Teams</option>
         <option value="ALL">All-Time Teams</option>
-      </select>
-      <button type="button" class="btn-icon" id="topbarHomeBtn" onclick="goToMainHomePage()" title="Return to Main Home Page" style="width:100%; justify-content:center; padding:4px 8px; font-size:11.5px; border-radius:7px;">
-        <span>🏠</span>
-        <span>Home</span>
-      </button>
-      <select id="globalSeasonFilter" class="hidden" onchange="onGlobalSeasonChange()" aria-label="Season Year Filter">
-        <option value="ALL">All-Time</option>
       </select>
     </div>
   </header>
@@ -3805,7 +3801,7 @@
         <div class="card">
           <div class="card-header">
             <div class="card-title">Positions</div>
-            <select id="positionsSeasonSelect" onchange="onPositionsSeasonChange()" aria-label="Positions Season Filter"></select>
+            <select class="hidden" id="positionsSeasonSelect" onchange="onPositionsSeasonChange()" aria-label="Positions Season Filter"></select>
           </div>
           <p style="font-size:12px; color:var(--text-secondary); margin-bottom:10px;" id="positionsSubDesc">
             Average weekly single-starter points for each actual starting lineup slot. Tap any manager row to expand their starter breakdown and current roster right below.
@@ -3882,6 +3878,41 @@
           </div>
         </div>
 
+        <!-- Card 3B: Projection Deviation (Gambles vs Projected Optimal Lineup) -->
+        <div class="card" id="projectionDeviationCard" data-subnav-title="Projection Deviation">
+          <div class="card-header">
+            <div>
+              <div class="card-title">Projection Deviation</div>
+              <div style="font-size:11.5px; color:var(--text-secondary);">
+                Tracks weeks where a manager deviated from their projected optimal lineup, whether the gamble beat or lost to projections, and matchup flips. Tap any count to inspect the games.
+              </div>
+            </div>
+            <span class="badge badge-neutral" id="projDeviationStatusBadge">Ready</span>
+          </div>
+          <div id="projDeviationHighlightStrip" style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:10px;"></div>
+          <div class="table-wrap">
+            <table class="grouped-analytics-table frozen-mgr-table" data-sort-table="projDeviation">
+              <thead>
+                <tr class="grp-top-row">
+                  <th rowspan="2" data-col="name" onclick="sortTable('projDeviation', 'name')">Manager</th>
+                  <th rowspan="2" class="grp-divider" style="text-align:center;" data-col="deviations" onclick="sortTable('projDeviation', 'deviations')">Deviations</th>
+                  <th colspan="4" class="grp-hdr-blue grp-divider" style="text-align:center;">Gamble vs. Projection</th>
+                  <th colspan="2" class="grp-hdr-gold grp-divider" style="text-align:center;">Matchup Flips</th>
+                </tr>
+                <tr class="grp-sub-row">
+                  <th class="grp-divider" style="text-align:center;" data-col="beatGamble" onclick="sortTable('projDeviation', 'beatGamble')">Beat</th>
+                  <th style="text-align:center;" data-col="lostGamble" onclick="sortTable('projDeviation', 'lostGamble')">Lost</th>
+                  <th style="text-align:center;" data-col="gambleWinPct" onclick="sortTable('projDeviation', 'gambleWinPct')">Win%</th>
+                  <th style="text-align:center;" data-col="netGamblePts" onclick="sortTable('projDeviation', 'netGamblePts')">Net Pts</th>
+                  <th class="grp-divider" style="text-align:center; white-space:normal; line-height:1.15;" data-col="gambleWonGame" onclick="sortTable('projDeviation', 'gambleWonGame')">Decision<br>Won</th>
+                  <th style="text-align:center; white-space:normal; line-height:1.15;" data-col="wouldHaveWon" onclick="sortTable('projDeviation', 'wouldHaveWon')">Would've<br>Won</th>
+                </tr>
+              </thead>
+              <tbody id="projDeviationBody"></tbody>
+            </table>
+          </div>
+        </div>
+
         <!-- Card 4A: Manager 1st & Last Place Scoring Finishes -->
         <div class="card" id="weeklyExtremesCard">
           <div class="card-header">
@@ -3951,7 +3982,7 @@
             </div>
           </div>
           <div class="controls-row" style="margin-bottom:10px;">
-            <select id="topPosPerfSeasonSelect" onchange="renderTopPosPerformancesCard()" aria-label="Filter Season">
+            <select class="hidden" id="topPosPerfSeasonSelect" onchange="renderTopPosPerformancesCard()" aria-label="Filter Season">
               <option value="ALL">All-Time</option>
             </select>
             <select id="topPosPerfPosSelect" onchange="renderTopPosPerformancesCard()" aria-label="Filter Position">
@@ -4070,7 +4101,7 @@
           </div>
 
           <div class="wire-overview-filters">
-            <select id="addsOverviewYearSelect" onchange="renderDesktopAddsOverview()" aria-label="Year">
+            <select class="hidden" id="addsOverviewYearSelect" onchange="renderDesktopAddsOverview()" aria-label="Year">
               <option value="ALL">All Years</option>
             </select>
             <select id="addsOverviewPosSelect" onchange="renderDesktopAddsOverview()" aria-label="Position">
@@ -4285,7 +4316,7 @@
             <div class="card-title">Worst Draft Picks</div>
           </div>
           <div class="controls-row" style="margin-bottom:8px;">
-            <select id="worstDraftYearFilter" onchange="renderDraftAnalysis()" aria-label="Worst Draft Picks Year">
+            <select class="hidden" id="worstDraftYearFilter" onchange="renderDraftAnalysis()" aria-label="Worst Draft Picks Year">
               <option value="ALL">All Years</option>
             </select>
             <select id="worstDraftPosFilter" onchange="renderDraftAnalysis()" aria-label="Worst Draft Picks Position">
@@ -4313,7 +4344,7 @@
             <div class="card-title">Best Draft Picks</div>
           </div>
           <div class="controls-row" style="margin-bottom:8px;">
-            <select id="bestDraftYearFilter" onchange="renderDraftAnalysis()" aria-label="Best Draft Picks Year">
+            <select class="hidden" id="bestDraftYearFilter" onchange="renderDraftAnalysis()" aria-label="Best Draft Picks Year">
               <option value="ALL">All Years</option>
             </select>
             <select id="bestDraftedPosFilter" onchange="renderDraftAnalysis()" aria-label="Best Draft Picks Position">
@@ -5308,6 +5339,34 @@
     </div>
   </div>
 
+  <!-- MODAL WINDOW 13: PROJECTION DEVIATION GAMBLE BREAKDOWN -->
+  <div id="projDeviationModalBackdrop" class="modal-backdrop hidden" onclick="closeModalBackdrop(event, 'projDeviationModalBackdrop')">
+    <div class="modal-window" onclick="event.stopPropagation()">
+      <div class="modal-head">
+        <div>
+          <div class="card-title" id="projDeviationModalTitle">Projection Deviation Log</div>
+          <div style="font-size:11px; color:var(--text-secondary);" id="projDeviationModalSub">Actual lineup vs. projected optimal lineup</div>
+        </div>
+        <button class="btn-icon" onclick="closeProjDeviationModal()">✕ Close</button>
+      </div>
+      <div class="modal-body">
+        <div class="controls-row">
+          <select id="modalProjDevOwnerSelect" class="grow" onchange="renderProjDeviationModalContent()"></select>
+          <select id="modalProjDevTypeSelect" class="grow" onchange="renderProjDeviationModalContent()">
+            <option value="ALL">All Deviations</option>
+            <option value="BEAT">Beat Projection</option>
+            <option value="LOST">Lost to Projection</option>
+            <option value="DECISION_WON">Decision Won Game</option>
+            <option value="WOULD_HAVE_WON">Would Have Won</option>
+          </select>
+          <select id="modalProjDevSeasonSelect" onchange="renderProjDeviationModalContent()"></select>
+        </div>
+        <div id="projDeviationModalSummary" style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:10px;"></div>
+        <div id="projDeviationModalContainer"></div>
+      </div>
+    </div>
+  </div>
+
   <!-- BOTTOM NAVIGATION (DYNAMICALLY SCOPED BY SECTION: MY LEAGUE / MY SEASON / PLAYER RESEARCH) -->
   <nav class="bottom-nav hidden" id="sectionBottomNav">
     <button class="nav-btn active" data-tab="home" data-sections="league" onclick="switchTab('home')">
@@ -5367,7 +5426,7 @@
     /* ==========================================================================
        1. HARDCODED LEAGUE ID, CACHE KEYS & AUTOMATIC THEME SYNC
        ========================================================================== */
-    const APP_VERSION = "V5.95";
+    const APP_VERSION = "V5.97";
     const CUSTOM_RULES_LEAGUE_ID = "";
     const TALLY_FEEDBACK_URL = "https://tally.so/r/Vp0dxE";
     const SLEEPER_BASE = "https://api.sleeper.app/v1";
@@ -5400,7 +5459,7 @@
     function syncDesktopSubMenu(tabName = activeAppTabState) {
       const subNavEl = document.getElementById("desktopSubNav");
       const isDesktop = resolvedLayoutModeState === "DESKTOP";
-      const isLanding = activeAppSectionState === "landing" || !activeLeagueIdState;
+      const isLanding = !activeLeagueIdState;
 
       // Reset any desktop-subcard-hidden classes on all panels first
       document.querySelectorAll(".tab-panel .card.desktop-subcard-hidden").forEach(c => {
@@ -5469,6 +5528,8 @@
         renderDesktopManagerSpecific();
       } else if (activeCardId === "desktopManagerOverviewCard") {
         renderDesktopManagerOverview();
+      } else if (activeCardId === "projectionDeviationCard") {
+        renderProjectionDeviationCard();
       }
       window.scrollTo({ top: 0, behavior: "smooth" });
     }
@@ -5606,33 +5667,39 @@
     }
 
     const SECTION_CONFIG = {
+      all: {
+        label: "Dashboard",
+        defaultTab: "home",
+        tabs: ["home", "standings", "players", "luck", "h2h", "positions", "trades", "adds", "draft", "injuries", "rules", "waivers"],
+        seasonMode: "ALL"
+      },
       landing: {
-        label: "Home",
-        defaultTab: null,
-        tabs: [],
+        label: "Dashboard",
+        defaultTab: "home",
+        tabs: ["home", "standings", "players", "luck", "h2h", "positions", "trades", "adds", "draft", "injuries", "rules", "waivers"],
         seasonMode: "ALL"
       },
       league: {
         label: "My League",
         defaultTab: "home",
-        tabs: ["home", "luck", "h2h", "positions", "trades", "adds", "draft", "injuries", "rules"],
+        tabs: ["home", "standings", "players", "luck", "h2h", "positions", "trades", "adds", "draft", "injuries", "rules", "waivers"],
         seasonMode: "ALL"
       },
       season: {
         label: "My Season",
         defaultTab: "standings",
-        tabs: ["standings", "luck", "h2h", "positions", "trades", "draft"],
+        tabs: ["home", "standings", "players", "luck", "h2h", "positions", "trades", "adds", "draft", "injuries", "rules", "waivers"],
         seasonMode: "CURRENT"
       },
       research: {
         label: "Player Research",
         defaultTab: "players",
-        tabs: ["players", "waivers"],
+        tabs: ["home", "standings", "players", "luck", "h2h", "positions", "trades", "adds", "draft", "injuries", "rules", "waivers"],
         seasonMode: "CURRENT"
       }
     };
 
-    let activeAppSectionState = "landing"; // "landing" | "league" | "season" | "research"
+    let activeAppSectionState = "all";
     let activeAppTabState = "home";
     let isHandlingPopState = false;
 
@@ -5874,16 +5941,15 @@
 
       if (emptyEl) emptyEl.classList.add("hidden");
 
-      const secKey = SECTION_CONFIG[activeAppSectionState] ? activeAppSectionState : "landing";
-      activeAppSectionState = secKey;
-      const isLanding = secKey === "landing";
+      activeAppSectionState = "all";
+      const isLanding = false;
 
-      document.body.classList.toggle("view-landing", isLanding);
-      if (landingEl) landingEl.classList.toggle("hidden", !isLanding);
-      if (dashEl) dashEl.classList.toggle("hidden", isLanding);
-      if (navEl) navEl.classList.toggle("hidden", isLanding);
+      document.body.classList.remove("view-landing");
+      if (landingEl) landingEl.classList.add("hidden");
+      if (dashEl) dashEl.classList.remove("hidden");
+      if (navEl) navEl.classList.remove("hidden");
 
-      const allowedTabs = (SECTION_CONFIG[secKey]?.tabs || []).filter(t => !(t === "rules" && !showRules));
+      const allowedTabs = (SECTION_CONFIG.all.tabs || []).filter(t => !(t === "rules" && !showRules));
       document.querySelectorAll("#sectionBottomNav .nav-btn[data-tab]").forEach(btn => {
         const t = btn.dataset.tab;
         const visible = !isLanding && allowedTabs.includes(t);
@@ -5922,26 +5988,16 @@
     }
 
     function openAppSection(sectionName, requestedTab = "", pushHistory = true) {
-      const secKey = SECTION_CONFIG[sectionName] ? sectionName : "landing";
-      activeAppSectionState = secKey;
-
-      if (secKey === "landing") {
-        applyLeagueModeUI();
-        syncDesktopSubMenu(null);
-        syncBrowserRouteState(pushHistory);
-        window.scrollTo({ top: 0, behavior: "smooth" });
-        return;
-      }
-
+      activeAppSectionState = "all";
       const showRules = hasCustomLeagueRules();
-      const allowedTabs = SECTION_CONFIG[secKey].tabs.filter(t => !(t === "rules" && !showRules));
+      const allowedTabs = SECTION_CONFIG.all.tabs.filter(t => !(t === "rules" && !showRules));
+      const fallbackDefault = (SECTION_CONFIG[sectionName]?.defaultTab) || "home";
       const targetTab = (requestedTab && allowedTabs.includes(requestedTab))
         ? requestedTab
-        : (SECTION_CONFIG[secKey].defaultTab || allowedTabs[0] || "home");
+        : (allowedTabs.includes(fallbackDefault) ? fallbackDefault : "home");
 
       activeAppTabState = targetTab;
       applyLeagueModeUI();
-      syncSectionSeasonScope(secKey, false);
       markTabsDirty(ALL_RENDERABLE_TABS, false);
       switchTab(targetTab, null, false);
       renderTabIfDirty(targetTab);
@@ -5951,7 +6007,8 @@
 
     function goToMainHomePage() {
       if (getActiveLeagueId()) {
-        openAppSection("landing", "", true);
+        switchTab("home");
+        window.scrollTo({ top: 0, behavior: "smooth" });
       } else {
         clearActiveLeague();
         window.scrollTo({ top: 0, behavior: "smooth" });
@@ -6054,7 +6111,7 @@
       appData.waiverIntel.ownerByPid = {};
       appData.waiverIntel.ownerByNormName = {};
 
-      activeAppSectionState = "landing";
+      activeAppSectionState = "all";
       activeAppTabState = "home";
       closeSettingsModal();
       applyLeagueModeUI();
@@ -6124,6 +6181,7 @@
         positions: { col: "QB", dir: "desc" },
         startSitLuck: { col: "unluckyStarts", dir: "desc" },
         efficiency: { col: "efficiencyPct", dir: "desc" },
+        projDeviation: { col: "deviations", dir: "desc" },
         trades: { col: "tradesCount", dir: "desc" },
         adds: { col: "totalWire", dir: "desc" },
         commish: { col: "commishCount", dir: "desc" },
@@ -6242,18 +6300,22 @@
 
     function onGlobalSeasonChange() {
       const yr = getSelectedSeason();
-      const playoffSel = document.getElementById("playoffSeasonSelect");
-      if (yr !== "ALL" && playoffSel) {
-        playoffSel.value = yr;
+      const latestYr = getLatestSeasonYearStr();
+      const singleYr = yr === "ALL" ? latestYr : yr;
+
+      for (const id of ["positionsSeasonSelect", "topPosPerfSeasonSelect", "addsOverviewYearSelect", "worstDraftYearFilter", "bestDraftYearFilter"]) {
+        const el = document.getElementById(id);
+        if (el && Array.from(el.options).some(o => o.value === yr)) {
+          el.value = yr;
+        }
       }
-      const rankYrSel = document.getElementById("weeklyRankSeasonSelect");
-      if (yr !== "ALL" && rankYrSel) {
-        rankYrSel.value = yr;
+      for (const id of ["playoffSeasonSelect", "weeklyRankSeasonSelect", "playersSeasonSelect", "inlineDraftBoardSeasonSelect", "draftBoardSeasonSelect"]) {
+        const el = document.getElementById(id);
+        if (el && Array.from(el.options).some(o => o.value === singleYr)) {
+          el.value = singleYr;
+        }
       }
-      const posYrSel = document.getElementById("positionsSeasonSelect");
-      if (yr !== "ALL" && posYrSel && Array.from(posYrSel.options).some(o => o.value === yr)) {
-        posYrSel.value = yr;
-      }
+
       renderAll();
       if (!document.getElementById("injuryModalBackdrop").classList.contains("hidden")) {
         document.getElementById("modalInjurySeasonSelect").value = yr;
@@ -6326,6 +6388,7 @@
       else if (tableKey === "positions") renderPositions();
       else if (tableKey === "startSitLuck") renderStartSitLuckCard();
       else if (tableKey === "efficiency") renderEfficiencyCard();
+      else if (tableKey === "projDeviation") renderProjectionDeviationCard();
       else if (tableKey === "weeklyExtremes") renderWeeklyExtremesCard();
       else if (tableKey === "topPosPerf") renderTopPosPerformancesCard();
       else if (tableKey === "draftTendencies" || tableKey === "draftAvgPickRd" || tableKey === "draftNextMove") renderDraftTendenciesSection(getSelectedSeason());
@@ -6531,32 +6594,6 @@
       return false;
     }
 
-    function getPlayerLabel(pid) {
-      if (isEmptyLineupSlotPid(pid)) return "Empty";
-      const entry = appData.players[pid];
-      if (!entry) return `Player #${pid}`;
-      return typeof entry === "string" ? entry : `${entry.n} (${entry.p})`;
-    }
-
-    function getPlayerNameOnly(pid) {
-      if (isEmptyLineupSlotPid(pid)) return "Empty";
-      const entry = appData.players[pid];
-      if (!entry) return `Player #${pid}`;
-      return typeof entry === "string" ? entry : entry.n;
-    }
-
-    function getPlayerPos(pid) {
-      const entry = appData.players[pid];
-      if (entry && typeof entry === "object" && entry.p) return entry.p;
-      if (/^[A-Z]{2,3}$/.test(String(pid))) return "DEF";
-      return "OTHER";
-    }
-
-    function getPlayerLiveInjury(pid) {
-      const entry = appData.players[pid];
-      return (entry && typeof entry === "object") ? (entry.inj || null) : null;
-    }
-
     const NFL_TEAM_ALIAS_MAP = {
       WSH: "WAS",
       JAC: "JAX",
@@ -6573,10 +6610,58 @@
       25: "SF", 26: "SEA", 27: "TB", 28: "WAS", 29: "CAR", 30: "JAX", 33: "BAL", 34: "HOU"
     };
 
+    function resolveEspnDefTeamAbbr(pid) {
+      const m = String(pid || "").match(/^espn_-160(\d{2})$/);
+      if (!m) return "";
+      const proId = Number(m[1]);
+      return ESPN_PRO_TEAM_MAP[proId] || "";
+    }
+
     function normalizeNflTeamAbbr(raw) {
       const code = String(raw || "").trim().toUpperCase();
       if (!code) return "";
       return NFL_TEAM_ALIAS_MAP[code] || code;
+    }
+
+    function getPlayerLabel(pid) {
+      if (isEmptyLineupSlotPid(pid)) return "Empty";
+      const entry = appData.players[pid];
+      if (entry) {
+        return typeof entry === "string" ? entry : `${entry.n} (${entry.p})`;
+      }
+      const defTm = resolveEspnDefTeamAbbr(pid);
+      if (defTm) {
+        const slpDef = appData.players[defTm];
+        return slpDef && typeof slpDef === "object" ? `${slpDef.n} (DEF)` : `${defTm} D/ST (DEF)`;
+      }
+      return `Player #${pid}`;
+    }
+
+    function getPlayerNameOnly(pid) {
+      if (isEmptyLineupSlotPid(pid)) return "Empty";
+      const entry = appData.players[pid];
+      if (entry) {
+        return typeof entry === "string" ? entry : entry.n;
+      }
+      const defTm = resolveEspnDefTeamAbbr(pid);
+      if (defTm) {
+        const slpDef = appData.players[defTm];
+        return slpDef && typeof slpDef === "object" ? slpDef.n : `${defTm} D/ST`;
+      }
+      return `Player #${pid}`;
+    }
+
+    function getPlayerPos(pid) {
+      const entry = appData.players[pid];
+      if (entry && typeof entry === "object" && entry.p) return entry.p;
+      if (/^[A-Z]{2,3}$/.test(String(pid))) return "DEF";
+      if (resolveEspnDefTeamAbbr(pid)) return "DEF";
+      return "OTHER";
+    }
+
+    function getPlayerLiveInjury(pid) {
+      const entry = appData.players[pid];
+      return (entry && typeof entry === "object") ? (entry.inj || null) : null;
     }
 
     function getPlayerNflTeam(pid) {
@@ -6588,7 +6673,37 @@
       if (/^[A-Z]{2,3}$/.test(String(pid))) {
         return normalizeNflTeamAbbr(pid);
       }
+      const defTm = resolveEspnDefTeamAbbr(pid);
+      if (defTm) return normalizeNflTeamAbbr(defTm);
       return "";
+    }
+
+    function isWeekComplete(seasonObj, wkNum) {
+      if (!seasonObj) return true;
+      const wk = Number(wkNum || 0);
+      if (!wk) return false;
+      const liveYr = String(appData.nflState?.season || "");
+      const curNflWk = Number(appData.nflState?.week || 0);
+      if (!liveYr || String(seasonObj.season) !== liveYr || curNflWk <= 0) {
+        return true;
+      }
+      if (wk < curNflWk) return true;
+      if (wk > curNflWk) return false;
+      // Current live NFL week: only complete once every scheduled game in teamGameStateBySeasonWeek is "post"
+      const states = appData.teamGameStateBySeasonWeek?.[`${seasonObj.season}_${wk}`];
+      const vals = states ? Object.values(states) : [];
+      if (vals.length >= 2 && vals.every(st => String(st || "").toLowerCase() === "post")) {
+        return true;
+      }
+      return false;
+    }
+
+    function isWeekInProgress(seasonObj, wkNum) {
+      if (!seasonObj) return false;
+      const liveYr = String(appData.nflState?.season || "");
+      const curNflWk = Number(appData.nflState?.week || 0);
+      if (!liveYr || String(seasonObj.season) !== liveYr || curNflWk <= 0) return false;
+      return Number(wkNum || 0) >= curNflWk && !isWeekComplete(seasonObj, wkNum);
     }
 
     let mnfScheduleStorageCache = null;
@@ -7919,6 +8034,23 @@
         }
       }
 
+      const espnScoringMap = {};
+      const ESPN_STAT_ID_TO_SLEEPER = {
+        3: "pass_yd", 4: "pass_td", 19: "pass_2pt", 20: "pass_int",
+        24: "rush_yd", 25: "rush_td", 26: "rush_2pt",
+        42: "rec_yd", 43: "rec_td", 44: "rec_2pt", 53: "rec",
+        72: "fum_lost",
+        80: "fgm_0_19", 77: "fgm_40_49", 74: "fgm_50_59", 86: "xpm", 88: "xpmiss", 85: "fgmiss",
+        95: "int", 96: "fum_rec", 97: "blk_kick", 98: "safe", 99: "sack",
+        101: "def_td", 102: "def_td", 103: "def_td", 104: "def_st_td"
+      };
+      for (const item of (data.settings?.scoringSettings?.scoringItems || [])) {
+        const key = ESPN_STAT_ID_TO_SLEEPER[Number(item.statId)];
+        if (key && typeof item.points === "number") {
+          espnScoringMap[key] = item.points;
+        }
+      }
+
       return {
         source: "ESPN",
         season: String(seasonYear),
@@ -7927,6 +8059,7 @@
         name: data.settings?.name || `ESPN League ${leagueId}`,
         status: isComplete ? "complete" : "in_progress",
         has_median_game: false,
+        scoring_settings: espnScoringMap,
         roster_positions: startingSlots,
         playoff_week_start: playoffWeekStart,
         playoff_teams: Number(data.settings?.scheduleSettings?.playoffTeamCount || 0),
@@ -8623,6 +8756,7 @@
         const playoffWeekStart = Number(s.playoff_week_start || 15);
         for (const [weekStr, entries] of Object.entries(s.matchups_by_week)) {
           const wkNum = Number(weekStr);
+          if (!isWeekComplete(s, wkNum)) continue;
           const isRegSeasonWeek = wkNum < playoffWeekStart;
           const activeEntries = entries.filter(e => e.matchup_id !== null && e.matchup_id !== undefined);
 
@@ -8892,7 +9026,8 @@
         const seasonSlotDefs = buildSeasonSlotDefs(s.roster_positions);
         const ownerMap = s.roster_owner_map || {};
 
-        for (const entries of Object.values(s.matchups_by_week)) {
+        for (const [wkStr, entries] of Object.entries(s.matchups_by_week)) {
+          if (!isWeekComplete(s, Number(wkStr))) continue;
           for (const e of entries) {
             if (e.matchup_id === null || e.matchup_id === undefined) continue;
             if (e.points === 0) continue;
@@ -10023,6 +10158,7 @@
         for (const s of targetSeasons) {
           const weekKeys = Object.keys(s.matchups_by_week).sort((a, b) => Number(a) - Number(b));
           for (const wkStr of weekKeys) {
+            if (!isWeekComplete(s, Number(wkStr))) continue;
             const entries = (s.matchups_by_week[wkStr] || []).filter(
               e => e.matchup_id !== null && e.matchup_id !== undefined
             );
@@ -10991,6 +11127,7 @@
         renderPositions();
         renderStartSitLuckCard();
         renderEfficiencyCard();
+        renderProjectionDeviationCard();
         renderWeeklyExtremesCard();
         renderTopPosPerformancesCard();
       } else if (tabName === "trades") {
@@ -11019,7 +11156,7 @@
 
     function renderAll() {
       markTabsDirty(ALL_RENDERABLE_TABS, true);
-      if (activeAppSectionState === "landing") return;
+      if (!activeLeagueIdState) return;
       if (activeAppTabState) {
         renderTabIfDirty(activeAppTabState);
       }
@@ -11080,6 +11217,7 @@
         .sort((a, b) => a - b);
 
       for (const wk of regWeekNums) {
+        if (!isWeekComplete(latest, wk)) continue;
         const entries = (latest.matchups_by_week[String(wk)] || []).filter(
           e => e.matchup_id !== null && e.matchup_id !== undefined
         );
@@ -11577,11 +11715,12 @@
         const picA = homePlayoffStatusByUid[a.owner_id] || null;
         const picB = b ? (homePlayoffStatusByUid[b.owner_id] || null) : null;
 
+        const isLiveWk = isWeekInProgress(s, wk);
         const ptsA = Number(a.points || 0);
         const ptsB = b ? Number(b.points || 0) : 0;
         const hasScores = ptsA > 0 || ptsB > 0;
-        const aWon = hasScores && b && ptsA > ptsB;
-        const bWon = hasScores && b && ptsB > ptsA;
+        const aWon = !isLiveWk && hasScores && b && ptsA > ptsB;
+        const bWon = !isLiveWk && hasScores && b && ptsB > ptsA;
 
         const renderSide = (entry, meta, pic, won) => {
           if (!entry || !meta) {
@@ -11623,7 +11762,7 @@
           <div class="home-matchup-card" ${clickAttr}>
             <div style="display:flex; justify-content:space-between; align-items:center; font-size:10px; font-weight:700; color:var(--text-muted); text-transform:uppercase; margin-bottom:4px; padding-bottom:4px; border-bottom:1px solid var(--border);">
               <span>Matchup ${idx + 1}</span>
-              <span>${hasScores ? (b ? `Margin: ${Math.abs(ptsA - ptsB).toFixed(2)}` : "Bye") : "Scheduled"}</span>
+              <span>${isLiveWk ? `<span style="color:var(--win);">● Live</span>${hasScores && b ? ` • ${Math.abs(ptsA - ptsB).toFixed(2)} diff` : ""}` : (hasScores ? (b ? `Margin: ${Math.abs(ptsA - ptsB).toFixed(2)}` : "Bye") : "Scheduled")}</span>
             </div>
             ${renderSide(a, metaA, picA, aWon)}
             ${renderSide(b, metaB, picB, bWon)}
@@ -13428,10 +13567,7 @@
     }
 
     function getPositionsFilterSeason() {
-      const sel = document.getElementById("positionsSeasonSelect");
-      if (sel && sel.value) return sel.value;
-      const latest = appData.seasons[appData.seasons.length - 1];
-      return latest ? String(latest.season) : getSelectedSeason();
+      return getSelectedSeason();
     }
 
     function renderPositions() {
@@ -14020,6 +14156,9 @@
         await ensurePlayerDirectory(false);
       }
 
+      const defTm = resolveEspnDefTeamAbbr(sPid);
+      if (defTm) return defTm;
+
       const idx = ensurePlayerIndexes();
       if (idx.byEspnId[rawEspnId]) return idx.byEspnId[rawEspnId];
 
@@ -14514,6 +14653,535 @@
         events
       };
       });
+    }
+
+
+    /* ==========================================================================
+       5D-2. PROJECTION DEVIATION (OPTIMAL PROJECTED LINEUP GAMBLE TRACKER)
+       ========================================================================== */
+    const weeklyProjectionsMemCache = {};
+    const weeklyProjectionsInFlight = new Set();
+    let projDeviationFetchState = { running: false, done: 0, total: 0 };
+
+    function resolvePlayerProjPtsForWeek(pid, seasonObj, weekProjMap) {
+      if (!pid || !weekProjMap) return 0;
+      const idx = ensurePlayerIndexes();
+      let sPid = String(pid);
+      if (sPid.startsWith("espn_")) {
+        const defTm = resolveEspnDefTeamAbbr(sPid);
+        if (defTm) {
+          sPid = defTm;
+        } else {
+          const rawEid = sPid.replace(/^espn_/, "");
+          if (idx.byEspnId[rawEid]) {
+            sPid = idx.byEspnId[rawEid];
+          } else {
+            const meta = appData.players[pid];
+            const norm = normalizePlayerLookupName(meta?.n || "");
+            const pos = String(meta?.p || "").toUpperCase();
+            sPid = (pos && idx.byNormNamePos[`${norm}|${pos}`]) || idx.byNormName[norm] || "";
+          }
+        }
+      }
+      if (!sPid) return 0;
+      const entry = weekProjMap[sPid];
+      if (!entry || typeof entry !== "object") return 0;
+      const statsObj = entry.stats && typeof entry.stats === "object" ? entry.stats : entry;
+      const scoring = seasonObj?.scoring_settings || {};
+      if (Object.keys(scoring).length > 0) {
+        return computeFantasyPtsFromRawStats(statsObj, scoring);
+      }
+      if (seasonObj?.source === "ESPN") {
+        return Number(statsObj.pts_half_ppr ?? statsObj.pts_ppr ?? statsObj.pts_std ?? 0);
+      }
+      return Number(statsObj.pts_ppr ?? statsObj.pts_half_ppr ?? statsObj.pts_std ?? 0);
+    }
+
+    function computeProjectedOptimalLineup(candidatePlayerIds, startingSlots, projPtsMap) {
+      const allIds = [...new Set(candidatePlayerIds || [])].filter(pid => !isEmptyLineupSlotPid(pid));
+      const pool = allIds.map(pid => ({
+        pid,
+        pos: String(getPlayerPos(pid) || "OTHER").toUpperCase(),
+        proj: Number(projPtsMap[pid] || 0)
+      })).sort((a, b) => b.proj - a.proj);
+
+      const activeSlots = (startingSlots || []).filter(
+        slot => slot && !["BN", "IR", "TAXI"].includes(String(slot).toUpperCase())
+      );
+
+      const used = new Set();
+      const starters = [];
+      let totalProj = 0;
+      const flexSlots = [];
+
+      for (const rawSlot of activeSlots) {
+        const slot = String(rawSlot).toUpperCase();
+        if (slot.includes("FLEX")) {
+          flexSlots.push(slot);
+          continue;
+        }
+        const match = pool.find(p => !used.has(p.pid) && p.pos === slot);
+        if (match) {
+          used.add(match.pid);
+          starters.push(match.pid);
+          totalProj += match.proj;
+        }
+      }
+
+      for (const fSlot of flexSlots) {
+        const eligible = fSlot === "SUPER_FLEX"
+          ? ["QB", "RB", "WR", "TE"]
+          : fSlot === "REC_FLEX"
+            ? ["WR", "TE"]
+            : ["RB", "WR", "TE"];
+        const match = pool.find(p => !used.has(p.pid) && eligible.includes(p.pos));
+        if (match) {
+          used.add(match.pid);
+          starters.push(match.pid);
+          totalProj += match.proj;
+        }
+      }
+
+      return { starters, starterSet: used, totalProj };
+    }
+
+    function getProjectionJobsForFilter(seasonFilter) {
+      const targetSeasons = seasonFilter === "ALL"
+        ? (appData.seasons || [])
+        : (appData.seasons || []).filter(s => String(s.season) === String(seasonFilter));
+      const jobs = [];
+      for (const s of targetSeasons) {
+        const yr = Number(s.season);
+        if (yr < 2018) continue;
+        for (const [wkStr, entries] of Object.entries(s.matchups_by_week || {})) {
+          const wk = Number(wkStr);
+          if (!wk || wk > 18 || !isWeekComplete(s, wk)) continue;
+          const hasBox = (entries || []).some(e => Number(e.points || 0) > 0 && Array.isArray(e.starters) && e.starters.length > 0 && Object.keys(e.players_points || {}).length > 0);
+          if (!hasBox) continue;
+          const key = `${yr}_${wk}`;
+          if (!weeklyProjectionsMemCache[key]) {
+            jobs.push({ yr, wk, key });
+          }
+        }
+      }
+      return jobs;
+    }
+
+    async function ensureWeeklyProjectionsLoaded(seasonFilter) {
+      const jobs = getProjectionJobsForFilter(seasonFilter);
+      if (jobs.length === 0) return false;
+      if (projDeviationFetchState.running) return false;
+
+      projDeviationFetchState = { running: true, done: 0, total: jobs.length };
+      renderProjectionDeviationCard(true);
+
+      try {
+        const BATCH = 6;
+        for (let i = 0; i < jobs.length; i += BATCH) {
+          const batch = jobs.slice(i, i + BATCH);
+          await Promise.all(batch.map(async ({ yr, wk, key }) => {
+            if (weeklyProjectionsMemCache[key] || weeklyProjectionsInFlight.has(key)) return;
+            weeklyProjectionsInFlight.add(key);
+            try {
+              const url = `https://api.sleeper.app/projections/nfl/regular/${yr}/${wk}`;
+              const res = await fetch(url);
+              if (res.ok) {
+                const raw = await res.json();
+                if (Array.isArray(raw)) {
+                  const mapped = {};
+                  for (const item of raw) {
+                    const pid = item?.player_id ? String(item.player_id) : "";
+                    if (pid) mapped[pid] = item.stats || item;
+                  }
+                  weeklyProjectionsMemCache[key] = mapped;
+                } else if (raw && typeof raw === "object") {
+                  weeklyProjectionsMemCache[key] = raw;
+                } else {
+                  weeklyProjectionsMemCache[key] = {};
+                }
+              } else {
+                weeklyProjectionsMemCache[key] = {};
+              }
+            } catch (e) {
+              weeklyProjectionsMemCache[key] = {};
+            } finally {
+              weeklyProjectionsInFlight.delete(key);
+              projDeviationFetchState.done += 1;
+            }
+          }));
+          renderProjectionDeviationCard(true);
+        }
+      } finally {
+        projDeviationFetchState.running = false;
+        invalidateComputeCache();
+      }
+      return true;
+    }
+
+    function computeProjectionDeviationAnalysis(seasonFilter) {
+      return memoCompute(`projDev_${seasonFilter}`, () => {
+        const targetSeasons = seasonFilter === "ALL"
+          ? (appData.seasons || [])
+          : (appData.seasons || []).filter(s => String(s.season) === String(seasonFilter));
+
+        const mgrMap = {};
+        const events = [];
+
+        const ensure = (uid) => {
+          if (!mgrMap[uid]) {
+            const meta = getManagerMeta(uid);
+            mgrMap[uid] = {
+              user_id: uid,
+              name: meta.name,
+              avatar: meta.avatar,
+              weeksEvaluated: 0,
+              deviations: 0,
+              beatGamble: 0,
+              lostGamble: 0,
+              netGamblePts: 0,
+              gambleWonGame: 0,
+              wouldHaveWon: 0
+            };
+          }
+          return mgrMap[uid];
+        };
+
+        for (const s of targetSeasons) {
+          const yr = Number(s.season);
+          if (yr < 2018) continue;
+          const slots = s.roster_positions || [];
+
+          for (const [wkStr, entries] of Object.entries(s.matchups_by_week || {})) {
+            const wk = Number(wkStr);
+            if (!wk || wk > 18 || !isWeekComplete(s, wk)) continue;
+            const weekProjMap = weeklyProjectionsMemCache[`${yr}_${wk}`];
+            if (!weekProjMap || Object.keys(weekProjMap).length === 0) continue;
+
+            const active = (entries || []).filter(e => e.matchup_id !== null && e.matchup_id !== undefined && Number(e.points || 0) > 0);
+            const byMatchup = {};
+            for (const e of active) {
+              if (!byMatchup[e.matchup_id]) byMatchup[e.matchup_id] = [];
+              byMatchup[e.matchup_id].push(e);
+            }
+
+            for (const e of active) {
+              const uid = e.owner_id;
+              if (!uid) continue;
+              const starters = (e.starters || []).filter(pid => !isEmptyLineupSlotPid(pid));
+              const candidates = [...new Set([
+                ...(Array.isArray(e.players) ? e.players : []),
+                ...starters,
+                ...Object.keys(e.players_points || {})
+              ])].filter(pid => !isEmptyLineupSlotPid(pid));
+
+              if (starters.length < 4 || candidates.length <= starters.length) continue;
+
+              const projPtsMap = {};
+              let matchedProjCount = 0;
+              for (const pid of candidates) {
+                const p = resolvePlayerProjPtsForWeek(pid, s, weekProjMap);
+                projPtsMap[pid] = p;
+                if (p > 0) matchedProjCount++;
+              }
+              if (matchedProjCount < Math.min(4, starters.length)) continue;
+
+              const rec = ensure(uid);
+              rec.weeksEvaluated += 1;
+
+              const opt = computeProjectedOptimalLineup(candidates, slots, projPtsMap);
+              const starterSet = new Set(starters);
+              const actualProjSum = starters.reduce((sum, pid) => sum + Number(projPtsMap[pid] || 0), 0);
+
+              const startedOutside = starters.filter(pid => !opt.starterSet.has(pid));
+              const benchedOpt = opt.starters.filter(pid => !starterSet.has(pid));
+              const projGap = opt.totalProj - actualProjSum;
+
+              // Require a real deviation (at least 1 different starter and >= 0.50 projected pt difference)
+              if (startedOutside.length === 0 || benchedOpt.length === 0 || projGap < 0.5) continue;
+
+              const pPtsMap = e.players_points || {};
+              const actualPts = Number(e.points || 0);
+              const projOptActualPts = opt.starters.reduce((sum, pid) => sum + Number(pPtsMap[pid] || 0), 0);
+              const gambleDelta = actualPts - projOptActualPts;
+
+              const pair = byMatchup[e.matchup_id] || [];
+              const opp = pair.find(p => p.roster_id !== e.roster_id) || null;
+              const oppPts = opp ? Number(opp.points || 0) : null;
+              const oppUid = opp ? opp.owner_id : "";
+              const oppName = oppUid ? getManagerMeta(oppUid).name : "Opponent";
+
+              const beat = gambleDelta > 0.01;
+              const lost = gambleDelta < -0.01;
+              const wonActual = oppPts !== null && actualPts > oppPts;
+              const lostActual = oppPts !== null && actualPts < oppPts;
+              const wouldWinOpt = oppPts !== null && projOptActualPts > oppPts;
+              const wouldLoseOpt = oppPts !== null && projOptActualPts < oppPts;
+
+              const decisionWonGame = wonActual && wouldLoseOpt;
+              const wouldHaveWonGame = lostActual && wouldWinOpt;
+
+              rec.deviations += 1;
+              if (beat) rec.beatGamble += 1;
+              else if (lost) rec.lostGamble += 1;
+              rec.netGamblePts += gambleDelta;
+              if (decisionWonGame) rec.gambleWonGame += 1;
+              if (wouldHaveWonGame) rec.wouldHaveWon += 1;
+
+              events.push({
+                season: s.season,
+                week: wk,
+                ownerId: uid,
+                ownerName: rec.name,
+                oppUid,
+                oppName,
+                oppPts,
+                actualPts,
+                projOptActualPts,
+                gambleDelta,
+                projGap,
+                beat,
+                lost,
+                decisionWonGame,
+                wouldHaveWonGame,
+                startedOutside: startedOutside.map(pid => ({
+                  pid,
+                  name: getPlayerNameOnly(pid),
+                  pos: getPlayerPos(pid),
+                  actual: Number(pPtsMap[pid] || 0),
+                  proj: Number(projPtsMap[pid] || 0)
+                })),
+                benchedOpt: benchedOpt.map(pid => ({
+                  pid,
+                  name: getPlayerNameOnly(pid),
+                  pos: getPlayerPos(pid),
+                  actual: Number(pPtsMap[pid] || 0),
+                  proj: Number(projPtsMap[pid] || 0)
+                }))
+              });
+            }
+          }
+        }
+
+        const rows = Object.values(mgrMap).map(r => {
+          const decided = r.beatGamble + r.lostGamble;
+          return {
+            ...r,
+            gambleWinPct: decided > 0 ? (r.beatGamble / decided) * 100 : 0
+          };
+        });
+
+        events.sort((a, b) => Number(b.season) - Number(a.season) || b.week - a.week);
+        return { rows, events };
+      });
+    }
+
+    function renderProjectionDeviationCard(isProgressTick = false) {
+      const tbody = document.getElementById("projDeviationBody");
+      const strip = document.getElementById("projDeviationHighlightStrip");
+      const badge = document.getElementById("projDeviationStatusBadge");
+      if (!tbody) return;
+
+      const filter = getPositionsFilterSeason();
+      const pendingJobs = getProjectionJobsForFilter(filter);
+
+      if (pendingJobs.length > 0 && !projDeviationFetchState.running && !isProgressTick) {
+        ensureWeeklyProjectionsLoaded(filter).then(didLoad => {
+          if (didLoad) renderProjectionDeviationCard(true);
+        });
+      }
+
+      if (projDeviationFetchState.running) {
+        const pct = projDeviationFetchState.total > 0
+          ? Math.round((projDeviationFetchState.done / projDeviationFetchState.total) * 100)
+          : 0;
+        if (badge) {
+          badge.textContent = `Loading ${projDeviationFetchState.done}/${projDeviationFetchState.total}`;
+          badge.className = "badge badge-neutral";
+        }
+        if (strip) strip.innerHTML = "";
+        tbody.innerHTML = `
+          <tr>
+            <td colspan="8" style="text-align:center; padding:18px 12px; color:var(--text-secondary);">
+              <div style="display:inline-flex; flex-direction:column; align-items:center; gap:7px;">
+                <div class="nullified-col-spinner"></div>
+                <div style="font-size:12px; font-weight:700;">Loading weekly NFL projections (${projDeviationFetchState.done} / ${projDeviationFetchState.total} weeks • ${pct}%)...</div>
+                <div class="nullified-col-progress-track" style="width:180px;">
+                  <div class="nullified-col-progress-fill" style="width:${pct}%;"></div>
+                </div>
+              </div>
+            </td>
+          </tr>
+        `;
+        return;
+      }
+
+      const { rows: rawRows } = computeProjectionDeviationAnalysis(filter);
+      const visibleRows = rawRows.filter(r => isIncludedTeam(r.user_id));
+      const sortedRows = sortRowsGeneric(visibleRows, "projDeviation");
+
+      if (badge) {
+        badge.textContent = filter === "ALL" ? "All-Time (2018+)" : `${filter} Season`;
+        badge.className = "badge badge-neutral";
+      }
+
+      const totDev = visibleRows.reduce((s, r) => s + r.deviations, 0);
+      const totBeat = visibleRows.reduce((s, r) => s + r.beatGamble, 0);
+      const totLost = visibleRows.reduce((s, r) => s + r.lostGamble, 0);
+      const totDecWon = visibleRows.reduce((s, r) => s + r.gambleWonGame, 0);
+      const totWouldWin = visibleRows.reduce((s, r) => s + r.wouldHaveWon, 0);
+
+      if (strip) {
+        strip.innerHTML = `
+          <button type="button" class="luck-pill-btn ${totDev > 0 ? "gold" : "zero"}" onclick="openProjDeviationModal('ALL', 'ALL')">
+            ${totDev} Total Deviation${totDev === 1 ? "" : "s"}
+          </button>
+          <button type="button" class="luck-pill-btn ${totBeat > 0 ? "win" : "zero"}" onclick="openProjDeviationModal('ALL', 'BEAT')">
+            ${totBeat} Beat Proj
+          </button>
+          <button type="button" class="luck-pill-btn ${totLost > 0 ? "loss" : "zero"}" onclick="openProjDeviationModal('ALL', 'LOST')">
+            ${totLost} Lost to Proj
+          </button>
+          <button type="button" class="luck-pill-btn ${totDecWon > 0 ? "win" : "zero"}" onclick="openProjDeviationModal('ALL', 'DECISION_WON')">
+            ${totDecWon} Decision Won
+          </button>
+          <button type="button" class="luck-pill-btn ${totWouldWin > 0 ? "loss" : "zero"}" onclick="openProjDeviationModal('ALL', 'WOULD_HAVE_WON')">
+            ${totWouldWin} Would've Won
+          </button>
+        `;
+      }
+
+      if (sortedRows.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="8" style="text-align:center; padding:14px; color:var(--text-secondary);">No weekly projection deviation data available for this selection (requires 2018+ completed weeks with player box scores).</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = sortedRows.map(r => {
+        const netSign = r.netGamblePts >= 0 ? "+" : "";
+        const netColor = r.netGamblePts >= 0 ? "var(--win)" : "var(--loss)";
+        const winPctCls = r.gambleWinPct >= 50 ? "var(--win)" : "var(--loss)";
+        return `
+          <tr>
+            <td><div class="manager-cell">${renderAvatar(r)}<span class="manager-name" title="${r.name}">${formatManagerShortName(r.name)}</span></div></td>
+            <td class="grp-divider" style="text-align:center;">
+              <button type="button" class="luck-pill-btn ${r.deviations > 0 ? "gold" : "zero"}" onclick="openProjDeviationModal('${r.user_id}', 'ALL')">${r.deviations}</button>
+            </td>
+            <td class="grp-divider" style="text-align:center;">
+              <button type="button" class="luck-pill-btn ${r.beatGamble > 0 ? "win" : "zero"}" onclick="openProjDeviationModal('${r.user_id}', 'BEAT')">${r.beatGamble}</button>
+            </td>
+            <td style="text-align:center;">
+              <button type="button" class="luck-pill-btn ${r.lostGamble > 0 ? "loss" : "zero"}" onclick="openProjDeviationModal('${r.user_id}', 'LOST')">${r.lostGamble}</button>
+            </td>
+            <td style="text-align:center; font-weight:700; color:${r.deviations > 0 ? winPctCls : "var(--text-secondary)"};">${r.deviations > 0 ? `${r.gambleWinPct.toFixed(0)}%` : "—"}</td>
+            <td style="text-align:center; font-weight:700; color:${r.deviations > 0 ? netColor : "var(--text-secondary)"};">${r.deviations > 0 ? `${netSign}${r.netGamblePts.toFixed(1)}` : "—"}</td>
+            <td class="grp-divider" style="text-align:center;">
+              <button type="button" class="luck-pill-btn ${r.gambleWonGame > 0 ? "win" : "zero"}" onclick="openProjDeviationModal('${r.user_id}', 'DECISION_WON')">${r.gambleWonGame}</button>
+            </td>
+            <td style="text-align:center;">
+              <button type="button" class="luck-pill-btn ${r.wouldHaveWon > 0 ? "loss" : "zero"}" onclick="openProjDeviationModal('${r.user_id}', 'WOULD_HAVE_WON')">${r.wouldHaveWon}</button>
+            </td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    function openProjDeviationModal(ownerUid = "ALL", eventType = "ALL") {
+      const ownerSel = document.getElementById("modalProjDevOwnerSelect");
+      const typeSel = document.getElementById("modalProjDevTypeSelect");
+      const seasonSel = document.getElementById("modalProjDevSeasonSelect");
+
+      const mgrs = Object.values(appData.managers)
+        .filter(m => isIncludedTeam(m.user_id))
+        .sort((a, b) => a.name.localeCompare(b.name));
+      if (ownerSel) {
+        ownerSel.innerHTML = [`<option value="ALL">All Managers</option>`]
+          .concat(mgrs.map(m => `<option value="${m.user_id}">${m.name}</option>`))
+          .join("");
+        ownerSel.value = (ownerUid && ownerUid !== "ALL" && mgrs.some(m => m.user_id === ownerUid)) ? ownerUid : "ALL";
+      }
+      if (typeSel) typeSel.value = eventType || "ALL";
+      if (seasonSel) {
+        seasonSel.innerHTML = [`<option value="ALL">All-Time</option>`]
+          .concat([...appData.seasons].reverse().map(s => `<option value="${s.season}">${s.season} Season</option>`))
+          .join("");
+        seasonSel.value = getSelectedSeason();
+      }
+      renderProjDeviationModalContent();
+      document.getElementById("projDeviationModalBackdrop").classList.remove("hidden");
+    }
+
+    function closeProjDeviationModal() {
+      document.getElementById("projDeviationModalBackdrop").classList.add("hidden");
+    }
+
+    function renderProjDeviationModalContent() {
+      const ownerUid = document.getElementById("modalProjDevOwnerSelect")?.value || "ALL";
+      const evType = document.getElementById("modalProjDevTypeSelect")?.value || "ALL";
+      const seasonYr = document.getElementById("modalProjDevSeasonSelect")?.value || "ALL";
+      const sumEl = document.getElementById("projDeviationModalSummary");
+      const listEl = document.getElementById("projDeviationModalContainer");
+      if (!listEl) return;
+
+      const { events } = computeProjectionDeviationAnalysis(seasonYr);
+      const filtered = events.filter(ev => {
+        if (!isIncludedTeam(ev.ownerId)) return false;
+        if (ownerUid !== "ALL" && ev.ownerId !== ownerUid) return false;
+        if (evType === "BEAT" && !ev.beat) return false;
+        if (evType === "LOST" && !ev.lost) return false;
+        if (evType === "DECISION_WON" && !ev.decisionWonGame) return false;
+        if (evType === "WOULD_HAVE_WON" && !ev.wouldHaveWonGame) return false;
+        return true;
+      });
+
+      const netPts = filtered.reduce((s, e) => s + e.gambleDelta, 0);
+      if (sumEl) {
+        sumEl.innerHTML = `
+          <span class="badge badge-neutral">${filtered.length} Week${filtered.length === 1 ? "" : "s"}</span>
+          <span class="badge ${netPts >= 0 ? "badge-win" : "badge-loss"}">Net Gamble: ${netPts >= 0 ? "+" : ""}${netPts.toFixed(1)} pts</span>
+        `;
+      }
+
+      if (filtered.length === 0) {
+        listEl.innerHTML = `<p style="font-size:12.5px; color:var(--text-secondary);">No matching projection deviations found.</p>`;
+        return;
+      }
+
+      listEl.innerHTML = filtered.slice(0, 80).map(ev => {
+        const deltaSign = ev.gambleDelta >= 0 ? "+" : "";
+        const badgeHtml = ev.decisionWonGame
+          ? `<span class="badge badge-win">Decision Won Game</span>`
+          : ev.wouldHaveWonGame
+            ? `<span class="badge badge-loss">Would've Won</span>`
+            : ev.beat
+              ? `<span class="badge badge-win">Beat Proj (${deltaSign}${ev.gambleDelta.toFixed(1)})</span>`
+              : `<span class="badge badge-loss">Lost Gamble (${deltaSign}${ev.gambleDelta.toFixed(1)})</span>`;
+
+        const startedList = ev.startedOutside.map(p => `${p.name} (${p.pos}: ${p.actual.toFixed(1)} act / ${p.proj.toFixed(1)} proj)`).join(", ");
+        const optList = ev.benchedOpt.map(p => `${p.name} (${p.pos}: ${p.actual.toFixed(1)} act / ${p.proj.toFixed(1)} proj)`).join(", ");
+        const clickAttr = ev.oppUid
+          ? `onclick="closeProjDeviationModal(); openMatchupDetailModal('${ev.season}', ${ev.week}, '${ev.ownerId}', '${ev.oppUid}')"`
+          : "";
+
+        return `
+          <div class="inj-detail-card" ${clickAttr ? `style="cursor:pointer;" ${clickAttr}` : ""}>
+            <div class="inj-detail-top">
+              <div>
+                <strong style="font-size:12.5px;">${ev.ownerName}</strong>
+                <span style="font-size:11px; color:var(--text-secondary);"> • ${ev.season} Wk ${ev.week} vs ${ev.oppName}</span>
+              </div>
+              ${badgeHtml}
+            </div>
+            <div style="font-size:11.5px; color:var(--text-secondary); margin-bottom:5px;">
+              <div><strong style="color:var(--text-primary);">Started Instead:</strong> ${startedList}</div>
+              <div><strong style="color:#b89748;">Proj Optimal Had:</strong> ${optList}</div>
+            </div>
+            <div class="inj-detail-grid">
+              <div><span style="color:var(--text-muted);">Actual Score</span><br><strong>${ev.actualPts.toFixed(2)}</strong></div>
+              <div><span style="color:var(--text-muted);">Proj-Opt Score</span><br><strong>${ev.projOptActualPts.toFixed(2)}</strong></div>
+              <div><span style="color:var(--text-muted);">Opp Score</span><br><strong>${ev.oppPts !== null ? ev.oppPts.toFixed(2) : "—"}</strong></div>
+            </div>
+          </div>
+        `;
+      }).join("");
     }
 
     function renderStartSitLuckCard() {
@@ -17599,6 +18267,7 @@
 
           for (const [wkStr, entries] of Object.entries(s.matchups_by_week || {})) {
             const wk = Number(wkStr);
+            if (!isWeekComplete(s, wk)) continue;
             const active = (entries || []).filter(
               e => e.matchup_id !== null && e.matchup_id !== undefined && Number(e.points || 0) > 0
             );
@@ -20343,6 +21012,7 @@
 
         for (const wkStr of weekKeys) {
           const wk = Number(wkStr);
+          if (!isWeekComplete(s, wk)) continue;
           const isPlayoff = wk >= playoffStart;
           const entries = (s.matchups_by_week[wkStr] || []).filter(
             e => e.matchup_id !== null && e.matchup_id !== undefined
@@ -21172,10 +21842,16 @@
       const mKey = `${seasonStr}__${weekNum}__${uidA}__${uidB}`;
       activeVersusMatchupKey = (activeVersusMatchupKey === mKey) ? null : mKey;
       renderTwoTeamMatchup();
+      if (activeVersusMatchupKey === mKey) {
+        ensureMatchupLiveDataLoaded(seasonStr, weekNum, uidA, uidB, () => {
+          if (activeVersusMatchupKey === mKey) renderTwoTeamMatchup();
+        });
+      }
     }
 
     function closeMatchupDetailModal() {
       stopMatchupReplayTimer();
+      activeMatchupModalContext = null;
       const bodyEl = document.getElementById("matchupDetailBody");
       if (bodyEl) bodyEl.innerHTML = "";
       document.getElementById("matchupDetailModalBackdrop").classList.add("hidden");
@@ -22397,26 +23073,35 @@
           ? `${displayName}, ${ev.desc} ${ptsBadge}`
           : `Kickoff • Matchup begins`;
 
+        tipEl.style.maxWidth = "min(300px, calc(100% - 16px))";
+        tipEl.style.minWidth = "175px";
         tipEl.innerHTML = `
           <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; font-size:10px; margin-bottom:2px;">
             <strong style="color:${ownerColor};">${ownerTag}</strong>
-            <span style="color:var(--text-muted);">${ev.timeLabel || ev.clockTag || ""}</span>
+            <span style="color:var(--text-muted); white-space:nowrap;">${ev.timeLabel || ev.clockTag || ""}</span>
           </div>
-          <div style="font-size:11.5px; font-weight:700; color:var(--text-primary); white-space:nowrap;">${playLine}</div>
-          <div style="font-size:10px; color:var(--text-secondary); margin-top:2px; font-variant-numeric:tabular-nums;">
+          <div style="font-size:11.5px; font-weight:700; color:var(--text-primary); white-space:normal; word-break:break-word;">${playLine}</div>
+          <div style="font-size:10px; color:var(--text-secondary); margin-top:2px; font-variant-numeric:tabular-nums; white-space:normal;">
             ${st.metaA.name}: <strong>${ev.cumA.toFixed(2)}</strong> &nbsp;|&nbsp; ${st.metaB.name}: <strong>${ev.cumB.toFixed(2)}</strong>
           </div>
         `;
 
         const wrapEl = document.getElementById("matchupReplayChartWrap");
         const wrapRect = wrapEl ? wrapEl.getBoundingClientRect() : rect;
+        tipEl.classList.remove("hidden");
+        const tipW = tipEl.offsetWidth || 240;
+        const tipH = tipEl.offsetHeight || 68;
         const relX = clientX - wrapRect.left;
         const relY = typeof clientY === "number" ? (clientY - wrapRect.top) : 40;
-        const clampedLeft = Math.max(8, Math.min(wrapRect.width - 235, relX - 110));
-        const topPos = relY > 75 ? Math.max(6, relY - 64) : Math.min(wrapRect.height - 62, relY + 14);
+        const pad = 8;
+        const maxLeft = Math.max(pad, wrapRect.width - tipW - pad);
+        const preferredLeft = relX > wrapRect.width * 0.52 ? (relX - tipW - 12) : (relX + 12);
+        const clampedLeft = Math.max(pad, Math.min(maxLeft, preferredLeft));
+        const maxTop = Math.max(6, wrapRect.height - tipH - 6);
+        const preferredTop = relY > tipH + 14 ? (relY - tipH - 12) : (relY + 14);
+        const topPos = Math.max(6, Math.min(maxTop, preferredTop));
         tipEl.style.left = `${clampedLeft}px`;
         tipEl.style.top = `${topPos}px`;
-        tipEl.classList.remove("hidden");
       }
     }
 
@@ -22897,24 +23582,79 @@
       }
     }
 
+    const matchupLiveDataLoadingKeys = new Set();
+    let activeMatchupModalContext = null;
+
     function estimateUnplayedPlayerProjection(pid, seasonObj, weekNum) {
-      const sPts = Number(seasonObj?.scoring_settings?.rec || 0);
+      const scoring = seasonObj?.scoring_settings || {};
+      const hasScoring = Object.keys(scoring).length > 0;
+      const recPts = hasScoring ? Number(scoring.rec || 0) : (seasonObj?.source === "ESPN" ? 0.5 : 1.0);
       const cached = playerSeasonLogsCache[`${pid}_${seasonObj.season}`];
       const projEntry = cached?.projByWeek?.[String(weekNum)];
       if (projEntry?.stats && typeof projEntry.stats === "object") {
-        const p = computeFantasyPtsFromRawStats(projEntry.stats, seasonObj.scoring_settings || {});
-        if (p > 0) return p;
+        let p = 0;
+        if (hasScoring) {
+          p = computeFantasyPtsFromRawStats(projEntry.stats, scoring);
+        } else if (seasonObj?.source === "ESPN") {
+          p = Number(projEntry.stats.pts_half_ppr ?? projEntry.stats.pts_ppr ?? projEntry.stats.pts_std ?? 0);
+        } else {
+          p = computeFantasyPtsFromRawStats(projEntry.stats, scoring);
+        }
+        if (p > 0) return { pts: p, isRealProj: true };
       }
       const pos = getPlayerPos(pid);
       const baseByPos = {
         QB: 17.5,
-        RB: 10.5 + sPts * 3.0,
-        WR: 10.0 + sPts * 4.0,
-        TE: 8.2 + sPts * 3.5,
+        RB: 10.5 + recPts * 3.0,
+        WR: 10.0 + recPts * 4.0,
+        TE: 8.2 + recPts * 3.5,
         K: 7.5,
         DEF: 7.0
       };
-      return baseByPos[pos] || 8.0;
+      return { pts: baseByPos[pos] || 8.0, isRealProj: false };
+    }
+
+    async function ensureMatchupLiveDataLoaded(seasonStr, weekNum, uidA, uidB, onReady) {
+      const s = appData.seasons.find(item => String(item.season) === String(seasonStr));
+      if (!s || !isWeekInProgress(s, weekNum)) return;
+
+      const entries = s.matchups_by_week[String(weekNum)] || [];
+      const entryA = entries.find(e => e.owner_id === uidA);
+      const entryB = uidB
+        ? entries.find(e => e.owner_id === uidB)
+        : entries.find(e => entryA && e.matchup_id === entryA.matchup_id && e.owner_id !== uidA);
+      if (!entryA || !entryB) return;
+
+      const fetchKey = `${s.season}_${weekNum}_${entryA.owner_id}_${entryB.owner_id}`;
+      if (matchupLiveDataLoadingKeys.has(fetchKey)) return;
+
+      const schedKey = `${s.season}_${weekNum}`;
+      const needSchedule = !appData.teamGameStateBySeasonWeek?.[schedKey] ||
+        Object.keys(appData.teamGameStateBySeasonWeek[schedKey] || {}).length < 2;
+
+      const allPids = [...new Set([
+        ...(entryA.starters || []),
+        ...(entryA.players || []),
+        ...(entryB.starters || []),
+        ...(entryB.players || [])
+      ])].filter(pid => !isEmptyLineupSlotPid(pid));
+
+      const uncachedPids = allPids.filter(pid => !playerSeasonLogsCache[`${pid}_${s.season}`]);
+      if (!needSchedule && uncachedPids.length === 0) return;
+
+      matchupLiveDataLoadingKeys.add(fetchKey);
+      try {
+        if (needSchedule) {
+          await ensureSeasonScheduleForWeeks(s.season, [weekNum]);
+        }
+        const BATCH = 8;
+        for (let i = 0; i < uncachedPids.length; i += BATCH) {
+          await Promise.all(uncachedPids.slice(i, i + BATCH).map(pid => fetchPlayerSeasonExternalLogs(pid, s)));
+        }
+        if (typeof onReady === "function") onReady();
+      } finally {
+        matchupLiveDataLoadingKeys.delete(fetchKey);
+      }
     }
 
     function buildMatchupDetailHtml(seasonStr, weekNum, uidA, uidB) {
@@ -22935,16 +23675,54 @@
       const slotDefs = buildSeasonSlotDefs(s.roster_positions);
       const startingSlots = s.roster_positions || [];
       const isLiveSeason = String(appData.nflState?.season || "") === String(s.season);
-      const curNflWk = Number(appData.nflState?.week || 0);
-      const teamStates = appData.teamGameStateBySeasonWeek?.[`${s.season}_${weekNum}`] || {};
+      const isLiveWeek = isWeekInProgress(s, weekNum);
+      const schedKey = `${s.season}_${weekNum}`;
+      const teamStates = appData.teamGameStateBySeasonWeek?.[schedKey] || {};
+      const playingTeams = appData.playingTeamsBySeasonWeek?.[schedKey] || [];
+      const hasSchedule = Object.keys(teamStates).length >= 2;
 
-      const isUnplayedStarter = (pid, pts) => {
-        if (!pid || !isLiveSeason || Number(weekNum) < curNflWk) return false;
+      const evaluateMatchupPlayerStatus = (pid, rawPts) => {
+        if (!pid || !isLiveWeek) {
+          return { status: "FINAL", actualPts: rawPts, projPts: null, isProj: false, isRealProj: false };
+        }
         const nflTm = getPlayerNflTeam(pid);
+        const isBye = Boolean(
+          nflTm &&
+          Array.isArray(playingTeams) &&
+          playingTeams.length >= 20 &&
+          !playingTeams.includes(nflTm)
+        );
+        if (isBye) {
+          return { status: "BYE", actualPts: 0, projPts: 0, isProj: false, isRealProj: false };
+        }
+
         const gameSt = nflTm ? String(teamStates[nflTm] || "").toLowerCase() : "";
-        if (gameSt === "pre") return true;
-        if (!gameSt && Number(pts || 0) === 0 && Number(weekNum) >= curNflWk) return true;
-        return false;
+        const liveInj = isLiveSeason ? String(getPlayerLiveInjury(pid) || "").toUpperCase() : "";
+        const isRuledOut = ["OUT", "IR", "PUP", "SUS", "NA"].includes(liveInj);
+
+        if (gameSt === "post") {
+          return { status: "FINAL", actualPts: rawPts, projPts: null, isProj: false, isRealProj: false };
+        }
+        if (gameSt === "in") {
+          return { status: "LIVE", actualPts: rawPts, projPts: null, isProj: false, isRealProj: false };
+        }
+        if (gameSt === "pre") {
+          if (isRuledOut) {
+            return { status: "OUT", actualPts: rawPts, projPts: 0, isProj: false, isRealProj: false };
+          }
+          const est = estimateUnplayedPlayerProjection(pid, s, weekNum);
+          return { status: "UPCOMING", actualPts: rawPts, projPts: est.pts, isProj: true, isRealProj: est.isRealProj };
+        }
+
+        // Schedule unavailable or team unknown: if player already scored non-zero points, treat as LIVE/FINAL; otherwise UPCOMING unless ruled OUT
+        if (Number(rawPts || 0) !== 0) {
+          return { status: "LIVE", actualPts: rawPts, projPts: null, isProj: false, isRealProj: false };
+        }
+        if (isRuledOut) {
+          return { status: "OUT", actualPts: 0, projPts: 0, isProj: false, isRealProj: false };
+        }
+        const est = estimateUnplayedPlayerProjection(pid, s, weekNum);
+        return { status: "UPCOMING", actualPts: 0, projPts: est.pts, isProj: true, isRealProj: est.isRealProj };
       };
 
       const buildTeamBoxScore = (entry) => {
@@ -23012,15 +23790,20 @@
           const rawPts = isEmpty
             ? 0
             : (sPts[idx] !== undefined ? Number(sPts[idx] || 0) : Number(pPtsMap[pid] || 0));
-          const unplayed = !isEmpty && isUnplayedStarter(pid, rawPts);
-          const dispPts = unplayed ? estimateUnplayedPlayerProjection(pid, s, weekNum) : rawPts;
+          const st = isEmpty
+            ? { status: "FINAL", actualPts: 0, projPts: null, isProj: false, isRealProj: false }
+            : evaluateMatchupPlayerStatus(pid, rawPts);
           return {
             slotLabel: def.label,
             pid,
             name: isEmpty ? "Empty" : getPlayerNameOnly(pid),
             pos: isEmpty ? "-" : getPlayerPos(pid),
-            pts: dispPts,
-            isProj: unplayed
+            pts: st.actualPts,
+            actualPts: st.actualPts,
+            projPts: st.projPts,
+            status: st.status,
+            isProj: st.isProj,
+            isRealProj: st.isRealProj
           };
         });
 
@@ -23028,34 +23811,46 @@
           .filter(pid => !isEmptyLineupSlotPid(pid) && !starterSet.has(pid))
           .map(pid => {
             const rawPts = Number(pPtsMap[pid] || 0);
-            const unplayed = isUnplayedStarter(pid, rawPts);
+            const st = evaluateMatchupPlayerStatus(pid, rawPts);
             return {
               pid,
               name: getPlayerNameOnly(pid),
               pos: getPlayerPos(pid),
-              pts: unplayed ? estimateUnplayedPlayerProjection(pid, s, weekNum) : rawPts,
-              isProj: unplayed
+              pts: st.actualPts,
+              actualPts: st.actualPts,
+              projPts: st.projPts,
+              status: st.status,
+              isProj: st.isProj,
+              isRealProj: st.isRealProj
             };
           })
-          .sort((a, b) => b.pts - a.pts);
+          .sort((a, b) => (b.actualPts - a.actualPts) || ((b.projPts || 0) - (a.projPts || 0)));
 
         const actualPts = Number(entry.points || 0);
+        const remainingStarterProj = starterRows.reduce((sum, r) => sum + (r.isProj ? Number(r.projPts || 0) : 0), 0);
+        const projTotalPts = actualPts + remainingStarterProj;
         const rawOpt = computeOptimalLineupPoints(entry.players || [], startingSlots, pPtsMap);
         const maxPf = Math.max(actualPts, rawOpt);
         const benchLeft = Math.max(0, maxPf - actualPts);
         const efficiencyPct = maxPf > 0 ? (actualPts / maxPf) * 100 : 0;
-        const totalBenchPts = benchRows.reduce((sum, b) => sum + b.pts, 0);
-        const topStarter = [...starterRows].filter(r => r.pid).sort((a, b) => b.pts - a.pts)[0] || null;
-        const lowStarter = [...starterRows].filter(r => r.pid).sort((a, b) => a.pts - b.pts)[0] || null;
-
+        const totalBenchPts = benchRows.reduce((sum, b) => sum + b.actualPts, 0);
+        const totalBenchProjPts = benchRows.reduce((sum, b) => sum + (b.isProj ? Number(b.projPts || 0) : b.actualPts), 0);
+        const playedStarters = starterRows.filter(r => r.pid && !r.isProj && r.status !== "BYE" && r.status !== "OUT");
+        const topStarter = [...playedStarters].sort((a, b) => b.actualPts - a.actualPts)[0] || null;
+        const lowStarter = [...playedStarters].sort((a, b) => a.actualPts - b.actualPts)[0] || null;
+        const hasUnplayedStarters = starterRows.some(r => r.isProj || r.status === "LIVE");
         const hasPlayers = starterRows.some(r => Boolean(r.pid)) || benchRows.length > 0;
+
         return {
           hasPlayers,
+          hasUnplayedStarters,
           actualPts,
+          projTotalPts,
           maxPf,
           benchLeft,
           efficiencyPct,
           totalBenchPts,
+          totalBenchProjPts,
           starterRows,
           benchRows,
           topStarter,
@@ -23066,40 +23861,63 @@
 
       const boxA = buildTeamBoxScore(entryA);
       const boxB = buildTeamBoxScore(entryB);
-      const aWon = boxA.actualPts > boxB.actualPts;
-      const bWon = boxB.actualPts > boxA.actualPts;
+      const showLiveMode = isLiveWeek && (boxA.hasUnplayedStarters || boxB.hasUnplayedStarters || !hasSchedule);
+      const aWon = !showLiveMode && boxA.actualPts > boxB.actualPts;
+      const bWon = !showLiveMode && boxB.actualPts > boxA.actualPts;
       const margin = Math.abs(boxA.actualPts - boxB.actualPts);
 
-      const allStartersCombined = [
-        ...boxA.starterRows.filter(r => r.pid).map(r => ({ ...r, ownerName: metaA.name })),
-        ...boxB.starterRows.filter(r => r.pid).map(r => ({ ...r, ownerName: metaB.name }))
-      ].sort((a, b) => b.pts - a.pts);
-      const gameMvp = allStartersCombined[0] || null;
+      const allPlayedStartersCombined = [
+        ...boxA.starterRows.filter(r => r.pid && !r.isProj && r.actualPts > 0).map(r => ({ ...r, ownerName: metaA.name })),
+        ...boxB.starterRows.filter(r => r.pid && !r.isProj && r.actualPts > 0).map(r => ({ ...r, ownerName: metaB.name }))
+      ].sort((a, b) => b.actualPts - a.actualPts);
+      const gameMvp = allPlayedStartersCombined[0] || null;
 
       const detailTitle = `${metaA.name} vs ${metaB.name}`;
       const detailSub =
-        `${s.season} Season • Week ${weekNum}${isPlayoff ? " (Playoffs)" : " (Regular Season)"}`;
+        `${s.season} Season • Week ${weekNum}${isPlayoff ? " (Playoffs)" : " (Regular Season)"}${showLiveMode ? " • In Progress" : ""}`;
+
+      const formatStarterSubline = (st, alignRight, hasSlotEdge) => {
+        if (st.status === "BYE") {
+          return alignRight
+            ? `<span style="color:var(--text-muted); font-weight:700;">BYE • 0.0</span> • ${st.pos}`
+            : `${st.pos} • <span style="color:var(--text-muted); font-weight:700;">BYE • 0.0</span>`;
+        }
+        if (st.status === "OUT") {
+          return alignRight
+            ? `<span style="color:var(--loss); font-weight:700;">OUT • ${st.actualPts.toFixed(1)}</span> • ${st.pos}`
+            : `${st.pos} • <span style="color:var(--loss); font-weight:700;">OUT • ${st.actualPts.toFixed(1)}</span>`;
+        }
+        if (st.isProj) {
+          const projTag = `<span style="color:#b89748; font-weight:700;" title="${st.isRealProj ? "Weekly Projection" : "Estimated Position Projection"}">Proj ${Number(st.projPts || 0).toFixed(1)}</span>`;
+          return alignRight
+            ? `${projTag} • <span style="color:var(--text-muted);">0.0</span> • ${st.pos}`
+            : `${st.pos} • <span style="color:var(--text-muted);">0.0</span> • ${projTag}`;
+        }
+        const liveTag = st.status === "LIVE" ? `<span style="color:var(--win); font-size:9.5px; font-weight:800;">● LIVE</span> ` : "";
+        const ptsStyle = hasSlotEdge ? "color:var(--win); font-weight:800;" : "color:var(--text-primary); font-weight:700;";
+        return alignRight
+          ? `${liveTag}<span style="${ptsStyle}">${st.actualPts.toFixed(1)}</span> • ${st.pos}`
+          : `${st.pos} • ${liveTag}<span style="${ptsStyle}">${st.actualPts.toFixed(1)}</span>`;
+      };
 
       const slotComparisonHtml = slotDefs.map((def, idx) => {
-        const stA = boxA.starterRows[idx] || { name: "-", pos: "-", pts: 0, pid: null, isProj: false };
-        const stB = boxB.starterRows[idx] || { name: "-", pos: "-", pts: 0, pid: null, isProj: false };
-        const aSlotEdge = !stA.isProj && !stB.isProj && stA.pts > stB.pts;
-        const bSlotEdge = !stA.isProj && !stB.isProj && stB.pts > stA.pts;
-        const aPtsStyle = stA.isProj ? "color:#b89748; font-weight:700;" : (aSlotEdge ? "color:var(--win); font-weight:800;" : "color:var(--text-primary); font-weight:700;");
-        const bPtsStyle = stB.isProj ? "color:#b89748; font-weight:700;" : (bSlotEdge ? "color:var(--win); font-weight:800;" : "color:var(--text-primary); font-weight:700;");
+        const stA = boxA.starterRows[idx] || { name: "-", pos: "-", actualPts: 0, projPts: null, status: "FINAL", pid: null, isProj: false };
+        const stB = boxB.starterRows[idx] || { name: "-", pos: "-", actualPts: 0, projPts: null, status: "FINAL", pid: null, isProj: false };
+        const aSlotEdge = !stA.isProj && !stB.isProj && stA.actualPts > stB.actualPts;
+        const bSlotEdge = !stA.isProj && !stB.isProj && stB.actualPts > stA.actualPts;
 
         return `
           <tr>
             <td>
               <div style="font-weight:600; ${aSlotEdge ? "color:var(--win);" : ""}">${stA.name}</div>
-              <div style="font-size:10.5px; color:var(--text-secondary);">${stA.pos} • <span style="${aPtsStyle}">${stA.pts.toFixed(1)}</span></div>
+              <div style="font-size:10.5px; color:var(--text-secondary);">${formatStarterSubline(stA, false, aSlotEdge)}</div>
             </td>
             <td style="text-align:center;">
               <span class="boxscore-slot-pill">${def.label}</span>
             </td>
             <td style="text-align:right;">
               <div style="font-weight:600; ${bSlotEdge ? "color:var(--win);" : ""}">${stB.name}</div>
-              <div style="font-size:10.5px; color:var(--text-secondary);"><span style="${bPtsStyle}">${stB.pts.toFixed(1)}</span> • ${stB.pos}</div>
+              <div style="font-size:10.5px; color:var(--text-secondary);">${formatStarterSubline(stB, true, bSlotEdge)}</div>
             </td>
           </tr>
         `;
@@ -23110,19 +23928,43 @@
           return `<div style="font-size:11.5px; color:var(--text-secondary);">No bench players logged.</div>`;
         }
         return benchRows.map(b => {
-          const outscoredStarter = !b.isProj && b.pts > minStarterPts && b.pts > 0;
-          const bStyle = b.isProj ? "color:#b89748; font-weight:700;" : (outscoredStarter ? "color:var(--gold); font-weight:700;" : "");
+          if (b.status === "BYE") {
+            return `
+              <div class="trade-asset">
+                <span>${b.name} <span style="color:var(--text-secondary);">(${b.pos})</span></span>
+                <span class="asset-pts" style="color:var(--text-muted);">BYE • 0.0</span>
+              </div>
+            `;
+          }
+          if (b.status === "OUT") {
+            return `
+              <div class="trade-asset">
+                <span>${b.name} <span style="color:var(--text-secondary);">(${b.pos})</span></span>
+                <span class="asset-pts" style="color:var(--loss);">OUT • ${b.actualPts.toFixed(1)}</span>
+              </div>
+            `;
+          }
+          if (b.isProj) {
+            return `
+              <div class="trade-asset">
+                <span>${b.name} <span style="color:var(--text-secondary);">(${b.pos})</span></span>
+                <span class="asset-pts"><span style="color:var(--text-muted);">0.0</span> • <span style="color:#b89748; font-weight:700;">Proj ${Number(b.projPts || 0).toFixed(1)}</span></span>
+              </div>
+            `;
+          }
+          const outscoredStarter = !showLiveMode && b.actualPts > minStarterPts && b.actualPts > 0;
+          const bStyle = outscoredStarter ? "color:var(--gold); font-weight:700;" : "";
           return `
             <div class="trade-asset">
               <span>${b.name} <span style="color:var(--text-secondary);">(${b.pos})</span></span>
-              <span class="asset-pts" style="${bStyle}">${b.pts.toFixed(1)} pts</span>
+              <span class="asset-pts" style="${bStyle}">${b.actualPts.toFixed(1)} pts</span>
             </div>
           `;
         }).join("");
       };
 
-      const minStartA = boxA.lowStarter ? boxA.lowStarter.pts : Infinity;
-      const minStartB = boxB.lowStarter ? boxB.lowStarter.pts : Infinity;
+      const minStartA = boxA.lowStarter ? boxA.lowStarter.actualPts : Infinity;
+      const minStartB = boxB.lowStarter ? boxB.lowStarter.actualPts : Infinity;
 
       const detailHtml = `
         <div class="versus-summary">
@@ -23131,17 +23973,24 @@
               <div style="display:flex; justify-content:center; margin-bottom:4px;">${renderAvatar(metaA)}</div>
               <div style="font-weight:700; font-size:13px;">${metaA.name}</div>
               <div style="font-size:18px; font-weight:800; margin-top:2px; ${aWon ? "color:var(--win);" : ""}">${boxA.actualPts.toFixed(2)}</div>
+              ${showLiveMode ? `<div style="font-size:10.5px; color:#b89748; font-weight:700; margin-top:2px;">Proj ${boxA.projTotalPts.toFixed(1)}</div>` : ""}
               ${aWon ? `<span class="badge badge-win" style="margin-top:3px;">Winner</span>` : ""}
             </div>
             <div>
-              <div style="font-size:11px; font-weight:700; text-transform:uppercase; color:var(--text-secondary);">Margin</div>
-              <div style="font-size:16px; font-weight:800; margin:2px 0;">${margin.toFixed(2)}</div>
-              <div style="font-size:10.5px; color:var(--text-secondary);">Total ${(boxA.actualPts + boxB.actualPts).toFixed(2)}</div>
+              ${showLiveMode
+                ? `<span class="badge badge-win" style="margin-bottom:4px;">● Live</span>
+                   <div style="font-size:11px; font-weight:700; text-transform:uppercase; color:var(--text-secondary);">Current Diff</div>
+                   <div style="font-size:15px; font-weight:800; margin:2px 0;">${margin.toFixed(2)}</div>
+                   <div style="font-size:10px; color:#b89748; font-weight:700;">Proj Diff ${Math.abs(boxA.projTotalPts - boxB.projTotalPts).toFixed(1)}</div>`
+                : `<div style="font-size:11px; font-weight:700; text-transform:uppercase; color:var(--text-secondary);">Margin</div>
+                   <div style="font-size:16px; font-weight:800; margin:2px 0;">${margin.toFixed(2)}</div>
+                   <div style="font-size:10.5px; color:var(--text-secondary);">Total ${(boxA.actualPts + boxB.actualPts).toFixed(2)}</div>`}
             </div>
             <div>
               <div style="display:flex; justify-content:center; margin-bottom:4px;">${renderAvatar(metaB)}</div>
               <div style="font-weight:700; font-size:13px;">${metaB.name}</div>
               <div style="font-size:18px; font-weight:800; margin-top:2px; ${bWon ? "color:var(--win);" : ""}">${boxB.actualPts.toFixed(2)}</div>
+              ${showLiveMode ? `<div style="font-size:10.5px; color:#b89748; font-weight:700; margin-top:2px;">Proj ${boxB.projTotalPts.toFixed(1)}</div>` : ""}
               ${bWon ? `<span class="badge badge-win" style="margin-top:3px;">Winner</span>` : ""}
             </div>
           </div>
@@ -23149,21 +23998,21 @@
           <div class="versus-stats-row">
             <div>
               <div style="color:var(--text-secondary); font-size:10px; text-transform:uppercase;">Optimal Max PF</div>
-              <strong>${(boxA.hasPlayers || boxB.hasPlayers) ? `${boxA.hasPlayers ? boxA.maxPf.toFixed(1) : "—"} – ${boxB.hasPlayers ? boxB.maxPf.toFixed(1) : "—"}` : "—"}</strong>
+              <strong>${showLiveMode ? "In Progress" : ((boxA.hasPlayers || boxB.hasPlayers) ? `${boxA.hasPlayers ? boxA.maxPf.toFixed(1) : "—"} – ${boxB.hasPlayers ? boxB.maxPf.toFixed(1) : "—"}` : "—")}</strong>
             </div>
             <div>
               <div style="color:var(--text-secondary); font-size:10px; text-transform:uppercase;">Lineup Eff%</div>
-              <strong>${(boxA.hasPlayers || boxB.hasPlayers) ? `${boxA.hasPlayers ? `${boxA.efficiencyPct.toFixed(0)}%` : "—"} – ${boxB.hasPlayers ? `${boxB.efficiencyPct.toFixed(0)}%` : "—"}` : "—"}</strong>
+              <strong>${showLiveMode ? "In Progress" : ((boxA.hasPlayers || boxB.hasPlayers) ? `${boxA.hasPlayers ? `${boxA.efficiencyPct.toFixed(0)}%` : "—"} – ${boxB.hasPlayers ? `${boxB.efficiencyPct.toFixed(0)}%` : "—"}` : "—")}</strong>
             </div>
             <div>
               <div style="color:var(--text-secondary); font-size:10px; text-transform:uppercase;">Bench Left</div>
-              <strong>${(boxA.hasPlayers || boxB.hasPlayers) ? `${boxA.hasPlayers ? boxA.benchLeft.toFixed(1) : "—"} – ${boxB.hasPlayers ? boxB.benchLeft.toFixed(1) : "—"}` : "—"}</strong>
+              <strong>${showLiveMode ? "In Progress" : ((boxA.hasPlayers || boxB.hasPlayers) ? `${boxA.hasPlayers ? boxA.benchLeft.toFixed(1) : "—"} – ${boxB.hasPlayers ? boxB.benchLeft.toFixed(1) : "—"}` : "—")}</strong>
             </div>
           </div>
           <div class="versus-stats-row">
             <div>
               <div style="color:var(--text-secondary); font-size:10px; text-transform:uppercase;">All-Play Wk</div>
-              <strong>${boxA.allPlay.wins}-${boxA.allPlay.losses} vs ${boxB.allPlay.wins}-${boxB.allPlay.losses}</strong>
+              <strong>${showLiveMode ? "In Progress" : `${boxA.allPlay.wins}-${boxA.allPlay.losses} vs ${boxB.allPlay.wins}-${boxB.allPlay.losses}`}</strong>
             </div>
             <div>
               <div style="color:var(--text-secondary); font-size:10px; text-transform:uppercase;">Bench Total</div>
@@ -23171,7 +24020,7 @@
             </div>
             <div>
               <div style="color:var(--text-secondary); font-size:10px; text-transform:uppercase;">Matchup MVP</div>
-              <strong>${gameMvp ? `${gameMvp.name} (${gameMvp.pts.toFixed(1)})` : "—"}</strong>
+              <strong>${gameMvp ? `${gameMvp.name} (${gameMvp.actualPts.toFixed(1)})` : "—"}</strong>
             </div>
           </div>
         </div>
@@ -23209,9 +24058,16 @@
               ${slotComparisonHtml}
               <tr class="summary-row">
                 <td>${boxA.actualPts.toFixed(2)} pts</td>
-                <td style="text-align:center;">TOTAL</td>
+                <td style="text-align:center;">${showLiveMode ? "ACTUAL" : "TOTAL"}</td>
                 <td style="text-align:right;">${boxB.actualPts.toFixed(2)} pts</td>
               </tr>
+              ${showLiveMode ? `
+                <tr class="summary-row" style="color:#b89748;">
+                  <td>${boxA.projTotalPts.toFixed(1)} pts</td>
+                  <td style="text-align:center;">PROJ TOTAL</td>
+                  <td style="text-align:right;">${boxB.projTotalPts.toFixed(1)} pts</td>
+                </tr>
+              ` : ""}
             </tbody>
           </table>
 
@@ -23220,14 +24076,14 @@
             <div class="boxscore-bench-card">
               <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
                 <strong style="font-size:12px;">${metaA.name} Bench</strong>
-                <span class="badge badge-neutral">${boxA.totalBenchPts.toFixed(1)} pts</span>
+                <span class="badge badge-neutral">${boxA.totalBenchPts.toFixed(1)} pts${showLiveMode ? ` (Proj ${boxA.totalBenchProjPts.toFixed(1)})` : ""}</span>
               </div>
               ${renderBenchList(boxA.benchRows, minStartA)}
             </div>
             <div class="boxscore-bench-card">
               <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
                 <strong style="font-size:12px;">${metaB.name} Bench</strong>
-                <span class="badge badge-neutral">${boxB.totalBenchPts.toFixed(1)} pts</span>
+                <span class="badge badge-neutral">${boxB.totalBenchPts.toFixed(1)} pts${showLiveMode ? ` (Proj ${boxB.totalBenchProjPts.toFixed(1)})` : ""}</span>
               </div>
               ${renderBenchList(boxB.benchRows, minStartB)}
             </div>
@@ -23252,10 +24108,23 @@
         activeVersusMatchupKey = null;
         if (document.getElementById("versusResultArea")) renderTwoTeamMatchup();
       }
+      activeMatchupModalContext = { seasonStr: String(seasonStr), weekNum: Number(weekNum), uidA, uidB };
       document.getElementById("matchupDetailTitle").textContent = detail.title;
       document.getElementById("matchupDetailSub").textContent = detail.sub;
       document.getElementById("matchupDetailBody").innerHTML = detail.html;
       document.getElementById("matchupDetailModalBackdrop").classList.remove("hidden");
+
+      ensureMatchupLiveDataLoaded(seasonStr, weekNum, uidA, uidB, () => {
+        const backdrop = document.getElementById("matchupDetailModalBackdrop");
+        if (!backdrop || backdrop.classList.contains("hidden")) return;
+        const ctx = activeMatchupModalContext;
+        if (!ctx || ctx.seasonStr !== String(seasonStr) || ctx.weekNum !== Number(weekNum) || ctx.uidA !== uidA || ctx.uidB !== uidB) return;
+        const updated = buildMatchupDetailHtml(seasonStr, weekNum, uidA, uidB);
+        if (!updated) return;
+        document.getElementById("matchupDetailTitle").textContent = updated.title;
+        document.getElementById("matchupDetailSub").textContent = updated.sub;
+        document.getElementById("matchupDetailBody").innerHTML = updated.html;
+      });
     }
 
     function onPrimaryH2HManagerChange() {
@@ -24236,7 +25105,7 @@
       activeLeagueIdState = spec.id;
       preferredLeagueSourceHint = spec.sourceHint;
       activeLeagueSourceState = spec.sourceHint;
-      activeAppSectionState = spec.id ? (spec.view || "landing") : "landing";
+      activeAppSectionState = spec.id ? "all" : "landing";
       if (spec.tab) activeAppTabState = spec.tab;
 
       if (activeLeagueIdState) {
@@ -24277,7 +25146,7 @@
       if (activeLeagueIdState) {
         isHandlingPopState = true;
         try {
-          openAppSection(spec.view || "landing", spec.tab || "", false);
+          openAppSection("all", spec.tab || activeAppTabState || "home", false);
         } finally {
           isHandlingPopState = false;
         }
