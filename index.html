@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="League Ledger" />
-  <title>League Ledger V5.97 — Multi-Season Analytics</title>
+  <title>League Ledger V5.98 — Multi-Season Analytics</title>
   <style>
     :root {
       color-scheme: dark;
@@ -3130,8 +3130,8 @@
       width: var(--subsidebar-width);
       background: var(--bg-canvas);
       border-right: 1px solid var(--border-strong);
-      padding: 12px 10px;
-      gap: 5px;
+      padding: 10px 8px;
+      gap: 2px;
       overflow-y: auto;
       z-index: 39;
     }
@@ -3142,9 +3142,9 @@
       text-transform: uppercase;
       letter-spacing: 0.05em;
       color: var(--text-muted);
-      padding: 2px 10px 8px 10px;
+      padding: 2px 8px 6px 8px;
       border-bottom: 1px solid var(--border);
-      margin-bottom: 4px;
+      margin-bottom: 3px;
     }
 
     .desktop-subnav-btn {
@@ -3152,13 +3152,18 @@
       background: transparent;
       border: 1px solid transparent;
       color: var(--text-secondary);
-      border-radius: 8px;
-      padding: 9px 11px;
-      font-size: 12.5px;
+      border-radius: 7px;
+      padding: 6px 9px;
+      font-size: 12px;
       font-weight: 600;
-      line-height: 1.3;
+      line-height: 1.25;
       text-align: left;
       cursor: pointer;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+      text-overflow: ellipsis;
       transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
     }
 
@@ -3211,8 +3216,9 @@
 
     .draftboard-inline-scroll {
       width: 100%;
-      max-height: calc(100dvh - 230px);
-      overflow: auto;
+      max-height: none;
+      overflow-x: auto;
+      overflow-y: visible;
       border: 1px solid var(--border);
       border-radius: 9px;
       background: var(--bg-canvas);
@@ -3483,7 +3489,7 @@
 
   <div class="app-top-banner" id="topAppBanner">
     <span>League Ledger</span>
-    <span class="version-pill" id="appVersionBadge">V5.97 Beta Build</span>
+    <span class="version-pill" id="appVersionBadge">V5.98 Beta Build</span>
   </div>
 
   <div id="loadingSplashScreen" class="loading-splash hidden" role="status" aria-live="polite">
@@ -5426,7 +5432,7 @@
     /* ==========================================================================
        1. HARDCODED LEAGUE ID, CACHE KEYS & AUTOMATIC THEME SYNC
        ========================================================================== */
-    const APP_VERSION = "V5.97";
+    const APP_VERSION = "V5.98";
     const CUSTOM_RULES_LEAGUE_ID = "";
     const TALLY_FEEDBACK_URL = "https://tally.so/r/Vp0dxE";
     const SLEEPER_BASE = "https://api.sleeper.app/v1";
@@ -11515,26 +11521,69 @@
            </div>`
         : "";
 
+      const rankPool = fullRows.filter(r => isIncludedTeam(r.user_id));
+      const pool = rankPool.length > 0 ? rankPool : fullRows;
+      const poolCount = pool.length;
+
+      // Compute avgFinish for every manager in pool so we can rank Avg Finish accurately
+      const avgFinByUid = {};
+      const finAgg = {};
+      for (const s of (appData.seasons || [])) {
+        const { rows: yrRows } = computeStatsForSeasons(String(s.season));
+        const sortedYr = [...yrRows].sort((a, b) =>
+          (b.wins + 0.5 * b.ties) - (a.wins + 0.5 * a.ties) || b.pf - a.pf
+        );
+        sortedYr.forEach((rObj, idx) => {
+          if (!finAgg[rObj.user_id]) finAgg[rObj.user_id] = { sum: 0, cnt: 0 };
+          finAgg[rObj.user_id].sum += (idx + 1);
+          finAgg[rObj.user_id].cnt += 1;
+        });
+      }
+      for (const r of pool) {
+        const ag = finAgg[r.user_id];
+        avgFinByUid[r.user_id] = (ag && ag.cnt > 0) ? (ag.sum / ag.cnt) : null;
+      }
+
+      const recOrder = [...pool].sort((a, b) => b.winPct - a.winPct || b.wins - a.wins || b.pf - a.pf);
+      const recRank = recOrder.findIndex(r => r.user_id === targetUid) + 1;
+
+      const avgFinOrder = [...pool]
+        .filter(r => avgFinByUid[r.user_id] !== null)
+        .sort((a, b) => avgFinByUid[a.user_id] - avgFinByUid[b.user_id]);
+      const avgFinRank = avgFinOrder.findIndex(r => r.user_id === targetUid) + 1;
+
+      const pfOrder = [...pool].sort((a, b) => b.pf - a.pf);
+      const pfRank = pfOrder.findIndex(r => r.user_id === targetUid) + 1;
+
+      const effOrder = [...pool]
+        .filter(r => r.efficiencyPct !== null)
+        .sort((a, b) => b.efficiencyPct - a.efficiencyPct);
+      const effRank = effOrder.findIndex(r => r.user_id === targetUid) + 1;
+
+      const fmtRankTag = (rankNum, denom) => rankNum > 0
+        ? `<span style="font-size:11px; font-weight:700; color:var(--accent); margin-left:6px; white-space:nowrap;" title="Ranked ${formatOrdinalRank(rankNum)} out of ${denom} teams">${formatOrdinalRank(rankNum)} Overall</span>`
+        : "";
+
       wrapEl.innerHTML = `
         <div class="team-kpi-grid">
           <div class="team-kpi-box">
             <div class="team-kpi-label">Career Record</div>
-            <div class="team-kpi-val">${mgrRow ? `${mgrRow.wins}-${mgrRow.losses}${mgrRow.ties ? `-${mgrRow.ties}` : ""}` : "0-0"}</div>
+            <div class="team-kpi-val">${mgrRow ? `${mgrRow.wins}-${mgrRow.losses}${mgrRow.ties ? `-${mgrRow.ties}` : ""}` : "0-0"}${fmtRankTag(recRank, poolCount)}</div>
             <div class="team-kpi-sub">${mgrRow ? `${(mgrRow.winPct * 100).toFixed(1)}% Win Rate` : ""}</div>
           </div>
           <div class="team-kpi-box">
             <div class="team-kpi-label">Avg Finish</div>
-            <div class="team-kpi-val">${avgFinish !== "-" ? `#${avgFinish}` : "-"}</div>
+            <div class="team-kpi-val">${avgFinish !== "-" ? `#${avgFinish}` : "-"}${fmtRankTag(avgFinRank, avgFinOrder.length)}</div>
             <div class="team-kpi-sub">${seasonHistory.length} Season${seasonHistory.length === 1 ? "" : "s"}</div>
           </div>
           <div class="team-kpi-box">
             <div class="team-kpi-label">Total Points</div>
-            <div class="team-kpi-val">${mgrRow ? mgrRow.pf.toFixed(1) : "0.0"}</div>
+            <div class="team-kpi-val">${mgrRow ? mgrRow.pf.toFixed(1) : "0.0"}${fmtRankTag(pfRank, poolCount)}</div>
             <div class="team-kpi-sub">${mgrRow && mgrRow.weeksLogged > 0 ? `${(mgrRow.pf / mgrRow.weeksLogged).toFixed(2)} PPG` : ""}</div>
           </div>
           <div class="team-kpi-box">
             <div class="team-kpi-label">Lineup Eff%</div>
-            <div class="team-kpi-val">${mgrRow && mgrRow.efficiencyPct !== null ? `${mgrRow.efficiencyPct.toFixed(1)}%` : "-"}</div>
+            <div class="team-kpi-val">${mgrRow && mgrRow.efficiencyPct !== null ? `${mgrRow.efficiencyPct.toFixed(1)}%` : "-"}${fmtRankTag(effRank, effOrder.length)}</div>
             <div class="team-kpi-sub">${mgrRow && mgrRow.benchLeft !== null ? `${mgrRow.benchLeft.toFixed(1)} Bench Left` : ""}</div>
           </div>
         </div>
@@ -13281,21 +13330,59 @@
       const minRound = Math.min(...bracket.map(m => Number(m.r || 1)));
       const playoffStart = s.playoff_week_start || 15;
 
-      const getTeamDisplay = (rosterId, fromObj, weekEntries) => {
+      // Auto-detect 2-week (or multi-week) playoff rounds by checking if the same two teams play each other in consecutive weeks
+      const pairPlaysInWeek = (wk, r1, r2) => {
+        if (typeof r1 !== "number" || typeof r2 !== "number") return false;
+        const ents = s.matchups_by_week?.[String(wk)] || [];
+        const e1 = ents.find(e => e.roster_id === r1 && e.matchup_id !== null && e.matchup_id !== undefined);
+        const e2 = ents.find(e => e.roster_id === r2 && e.matchup_id !== null && e.matchup_id !== undefined);
+        return Boolean(e1 && e2 && e1.matchup_id === e2.matchup_id);
+      };
+
+      const roundWeeksMap = {};
+      let wkCursor = playoffStart;
+      for (let r = minRound; r <= maxRound; r++) {
+        const rMatches = bracket.filter(m => Number(m.r || 1) === r);
+        const isTwoWeekRound = rMatches.some(m =>
+          pairPlaysInWeek(wkCursor, m.t1, m.t2) && pairPlaysInWeek(wkCursor + 1, m.t1, m.t2)
+        );
+        if (isTwoWeekRound) {
+          roundWeeksMap[r] = [wkCursor, wkCursor + 1];
+          wkCursor += 2;
+        } else {
+          roundWeeksMap[r] = [wkCursor];
+          wkCursor += 1;
+        }
+      }
+
+      const getTeamDisplay = (rosterId, fromObj, weekNumsArr) => {
         if (typeof rosterId === "number") {
           const uid = ownerMap[rosterId];
           const meta = getManagerMeta(uid);
-          const wkRow = weekEntries.find(e => e.roster_id === rosterId);
+          let cumPts = 0;
+          let hasAnyPts = false;
+          const wkBreakdown = [];
+          for (const wk of (weekNumsArr || [])) {
+            const wkEntries = s.matchups_by_week?.[String(wk)] || [];
+            const wkRow = wkEntries.find(e => e.roster_id === rosterId);
+            if (wkRow && Number(wkRow.points || 0) > 0) {
+              cumPts += Number(wkRow.points);
+              hasAnyPts = true;
+              wkBreakdown.push(`Wk ${wk}: ${Number(wkRow.points).toFixed(2)}`);
+            }
+          }
           return {
             uid,
             name: meta.name,
             avatarHtml: renderAvatar(meta),
-            pts: wkRow && wkRow.points > 0 ? wkRow.points.toFixed(2) : "-"
+            numPts: hasAnyPts ? cumPts : null,
+            pts: hasAnyPts ? cumPts.toFixed(2) : "-",
+            breakdown: wkBreakdown.join(" + ")
           };
         }
-        if (fromObj?.w) return { uid: null, name: `Winner G#${fromObj.w}`, avatarHtml: "", pts: "-" };
-        if (fromObj?.l) return { uid: null, name: `Loser G#${fromObj.l}`, avatarHtml: "", pts: "-" };
-        return { uid: null, name: "TBD", avatarHtml: "", pts: "-" };
+        if (fromObj?.w) return { uid: null, name: `Winner G#${fromObj.w}`, avatarHtml: "", numPts: null, pts: "-", breakdown: "" };
+        if (fromObj?.l) return { uid: null, name: `Loser G#${fromObj.l}`, avatarHtml: "", numPts: null, pts: "-", breakdown: "" };
+        return { uid: null, name: "TBD", avatarHtml: "", numPts: null, pts: "-", breakdown: "" };
       };
 
       // Separate Main Championship Bracket matches from Placement/Consolation games (3rd Place, 5th Place, etc.)
@@ -13364,16 +13451,30 @@
       };
 
       const renderCompactMatchCard = (m, isChampionship = false, absStyle = "") => {
-        const weekNum = playoffStart + (Number(m.r || 1) - 1);
-        const weekEntries = s.matchups_by_week[String(weekNum)] || [];
-        const t1Info = getTeamDisplay(m.t1, m.t1_from, weekEntries);
-        const t2Info = getTeamDisplay(m.t2, m.t2_from, weekEntries);
-        const t1Won = Boolean(m.w && m.w === m.t1);
-        const t2Won = Boolean(m.w && m.w === m.t2);
+        const rNum = Number(m.r || 1);
+        const weekNums = roundWeeksMap[rNum] || [playoffStart + (rNum - 1)];
+        const t1Info = getTeamDisplay(m.t1, m.t1_from, weekNums);
+        const t2Info = getTeamDisplay(m.t2, m.t2_from, weekNums);
+        const t1Won = m.w
+          ? (m.w === m.t1)
+          : (t1Info.numPts !== null && t2Info.numPts !== null && t1Info.numPts > t2Info.numPts);
+        const t2Won = m.w
+          ? (m.w === m.t2)
+          : (t1Info.numPts !== null && t2Info.numPts !== null && t2Info.numPts > t1Info.numPts);
+
+        // Open the latest played week of the round when clicking a 2-week playoff matchup
+        const detailWk = [...weekNums].reverse().find(wk => {
+          const ents = s.matchups_by_week?.[String(wk)] || [];
+          return ents.some(e => (e.roster_id === m.t1 || e.roster_id === m.t2) && Number(e.points || 0) > 0);
+        }) || weekNums[0];
+
+        const hoverTitle = weekNums.length > 1
+          ? `2-Week Cumulative (Wks ${weekNums[0]}–${weekNums[weekNums.length - 1]})${t1Info.breakdown ? ` • ${t1Info.name}: ${t1Info.breakdown}` : ""}${t2Info.breakdown ? ` | ${t2Info.name}: ${t2Info.breakdown}` : ""} • Tap to view Wk ${detailWk} box score`
+          : "Tap to view playoff box score";
 
         const canOpenDetail = t1Info.uid && t2Info.uid && (t1Info.pts !== "-" || t2Info.pts !== "-");
         const clickAttr = canOpenDetail
-          ? `onclick="openMatchupDetailModal('${s.season}', ${weekNum}, '${t1Info.uid}', '${t2Info.uid}')" title="Tap to view playoff box score"`
+          ? `onclick="openMatchupDetailModal('${s.season}', ${detailWk}, '${t1Info.uid}', '${t2Info.uid}')" title="${hoverTitle.replace(/"/g, "&quot;")}"`
           : "";
         const cursorStyle = canOpenDetail ? "cursor:pointer;" : "";
 
@@ -13443,14 +13544,15 @@
       // Round column headers
       const headersHtml = Array.from({ length: numRounds }, (_, idx) => {
         const rNum = minRound + idx;
-        const weekNum = playoffStart + (rNum - 1);
+        const wkArr = roundWeeksMap[rNum] || [playoffStart + (rNum - 1)];
+        const wkLbl = wkArr.length > 1 ? `Wks ${wkArr[0]}–${wkArr[wkArr.length - 1]}` : `Wk ${wkArr[0]}`;
         const isFinalCol = idx === numRounds - 1;
-        const isSemiCol = numRounds >= 3 && idx === numRounds - 2;
+        const isSemiCol = (numRounds >= 2 && idx === numRounds - 2);
         const colTitle = isFinalCol
-          ? `Championship • Wk ${weekNum}`
+          ? `Championship • ${wkLbl}`
           : isSemiCol
-            ? `Semifinals • Wk ${weekNum}`
-            : `Round ${rNum} • Wk ${weekNum}`;
+            ? `Semifinals • ${wkLbl}`
+            : `Round ${rNum} • ${wkLbl}`;
         const leftPx = idx * (colW + colGap);
         return `<div class="bracket-abs-header ${isFinalCol ? "final" : ""}" style="left:${leftPx}px; top:0; width:${colW}px;">${colTitle}</div>`;
       }).join("") + `<div class="bracket-abs-header final" style="left:${champX}px; top:0; width:${champColW}px;">🏆 Champion</div>`;
@@ -14689,7 +14791,8 @@
       const statsObj = entry.stats && typeof entry.stats === "object" ? entry.stats : entry;
       const scoring = seasonObj?.scoring_settings || {};
       if (Object.keys(scoring).length > 0) {
-        return computeFantasyPtsFromRawStats(statsObj, scoring);
+        const computed = computeFantasyPtsFromRawStats(statsObj, scoring);
+        if (computed > 0) return computed;
       }
       if (seasonObj?.source === "ESPN") {
         return Number(statsObj.pts_half_ppr ?? statsObj.pts_ppr ?? statsObj.pts_std ?? 0);
@@ -14776,6 +14879,10 @@
       renderProjectionDeviationCard(true);
 
       try {
+        if (Object.keys(appData.players || {}).length < 500) {
+          await ensurePlayerDirectory(false);
+        }
+        const posQuery = "season_type=regular&position[]=QB&position[]=RB&position[]=WR&position[]=TE&position[]=K&position[]=DEF";
         const BATCH = 6;
         for (let i = 0; i < jobs.length; i += BATCH) {
           const batch = jobs.slice(i, i + BATCH);
@@ -14783,22 +14890,32 @@
             if (weeklyProjectionsMemCache[key] || weeklyProjectionsInFlight.has(key)) return;
             weeklyProjectionsInFlight.add(key);
             try {
-              const url = `https://api.sleeper.app/projections/nfl/regular/${yr}/${wk}`;
-              const res = await fetch(url);
-              if (res.ok) {
-                const raw = await res.json();
-                if (Array.isArray(raw)) {
-                  const mapped = {};
-                  for (const item of raw) {
-                    const pid = item?.player_id ? String(item.player_id) : "";
-                    if (pid) mapped[pid] = item.stats || item;
+              const urls = [
+                `https://api.sleeper.com/projections/nfl/${yr}/${wk}?${posQuery}`,
+                `https://api.sleeper.app/projections/nfl/${yr}/${wk}?${posQuery}`
+              ];
+              let raw = null;
+              for (const u of urls) {
+                try {
+                  const res = await fetch(u);
+                  if (res.ok) {
+                    const parsed = await res.json();
+                    if ((Array.isArray(parsed) && parsed.length > 0) || (parsed && typeof parsed === "object" && Object.keys(parsed).length > 0)) {
+                      raw = parsed;
+                      break;
+                    }
                   }
-                  weeklyProjectionsMemCache[key] = mapped;
-                } else if (raw && typeof raw === "object") {
-                  weeklyProjectionsMemCache[key] = raw;
-                } else {
-                  weeklyProjectionsMemCache[key] = {};
+                } catch (innerErr) {}
+              }
+              if (Array.isArray(raw)) {
+                const mapped = {};
+                for (const item of raw) {
+                  const pid = item?.player_id ? String(item.player_id) : "";
+                  if (pid) mapped[pid] = item.stats || item;
                 }
+                weeklyProjectionsMemCache[key] = mapped;
+              } else if (raw && typeof raw === "object") {
+                weeklyProjectionsMemCache[key] = raw;
               } else {
                 weeklyProjectionsMemCache[key] = {};
               }
@@ -18335,6 +18452,8 @@
 
         const managerRows = Object.values(mgrMap).map(r => ({
           ...r,
+          wkFirstPct: r.wkTotal > 0 ? (r.wkFirst / r.wkTotal) * 100 : 0,
+          wkLastPct: r.wkTotal > 0 ? (r.wkLast / r.wkTotal) * 100 : 0,
           worstScore: r.worstScore === Infinity ? null : r.worstScore
         }));
 
@@ -18360,7 +18479,11 @@
       const visibleMgrs = sortRowsGeneric(
         managerRows.filter(r => isIncludedTeam(r.user_id)),
         "weeklyExtremes",
-        { worstScore: r => r.worstScore ?? 9999 }
+        {
+          wkFirst: r => r.wkFirstPct ?? 0,
+          wkLast: r => r.wkLastPct ?? 0,
+          worstScore: r => r.worstScore ?? 9999
+        }
       );
 
       if (visibleMgrs.length === 0) {
@@ -18378,8 +18501,8 @@
                   <span class="manager-name">${formatManagerShortName(r.name)}</span>
                 </div>
               </td>
-              <td class="grp-divider" style="text-align:center;" title="${r.wkFirst} of ${r.wkTotal} weeks (${r.wkTotal > 0 ? ((r.wkFirst / r.wkTotal) * 100).toFixed(1) : "0.0"}%)"><span class="badge ${r.wkFirst > 0 ? "badge-win" : "badge-neutral"}">${r.wkFirst}/${r.wkTotal}</span></td>
-              <td style="text-align:center;" title="${r.wkLast} of ${r.wkTotal} weeks (${r.wkTotal > 0 ? ((r.wkLast / r.wkTotal) * 100).toFixed(1) : "0.0"}%)"><span class="badge ${r.wkLast > 0 ? "badge-loss" : "badge-neutral"}">${r.wkLast}/${r.wkTotal}</span></td>
+              <td class="grp-divider" style="text-align:center;" title="${r.wkFirst} of ${r.wkTotal} weeks (${(r.wkFirstPct || 0).toFixed(1)}%)"><span class="badge ${r.wkFirst > 0 ? "badge-win" : "badge-neutral"}">${r.wkFirst} (${Math.round(r.wkFirstPct || 0)}%)</span></td>
+              <td style="text-align:center;" title="${r.wkLast} of ${r.wkTotal} weeks (${(r.wkLastPct || 0).toFixed(1)}%)"><span class="badge ${r.wkLast > 0 ? "badge-loss" : "badge-neutral"}">${r.wkLast} (${Math.round(r.wkLastPct || 0)}%)</span></td>
               <td class="grp-divider" style="text-align:center;"><span class="badge ${r.yrFirst > 0 ? "badge-gold" : "badge-neutral"}">${r.yrFirst}</span></td>
               <td style="text-align:center;"><span class="badge ${r.yrLast > 0 ? "badge-loss" : "badge-neutral"}">${r.yrLast}</span></td>
               <td class="grp-divider" style="text-align:center;">${worstBtn}</td>
@@ -18409,6 +18532,63 @@
       }
     }
 
+    function resolveEffectiveStartersForEntry(entry, slotDefs) {
+      let starters = Array.isArray(entry?.starters) ? [...entry.starters] : [];
+      let sPts = Array.isArray(entry?.starters_points) ? [...entry.starters_points] : [];
+      const pPtsMap = entry?.players_points || {};
+      const defs = Array.isArray(slotDefs) && slotDefs.length > 0 ? slotDefs : buildSeasonSlotDefs(null);
+
+      const nonEmptyStarters = starters.filter(pid => !isEmptyLineupSlotPid(pid));
+      const allCandidatePids = [...new Set([
+        ...(Array.isArray(entry?.players) ? entry.players : []),
+        ...Object.keys(pPtsMap)
+      ])].filter(pid => !isEmptyLineupSlotPid(pid));
+
+      if (Number(entry?.points || 0) > 20 && nonEmptyStarters.length <= 2 && allCandidatePids.length >= Math.min(4, defs.length)) {
+        const pool = allCandidatePids.map(pid => ({
+          pid,
+          pos: String(getPlayerPos(pid) || "OTHER").toUpperCase(),
+          pts: Number(pPtsMap[pid] || 0)
+        })).sort((a, b) => b.pts - a.pts);
+
+        const used = new Set();
+        const rebuiltStarters = new Array(defs.length).fill(null);
+        const rebuiltPts = new Array(defs.length).fill(0);
+
+        defs.forEach((def, idx) => {
+          const base = String(def.base || "").toUpperCase();
+          if (base.includes("FLEX")) return;
+          const match = pool.find(p => !used.has(p.pid) && p.pos === base);
+          if (match) {
+            used.add(match.pid);
+            rebuiltStarters[idx] = match.pid;
+            rebuiltPts[idx] = match.pts;
+          }
+        });
+
+        defs.forEach((def, idx) => {
+          const base = String(def.base || "").toUpperCase();
+          if (!base.includes("FLEX")) return;
+          const eligible = base === "SFLEX" || base === "SUPER_FLEX"
+            ? ["QB", "RB", "WR", "TE"]
+            : base === "RFLEX" || base === "REC_FLEX"
+              ? ["WR", "TE"]
+              : ["RB", "WR", "TE"];
+          const match = pool.find(p => !used.has(p.pid) && eligible.includes(p.pos));
+          if (match) {
+            used.add(match.pid);
+            rebuiltStarters[idx] = match.pid;
+            rebuiltPts[idx] = match.pts;
+          }
+        });
+
+        starters = rebuiltStarters;
+        sPts = rebuiltPts;
+      }
+
+      return { starters, starters_points: sPts };
+    }
+
     function computeTopPositionPerformances(seasonFilter) {
       return memoCompute(`topPosPerf_${seasonFilter}`, () => {
         const targetSeasons = seasonFilter === "ALL"
@@ -18419,6 +18599,7 @@
         const byPos = { QB: [], RB: [], WR: [], TE: [], K: [], DEF: [] };
 
         for (const s of targetSeasons) {
+          const seasonSlotDefs = buildSeasonSlotDefs(s.roster_positions);
           for (const [wkStr, entries] of Object.entries(s.matchups_by_week || {})) {
             const wk = Number(wkStr);
             const byMatchup = {};
@@ -18434,7 +18615,8 @@
               const pPtsMap = e.players_points || {};
               if (Object.keys(pPtsMap).length === 0) continue;
 
-              const starterSet = new Set((e.starters || []).filter(pid => !isEmptyLineupSlotPid(pid)));
+              const effLineup = resolveEffectiveStartersForEntry(e, seasonSlotDefs);
+              const starterSet = new Set((effLineup.starters || []).filter(pid => !isEmptyLineupSlotPid(pid)));
               const meta = getManagerMeta(e.owner_id);
               const pair = byMatchup[e.matchup_id] || [];
               const opp = pair.find(p => p.roster_id !== e.roster_id);
