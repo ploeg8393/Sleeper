@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="League Ledger" />
-  <title>League Ledger V5.93 — Multi-Season Analytics</title>
+  <title>League Ledger V5.94 — Multi-Season Analytics</title>
   <style>
     :root {
       color-scheme: dark;
@@ -3255,6 +3255,7 @@
 
     table.rivalry-matrix-table {
       width: 100%;
+      table-layout: fixed;
       border-collapse: separate;
       border-spacing: 0;
       font-size: 11.5px;
@@ -3266,22 +3267,30 @@
       color: var(--text-primary);
       font-size: 10.5px;
       font-weight: 700;
-      padding: 7px 6px;
+      padding: 7px 4px;
       text-align: center;
       border-bottom: 1px solid var(--border-strong);
       border-right: 1px solid var(--border);
       cursor: default;
       white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      height: 54px;
+      box-sizing: border-box;
     }
 
     table.rivalry-matrix-table th.rm-corner {
       position: sticky;
       left: 0;
       z-index: 5;
-      text-align: left;
-      padding-left: 9px;
+      text-align: center;
+      padding: 7px 4px;
       background: var(--bg-surface);
       border-right: 1px solid var(--border-strong);
+    }
+
+    table.rivalry-matrix-table tbody tr {
+      height: 48px;
     }
 
     table.rivalry-matrix-table td.rm-row-hdr {
@@ -3290,18 +3299,37 @@
       z-index: 3;
       background: var(--bg-surface);
       font-weight: 700;
-      padding: 7px 9px;
+      padding: 6px 6px;
+      height: 48px;
       border-right: 1px solid var(--border-strong);
       border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      box-sizing: border-box;
+    }
+
+    table.rivalry-matrix-table td.rm-row-hdr .manager-cell {
+      gap: 5px;
+      min-width: 0;
+      max-width: 100%;
+    }
+
+    table.rivalry-matrix-table td.rm-row-hdr .manager-name {
+      overflow: hidden;
+      text-overflow: ellipsis;
       white-space: nowrap;
     }
 
     table.rivalry-matrix-table td.rm-cell {
       text-align: center;
-      padding: 6px 5px;
+      padding: 4px 3px;
+      height: 48px;
       border-right: 1px solid var(--border);
       border-bottom: 1px solid var(--border);
       cursor: pointer;
+      vertical-align: middle;
+      box-sizing: border-box;
       transition: background-color 0.14s ease;
     }
 
@@ -3455,7 +3483,7 @@
 
   <div class="app-top-banner" id="topAppBanner">
     <span>League Ledger</span>
-    <span class="version-pill" id="appVersionBadge">V5.93 Beta Build</span>
+    <span class="version-pill" id="appVersionBadge">V5.94 Beta Build</span>
   </div>
 
   <div id="loadingSplashScreen" class="loading-splash hidden" role="status" aria-live="polite">
@@ -3636,14 +3664,17 @@
         </div>
       
         <div class="card desktop-inline-only" id="desktopManagerOverviewCard">
-          <div class="card-header">
+          <div class="card-header" style="justify-content:center; text-align:center; flex-direction:column; gap:10px; margin-bottom:14px;">
             <div>
               <div class="card-title">Manager Overview and Accolades</div>
               <div style="font-size:11.5px; color:var(--text-secondary);" id="desktopManagerOverviewSub">
                 Select a manager to inspect career visualizations, accolades &amp; head-to-head history.
               </div>
             </div>
-            <select id="desktopManagerOverviewSelect" onchange="renderDesktopManagerOverview()" aria-label="Select Manager"></select>
+            <div style="display:flex; justify-content:center; width:100%;">
+              <select id="desktopManagerOverviewSelect" onchange="renderDesktopManagerOverview()" aria-label="Select Manager"
+                style="font-size:16px; font-weight:800; padding:10px 20px; min-width:290px; max-width:440px; text-align:center; text-align-last:center; border:1.5px solid var(--accent); background:var(--bg-subtle); color:var(--text-primary); border-radius:10px; box-shadow:0 3px 12px rgba(0,0,0,0.28); cursor:pointer;"></select>
+            </div>
           </div>
           <div id="desktopManagerOverviewBody"></div>
         </div>
@@ -5336,7 +5367,7 @@
     /* ==========================================================================
        1. HARDCODED LEAGUE ID, CACHE KEYS & AUTOMATIC THEME SYNC
        ========================================================================== */
-    const APP_VERSION = "V5.93";
+    const APP_VERSION = "V5.94";
     const CUSTOM_RULES_LEAGUE_ID = "";
     const TALLY_FEEDBACK_URL = "https://tally.so/r/Vp0dxE";
     const SLEEPER_BASE = "https://api.sleeper.app/v1";
@@ -22915,9 +22946,61 @@
       };
 
       const buildTeamBoxScore = (entry) => {
-        const starters = entry.starters || [];
-        const sPts = entry.starters_points || [];
+        let starters = Array.isArray(entry.starters) ? [...entry.starters] : [];
+        let sPts = Array.isArray(entry.starters_points) ? [...entry.starters_points] : [];
         const pPtsMap = entry.players_points || {};
+
+        // Repair truncated historical ESPN playoff lineups (e.g. 2011-2017 championship weeks where only 1 starter was saved)
+        const nonEmptyStarters = starters.filter(pid => !isEmptyLineupSlotPid(pid));
+        const allCandidatePids = [...new Set([
+          ...(Array.isArray(entry.players) ? entry.players : []),
+          ...Object.keys(pPtsMap)
+        ])].filter(pid => !isEmptyLineupSlotPid(pid));
+
+        if (Number(entry.points || 0) > 20 && nonEmptyStarters.length <= 2 && allCandidatePids.length >= Math.min(4, slotDefs.length)) {
+          const pool = allCandidatePids.map(pid => ({
+            pid,
+            pos: String(getPlayerPos(pid) || "OTHER").toUpperCase(),
+            pts: Number(pPtsMap[pid] || 0)
+          })).sort((a, b) => b.pts - a.pts);
+
+          const used = new Set();
+          const rebuiltStarters = new Array(slotDefs.length).fill(null);
+          const rebuiltPts = new Array(slotDefs.length).fill(0);
+
+          // Pass 1: exact position slots
+          slotDefs.forEach((def, idx) => {
+            const base = String(def.base || "").toUpperCase();
+            if (base.includes("FLEX")) return;
+            const match = pool.find(p => !used.has(p.pid) && p.pos === base);
+            if (match) {
+              used.add(match.pid);
+              rebuiltStarters[idx] = match.pid;
+              rebuiltPts[idx] = match.pts;
+            }
+          });
+
+          // Pass 2: flex slots
+          slotDefs.forEach((def, idx) => {
+            const base = String(def.base || "").toUpperCase();
+            if (!base.includes("FLEX")) return;
+            const eligible = base === "SFLEX" || base === "SUPER_FLEX"
+              ? ["QB", "RB", "WR", "TE"]
+              : base === "RFLEX" || base === "REC_FLEX"
+                ? ["WR", "TE"]
+                : ["RB", "WR", "TE"];
+            const match = pool.find(p => !used.has(p.pid) && eligible.includes(p.pos));
+            if (match) {
+              used.add(match.pid);
+              rebuiltStarters[idx] = match.pid;
+              rebuiltPts[idx] = match.pts;
+            }
+          });
+
+          starters = rebuiltStarters;
+          sPts = rebuiltPts;
+        }
+
         const starterSet = new Set(starters.filter(Boolean));
 
         const starterRows = slotDefs.map((def, idx) => {
@@ -23268,16 +23351,38 @@
         }
       }
 
-      const headerCols = managers.map(m => `
+      // Format Rivalry Matrix names: first name only, or "First L." when two+ managers share a first name
+      const firstNameCounts = {};
+      for (const m of managers) {
+        const parts = String(m.name || "").trim().split(/\s+/).filter(Boolean);
+        const fnKey = (parts[0] || String(m.name || "")).toLowerCase();
+        firstNameCounts[fnKey] = (firstNameCounts[fnKey] || 0) + 1;
+      }
+      const getRmShortName = (fullName) => {
+        const parts = String(fullName || "").trim().split(/\s+/).filter(Boolean);
+        if (parts.length === 0) return "";
+        const first = parts[0];
+        if ((firstNameCounts[first.toLowerCase()] || 0) > 1 && parts.length > 1) {
+          const lastInit = parts[parts.length - 1].replace(/[^a-zA-Z0-9]/g, "").charAt(0).toUpperCase();
+          return lastInit ? `${first} ${lastInit}.` : first;
+        }
+        return first;
+      };
+
+      const headerCols = managers.map(m => {
+        const shortNm = getRmShortName(m.name);
+        return `
         <th title="${m.name}">
-          <div style="display:flex; flex-direction:column; align-items:center; gap:3px;">
+          <div style="display:flex; flex-direction:column; align-items:center; gap:3px; min-width:0;">
             ${renderAvatar(m)}
-            <span>${m.name}</span>
+            <span style="max-width:100%; overflow:hidden; text-overflow:ellipsis;">${shortNm}</span>
           </div>
         </th>
-      `).join("");
+      `;
+      }).join("");
 
       const rowsHtml = managers.map(rowMgr => {
+        const rowShortNm = getRmShortName(rowMgr.name);
         const cells = managers.map(colMgr => {
           if (rowMgr.user_id === colMgr.user_id) {
             return `<td class="rm-cell rm-diag">—</td>`;
@@ -23306,7 +23411,7 @@
             <td class="rm-row-hdr" title="${rowMgr.name}">
               <div class="manager-cell">
                 ${renderAvatar(rowMgr)}
-                <span class="manager-name">${rowMgr.name}</span>
+                <span class="manager-name">${rowShortNm}</span>
               </div>
             </td>
             ${cells}
