@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="League Ledger" />
-  <title>League Ledger V5.107 — Multi-Season Analytics</title>
+  <title>League Ledger V5.109 — Multi-Season Analytics</title>
   <style>
     :root {
       color-scheme: dark;
@@ -3696,6 +3696,55 @@
       background: var(--bg-canvas);
     }
 
+    .version-pill-btn {
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-family: inherit;
+      transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+    }
+
+    .version-pill-btn:hover {
+      background: var(--accent);
+      color: #ffffff;
+      border-color: var(--accent);
+    }
+
+    .changelog-entry {
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+      border-left: 3px solid var(--accent);
+      border-radius: 9px;
+      padding: 10px 12px;
+      margin-bottom: 9px;
+    }
+
+    .changelog-entry-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 6px;
+    }
+
+    .changelog-list {
+      margin: 0;
+      padding-left: 17px;
+      font-size: 12px;
+      color: var(--text-secondary);
+      line-height: 1.45;
+    }
+
+    .changelog-list li {
+      margin-bottom: 3px;
+    }
+
+    .changelog-list li:last-child {
+      margin-bottom: 0;
+    }
+
     .hidden { display: none !important; }
   </style>
 </head>
@@ -3703,7 +3752,7 @@
 
   <div class="app-top-banner" id="topAppBanner">
     <span>League Ledger</span>
-    <span class="version-pill" id="appVersionBadge">V5.107 Beta Build</span>
+    <button type="button" class="version-pill version-pill-btn" id="appVersionBadge" onclick="openChangelogModal()" title="View Release Notes &amp; Update History">V5.109 Beta Build • Updates</button>
   </div>
 
   <div id="loadingSplashScreen" class="loading-splash hidden" role="status" aria-live="polite">
@@ -5752,6 +5801,32 @@
     </div>
   </div>
 
+  <!-- MODAL WINDOW 14: RELEASE NOTES & UPDATE HISTORY -->
+  <div id="changelogModalBackdrop" class="modal-backdrop hidden" onclick="closeModalBackdrop(event, 'changelogModalBackdrop')">
+    <div class="modal-window" onclick="event.stopPropagation()" style="max-width:680px;">
+      <div class="modal-head">
+        <div>
+          <div class="card-title">📋 Release Notes &amp; Updates</div>
+          <div style="font-size:11px; color:var(--text-secondary);" id="changelogModalSub">Loaded from changelog.json • Version history</div>
+        </div>
+        <div style="display:flex; gap:6px; align-items:center;">
+          <button type="button" class="btn-icon" onclick="downloadChangelogJson()" title="Download changelog.json">⬇ JSON</button>
+          <button type="button" class="btn-icon" onclick="closeChangelogModal()">✕ Close</button>
+        </div>
+      </div>
+      <div class="modal-body">
+        <div class="controls-row" style="margin-bottom:10px;">
+          <input type="text" id="changelogSearchInput" class="grow" placeholder="Filter updates (e.g., scatter, draft, ESPN)..." oninput="renderChangelogList()" />
+          <select id="changelogOrderSelect" onchange="renderChangelogList()" aria-label="Changelog Sort Order">
+            <option value="NEWEST" selected>Newest First</option>
+            <option value="OLDEST">Oldest First</option>
+          </select>
+        </div>
+        <div id="changelogListContainer"></div>
+      </div>
+    </div>
+  </div>
+
   <!-- BOTTOM NAVIGATION (DYNAMICALLY SCOPED BY SECTION: MY LEAGUE / MY SEASON / PLAYER RESEARCH) -->
   <nav class="bottom-nav hidden" id="sectionBottomNav">
     <button class="nav-btn active" data-tab="home" data-sections="league" onclick="switchTab('home')">
@@ -5811,7 +5886,7 @@
     /* ==========================================================================
        1. HARDCODED LEAGUE ID, CACHE KEYS & AUTOMATIC THEME SYNC
        ========================================================================== */
-    const APP_VERSION = "V5.107";
+    const APP_VERSION = "V5.109";
     const CUSTOM_RULES_LEAGUE_ID = "";
     const TALLY_FEEDBACK_URL = "https://tally.so/r/Vp0dxE";
     const SLEEPER_BASE = "https://api.sleeper.app/v1";
@@ -27369,6 +27444,102 @@
 
     window.addEventListener("popstate", handleLocationNavigation);
     window.addEventListener("hashchange", handleLocationNavigation);
+  
+    /* ==========================================================================
+       RELEASE NOTES / CHANGELOG MODAL (AUTO-LOADS ./changelog.json WITH FALLBACK)
+       ========================================================================== */
+    const DEFAULT_CHANGELOG_ENTRIES = [{"version": "V5.109", "title": "Standing Zip + Changelog Workflow", "category": "Workflow & Tooling", "changes": ["Established standing workflow to always include changelog.json inside the project zip archive alongside index.html and keep changelog entries updated with every software release.", "Verified clean syntax, zero duplicate declarations, and bundled changelog.json + index.html in league-ledger-v5.109-full-html.zip."]}, {"version": "V5.108", "title": "Top-Bar Release Notes & Importable Changelog", "category": "UI & Tooling", "changes": ["Made the top-bar version badge clickable to open a new Release Notes & Update History modal so league members can browse updates directly in the app.", "Added search filtering, Newest/Oldest order toggle, and one-click JSON export inside the Release Notes modal.", "Added external changelog.json auto-loading (with built-in offline fallback) so future update notes can be edited outside index.html and imported automatically on GitHub Pages."]}, {"version": "V5.107", "title": "Player Usage Scatter Hover & Click-to-Profile", "category": "Rosters", "changes": ["Upgraded scatter plot tooltips on Player Points vs. Roster / Start % to show player name, position, NFL team, fantasy manager, total points, healthy played-week PPG, roster %, and start % using index-based lookups (preventing apostrophe escaping bugs).", "Added an enlarged invisible hit target around each dot for smoother hovering.", "Wired clicking any scatter plot dot to open that player's full profile modal with their Actual vs. Projected weekly graph and game log."]}, {"version": "V5.106", "title": "Player Scatter Roster % & Start % Denominator Fix", "category": "Bug Fix", "changes": ["Fixed a multi-season denominator bug in Player Points vs. Roster / Start % where total league weeks were pooled across seasons (previously capping 100%-rostered players near 25%).", "Switched Roster % and Start % calculations to per-manager completed weeks (mgrTotalWeeks) for the selected season and week window."]}, {"version": "V5.105", "title": "Player Usage Scatter Time Windows & Sortable Table", "category": "Rosters", "changes": ["Added Season Year (All-Time or specific year) and Week Scope (Full Year, Last 3 Weeks, Last 5 Weeks, or any specific completed week) dropdowns to the top of the Player Points vs. Roster / Start % card.", "Added a sortable breakdown table directly beneath the scatter plot for sorting plotted players by Player, Manager, active Y-axis metric, active X-axis metric, or Played / Starts."]}, {"version": "V5.104", "title": "Player Points vs. Roster / Start % Scatter Plot", "category": "Rosters", "changes": ["Added the Player Points vs. Roster / Start % scatter plot card under the Rosters tab right after Position Pt Avg.", "Added selectable Y-axis metrics (Total Points Scored or Healthy Played-Week PPG excluding bye/inactive weeks) and selectable X-axis metrics (Roster % or Start %).", "Included Position and Manager filters plus clickable manager legend pills."]}, {"version": "V5.103", "title": "Finish vs. Draft Position Scatter Plot", "category": "Draft", "changes": ["Added the Finish vs. Draft Position Scatter plot card under the Draft tab right after Avg Finish vs Draft Pos.", "Plotted every team and season by Draft Slot (X) vs. Final Finishing Position (Y) with a diagonal parity line, radial jitter for overlapping points, Manager and Year filters, clickable legend pills, and hover/tap tooltips."]}, {"version": "V5.102", "title": "NFL Team Draft Tendency Matrix & Breakdown", "category": "Draft", "changes": ["Added the NFL Team Draft Tendency card under the Draft tab showing a Manager vs. NFL Team draft matrix with clickable column sorting and a Tot column.", "Added a sortable Draft Pick Breakdown list and dropdown filters for Position, NFL Team, Manager, Single Round, and Rounds 1–5."]}, {"version": "V5.101", "title": "Side-by-Side Player Comparison in Player Modal", "category": "Players", "changes": ["Added a player comparison search bar and active player chips inside the Player Weekly Breakdown modal.", "Enabled comparing two players side by side with dual weekly scoring series on the chart and paired game logs on desktop."]}, {"version": "V5.100", "title": "Built-In Default ESPN CORS Relay", "category": "ESPN Integration", "changes": ["Hardcoded the default Cloudflare Workers CORS relay URL into ESPN auth settings and pre-filled the relay input.", "Added automatic CORS relay fallback for browser ESPN fetches when direct requests are blocked."]}, {"version": "V5.99", "title": "Seasonal Progression Sankey & Rosters Renaming", "category": "Rosters", "changes": ["Added the Seasonal Progression card under the Rosters tab featuring an interactive Sankey acquisition-flow diagram (Draft, Waiver, Free Agent, Trade) and slot-by-slot final/current roster view.", "Renamed the Positions card to Position Pt Avg and added single-week Sleeper/ESPN projection fetch helpers."]}, {"version": "V5.98", "title": "Desktop Sub-Menu Polish, Effective Starters & Avg Finish Rank", "category": "UI & Analytics", "changes": ["Tightened the Desktop secondary sub-menu rail spacing with two-line text clamping and expanded inline Draft Board vertical scrolling.", "Added resolveEffectiveStartersForEntry fallback logic for lineup slot resolution and computed league-wide Avg Finish rankings for manager career views."]}, {"version": "V5.97", "title": "Projection Deviation Analytics & Gamble Log", "category": "Rosters", "changes": ["Added the Projection Deviation card under the Rosters tab tracking how often managers deviated from their projected optimal lineup, Beat/Lost gamble win %, PPG impact, range, and matchup flips (Decision Won / Would've Won).", "Added the Projection Deviation Log popup modal with Manager, Event Type, and Season filters.", "Removed the redundant topbar Home button."]}, {"version": "V5.96", "title": "Live In-Progress Week Handling & ESPN D/ST Resolution", "category": "Live Data & Bug Fix", "changes": ["Added isWeekComplete and isWeekInProgress helpers so incomplete live NFL weeks do not skew completed-week averages or standings.", "Added ensureMatchupLiveDataLoaded for live in-progress matchup box scores.", "Added resolveEspnDefTeamAbbr to cleanly resolve negative ESPN D/ST player IDs to NFL team abbreviations and names."]}, {"version": "V5.95", "title": "Weekly Extremes Percentages & Pre-2018 Box Score Guards", "category": "Analytics & Bug Fix", "changes": ["Added total-weeks tracking and hover tooltips showing 1st/last-place weekly finish percentages in 1st & Last Place Scoring Finishes.", "Added hasPlayers guards in Matchup Box Score modals so pre-2018 historical seasons without player-level box scores display clean dashes instead of 0.0 Max PF / Bench / Efficiency and hide empty Moving Graph buttons."]}, {"version": "V5.94", "title": "Rivalry Matrix Fixed Grid & Manager Overview Header", "category": "UI & Layout", "changes": ["Converted the Desktop Rivalry Matrix table to a fixed-layout uniform grid with consistent cell heights, centered headers, and ellipsis truncation for clean alignment.", "Centered the Manager Overview and Accolades header and selector layout on Desktop."]}, {"version": "V5.93", "title": "Draft Tab Streamlining & Concise Sub-Menu Titles", "category": "Draft & UI", "changes": ["Shortened Draft tab card titles for cleaner Desktop sub-menu navigation (Draftboard, Draft Retention, Avg Finish vs Draft Pos, Draft Breakdown by Manager, Best Sleepers, Typ Mngr Draft Strategy, Avg First Picks).", "Removed the redundant Draft Position vs. Finish Heatmap card to streamline the Draft tab."]}, {"version": "V5.92", "title": "Baseline Archived Build in Current Workspace", "category": "Archive Baseline", "changes": ["Earliest archived build retained in this workspace container (includes Desktop Command-Center sidebar + secondary sub-menu rail, inline Desktop Draft Board, Rivalry Matrix, Add/Drop Overview, Manager Overview, and Moving Matchup Graph).", "Note: V5.88–V5.91 archive files were rotated out of the container before this export; you can append those earlier notes directly in changelog.json."]}];
+    let loadedChangelogEntries = DEFAULT_CHANGELOG_ENTRIES;
+    let changelogExternalChecked = false;
+
+    async function openChangelogModal() {
+      const modal = document.getElementById("changelogModalBackdrop");
+      if (!modal) return;
+      modal.classList.remove("hidden");
+      renderChangelogList();
+
+      if (!changelogExternalChecked && window.location.protocol.startsWith("http")) {
+        changelogExternalChecked = true;
+        try {
+          const res = await fetch(`./changelog.json?v=${encodeURIComponent(APP_VERSION)}`, { cache: "no-store" });
+          if (res.ok) {
+            const ct = String(res.headers.get("content-type") || "").toLowerCase();
+            if (!ct.includes("text/html")) {
+              const data = await res.json();
+              if (Array.isArray(data) && data.length > 0) {
+                loadedChangelogEntries = data;
+                const sub = document.getElementById("changelogModalSub");
+                if (sub) sub.textContent = `Loaded ${data.length} versions from changelog.json`;
+                renderChangelogList();
+              }
+            }
+          }
+        } catch (e) {
+          // Offline / file:// fallback uses DEFAULT_CHANGELOG_ENTRIES seamlessly
+        }
+      }
+    }
+
+    function closeChangelogModal() {
+      document.getElementById("changelogModalBackdrop")?.classList.add("hidden");
+    }
+
+    function renderChangelogList() {
+      const container = document.getElementById("changelogListContainer");
+      if (!container) return;
+
+      const q = String(document.getElementById("changelogSearchInput")?.value || "").trim().toLowerCase();
+      const order = document.getElementById("changelogOrderSelect")?.value || "NEWEST";
+      const esc = (s) => String(s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+
+      let list = Array.isArray(loadedChangelogEntries) ? [...loadedChangelogEntries] : [];
+      if (order === "OLDEST") list.reverse();
+
+      if (q) {
+        list = list.filter(item => {
+          const hay = `${item.version || ""} ${item.title || ""} ${item.category || ""} ${(item.changes || []).join(" ")}`.toLowerCase();
+          return hay.includes(q);
+        });
+      }
+
+      if (list.length === 0) {
+        container.innerHTML = `<p style="font-size:12px; color:var(--text-secondary); text-align:center; padding:16px 0;">No updates match "${esc(q)}".</p>`;
+        return;
+      }
+
+      container.innerHTML = list.map((item, idx) => {
+        const isLatest = String(item.version || "").toUpperCase() === String(APP_VERSION || "").toUpperCase();
+        const badgeCls = isLatest ? "badge-win" : "badge-neutral";
+        const catHtml = item.category ? `<span class="badge badge-neutral" style="font-size:10px;">${esc(item.category)}</span>` : "";
+        const bullets = (item.changes || []).map(ch => `<li>${esc(ch)}</li>`).join("");
+        return `
+          <div class="changelog-entry" style="${isLatest ? "border-left-color:var(--win);" : ""}">
+            <div class="changelog-entry-head">
+              <div style="display:flex; align-items:center; gap:7px; flex-wrap:wrap;">
+                <span class="badge ${badgeCls}">${esc(item.version)}</span>
+                <strong style="font-size:13px; color:var(--text-primary);">${esc(item.title)}</strong>
+              </div>
+              ${catHtml}
+            </div>
+            <ul class="changelog-list">${bullets}</ul>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function downloadChangelogJson() {
+      const payload = JSON.stringify(loadedChangelogEntries || DEFAULT_CHANGELOG_ENTRIES, null, 2);
+      const blob = new Blob([payload], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "changelog.json";
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+    }
+
   </script>
 </body>
 </html>
