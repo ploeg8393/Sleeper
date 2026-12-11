@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="League Ledger" />
-  <title>League Ledger V5.94 — Multi-Season Analytics</title>
+  <title>League Ledger V5.95 — Multi-Season Analytics</title>
   <style>
     :root {
       color-scheme: dark;
@@ -3483,7 +3483,7 @@
 
   <div class="app-top-banner" id="topAppBanner">
     <span>League Ledger</span>
-    <span class="version-pill" id="appVersionBadge">V5.94 Beta Build</span>
+    <span class="version-pill" id="appVersionBadge">V5.95 Beta Build</span>
   </div>
 
   <div id="loadingSplashScreen" class="loading-splash hidden" role="status" aria-live="polite">
@@ -5367,7 +5367,7 @@
     /* ==========================================================================
        1. HARDCODED LEAGUE ID, CACHE KEYS & AUTOMATIC THEME SYNC
        ========================================================================== */
-    const APP_VERSION = "V5.94";
+    const APP_VERSION = "V5.95";
     const CUSTOM_RULES_LEAGUE_ID = "";
     const TALLY_FEEDBACK_URL = "https://tally.so/r/Vp0dxE";
     const SLEEPER_BASE = "https://api.sleeper.app/v1";
@@ -17583,6 +17583,7 @@
               avatar: meta.avatar,
               wkFirst: 0,
               wkLast: 0,
+              wkTotal: 0,
               yrFirst: 0,
               yrLast: 0,
               worstScore: Infinity,
@@ -17618,6 +17619,7 @@
               const pts = Number(e.points);
               const rec = ensure(uid);
 
+              rec.wkTotal += 1;
               if (Math.abs(pts - maxPts) < 0.001) rec.wkFirst += 1;
               if (Math.abs(pts - minPts) < 0.001) rec.wkLast += 1;
 
@@ -17707,8 +17709,8 @@
                   <span class="manager-name">${formatManagerShortName(r.name)}</span>
                 </div>
               </td>
-              <td class="grp-divider" style="text-align:center;"><span class="badge ${r.wkFirst > 0 ? "badge-win" : "badge-neutral"}">${r.wkFirst}</span></td>
-              <td style="text-align:center;"><span class="badge ${r.wkLast > 0 ? "badge-loss" : "badge-neutral"}">${r.wkLast}</span></td>
+              <td class="grp-divider" style="text-align:center;" title="${r.wkFirst} of ${r.wkTotal} weeks (${r.wkTotal > 0 ? ((r.wkFirst / r.wkTotal) * 100).toFixed(1) : "0.0"}%)"><span class="badge ${r.wkFirst > 0 ? "badge-win" : "badge-neutral"}">${r.wkFirst}/${r.wkTotal}</span></td>
+              <td style="text-align:center;" title="${r.wkLast} of ${r.wkTotal} weeks (${r.wkTotal > 0 ? ((r.wkLast / r.wkTotal) * 100).toFixed(1) : "0.0"}%)"><span class="badge ${r.wkLast > 0 ? "badge-loss" : "badge-neutral"}">${r.wkLast}/${r.wkTotal}</span></td>
               <td class="grp-divider" style="text-align:center;"><span class="badge ${r.yrFirst > 0 ? "badge-gold" : "badge-neutral"}">${r.yrFirst}</span></td>
               <td style="text-align:center;"><span class="badge ${r.yrLast > 0 ? "badge-loss" : "badge-neutral"}">${r.yrLast}</span></td>
               <td class="grp-divider" style="text-align:center;">${worstBtn}</td>
@@ -23046,7 +23048,9 @@
         const topStarter = [...starterRows].filter(r => r.pid).sort((a, b) => b.pts - a.pts)[0] || null;
         const lowStarter = [...starterRows].filter(r => r.pid).sort((a, b) => a.pts - b.pts)[0] || null;
 
+        const hasPlayers = starterRows.some(r => Boolean(r.pid)) || benchRows.length > 0;
         return {
+          hasPlayers,
           actualPts,
           maxPf,
           benchLeft,
@@ -23145,15 +23149,15 @@
           <div class="versus-stats-row">
             <div>
               <div style="color:var(--text-secondary); font-size:10px; text-transform:uppercase;">Optimal Max PF</div>
-              <strong>${boxA.maxPf.toFixed(1)} – ${boxB.maxPf.toFixed(1)}</strong>
+              <strong>${(boxA.hasPlayers || boxB.hasPlayers) ? `${boxA.hasPlayers ? boxA.maxPf.toFixed(1) : "—"} – ${boxB.hasPlayers ? boxB.maxPf.toFixed(1) : "—"}` : "—"}</strong>
             </div>
             <div>
               <div style="color:var(--text-secondary); font-size:10px; text-transform:uppercase;">Lineup Eff%</div>
-              <strong>${boxA.efficiencyPct.toFixed(0)}% – ${boxB.efficiencyPct.toFixed(0)}%</strong>
+              <strong>${(boxA.hasPlayers || boxB.hasPlayers) ? `${boxA.hasPlayers ? `${boxA.efficiencyPct.toFixed(0)}%` : "—"} – ${boxB.hasPlayers ? `${boxB.efficiencyPct.toFixed(0)}%` : "—"}` : "—"}</strong>
             </div>
             <div>
               <div style="color:var(--text-secondary); font-size:10px; text-transform:uppercase;">Bench Left</div>
-              <strong>${boxA.benchLeft.toFixed(1)} – ${boxB.benchLeft.toFixed(1)}</strong>
+              <strong>${(boxA.hasPlayers || boxB.hasPlayers) ? `${boxA.hasPlayers ? boxA.benchLeft.toFixed(1) : "—"} – ${boxB.hasPlayers ? boxB.benchLeft.toFixed(1) : "—"}` : "—"}</strong>
             </div>
           </div>
           <div class="versus-stats-row">
@@ -23163,70 +23167,79 @@
             </div>
             <div>
               <div style="color:var(--text-secondary); font-size:10px; text-transform:uppercase;">Bench Total</div>
-              <strong>${boxA.totalBenchPts.toFixed(1)} – ${boxB.totalBenchPts.toFixed(1)}</strong>
+              <strong>${(boxA.hasPlayers || boxB.hasPlayers) ? `${boxA.hasPlayers ? boxA.totalBenchPts.toFixed(1) : "—"} – ${boxB.hasPlayers ? boxB.totalBenchPts.toFixed(1) : "—"}` : "—"}</strong>
             </div>
             <div>
               <div style="color:var(--text-secondary); font-size:10px; text-transform:uppercase;">Matchup MVP</div>
-              <strong>${gameMvp ? `${gameMvp.name} (${gameMvp.pts.toFixed(1)})` : "-"}</strong>
+              <strong>${gameMvp ? `${gameMvp.name} (${gameMvp.pts.toFixed(1)})` : "—"}</strong>
             </div>
           </div>
         </div>
 
-        <div style="background:var(--bg-subtle); border:1px solid var(--border); border-radius:9px; padding:10px 11px; margin:10px 0;">
-          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:6px;">
-            <div>
-              <div class="card-title" style="font-size:12px;">📈 Moving Matchup Graph &amp; Nullified Plays</div>
-              <div style="font-size:10.5px; color:var(--text-secondary);">Play-by-play timeline &amp; penalty-voided "what could have been" score</div>
+        ${(boxA.hasPlayers || boxB.hasPlayers) ? `
+          <div style="background:var(--bg-subtle); border:1px solid var(--border); border-radius:9px; padding:10px 11px; margin:10px 0;">
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:6px;">
+              <div>
+                <div class="card-title" style="font-size:12px;">📈 Moving Matchup Graph &amp; Nullified Plays</div>
+                <div style="font-size:10.5px; color:var(--text-secondary);">Play-by-play timeline &amp; penalty-voided "what could have been" score</div>
+              </div>
+              <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                <button type="button" class="btn-primary" id="loadMatchupReplayBtn" onclick="launchMatchupReplay('${s.season}', ${weekNum}, '${entryA.owner_id}', '${entryB.owner_id}', 'GRAPH')" style="padding:5px 10px; font-size:11.5px;">
+                  ▶ Moving Graph
+                </button>
+                <button type="button" class="btn-icon" id="loadNullifiedPlaysBtn" onclick="launchMatchupReplay('${s.season}', ${weekNum}, '${entryA.owner_id}', '${entryB.owner_id}', 'NULLIFIED')" style="padding:5px 10px; font-size:11.5px; border-color:rgba(224,179,84,0.45); color:var(--gold);">
+                  🚩 Nullified Plays
+                </button>
+              </div>
             </div>
-            <div style="display:flex; gap:6px; flex-wrap:wrap;">
-              <button type="button" class="btn-primary" id="loadMatchupReplayBtn" onclick="launchMatchupReplay('${s.season}', ${weekNum}, '${entryA.owner_id}', '${entryB.owner_id}', 'GRAPH')" style="padding:5px 10px; font-size:11.5px;">
-                ▶ Moving Graph
-              </button>
-              <button type="button" class="btn-icon" id="loadNullifiedPlaysBtn" onclick="launchMatchupReplay('${s.season}', ${weekNum}, '${entryA.owner_id}', '${entryB.owner_id}', 'NULLIFIED')" style="padding:5px 10px; font-size:11.5px; border-color:rgba(224,179,84,0.45); color:var(--gold);">
-                🚩 Nullified Plays
-              </button>
-            </div>
+            <div id="matchupReplaySectionBody"></div>
+            <div id="matchupNullifiedSectionBody"></div>
           </div>
-          <div id="matchupReplaySectionBody"></div>
-          <div id="matchupNullifiedSectionBody"></div>
-        </div>
 
-        <div class="card-title" style="font-size:12px; margin:10px 0 6px 0;">Starting Lineups Comparison</div>
-        <table class="boxscore-table">
-          <thead>
-            <tr>
-              <th>${metaA.name}</th>
-              <th style="text-align:center;">Slot</th>
-              <th style="text-align:right;">${metaB.name}</th>
-            </tr>
-          </thead>
-          <tbody>
-            ${slotComparisonHtml}
-            <tr class="summary-row">
-              <td>${boxA.actualPts.toFixed(2)} pts</td>
-              <td style="text-align:center;">TOTAL</td>
-              <td style="text-align:right;">${boxB.actualPts.toFixed(2)} pts</td>
-            </tr>
-          </tbody>
-        </table>
+          <div class="card-title" style="font-size:12px; margin:10px 0 6px 0;">Starting Lineups Comparison</div>
+          <table class="boxscore-table">
+            <thead>
+              <tr>
+                <th>${metaA.name}</th>
+                <th style="text-align:center;">Slot</th>
+                <th style="text-align:right;">${metaB.name}</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${slotComparisonHtml}
+              <tr class="summary-row">
+                <td>${boxA.actualPts.toFixed(2)} pts</td>
+                <td style="text-align:center;">TOTAL</td>
+                <td style="text-align:right;">${boxB.actualPts.toFixed(2)} pts</td>
+              </tr>
+            </tbody>
+          </table>
 
-        <div class="card-title" style="font-size:12px; margin:10px 0 6px 0;">Bench Breakdown</div>
-        <div class="boxscore-bench-grid">
-          <div class="boxscore-bench-card">
-            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
-              <strong style="font-size:12px;">${metaA.name} Bench</strong>
-              <span class="badge badge-neutral">${boxA.totalBenchPts.toFixed(1)} pts</span>
+          <div class="card-title" style="font-size:12px; margin:10px 0 6px 0;">Bench Breakdown</div>
+          <div class="boxscore-bench-grid">
+            <div class="boxscore-bench-card">
+              <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+                <strong style="font-size:12px;">${metaA.name} Bench</strong>
+                <span class="badge badge-neutral">${boxA.totalBenchPts.toFixed(1)} pts</span>
+              </div>
+              ${renderBenchList(boxA.benchRows, minStartA)}
             </div>
-            ${renderBenchList(boxA.benchRows, minStartA)}
-          </div>
-          <div class="boxscore-bench-card">
-            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
-              <strong style="font-size:12px;">${metaB.name} Bench</strong>
-              <span class="badge badge-neutral">${boxB.totalBenchPts.toFixed(1)} pts</span>
+            <div class="boxscore-bench-card">
+              <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+                <strong style="font-size:12px;">${metaB.name} Bench</strong>
+                <span class="badge badge-neutral">${boxB.totalBenchPts.toFixed(1)} pts</span>
+              </div>
+              ${renderBenchList(boxB.benchRows, minStartB)}
             </div>
-            ${renderBenchList(boxB.benchRows, minStartB)}
           </div>
-        </div>
+        ` : `
+          <div style="background:var(--bg-subtle); border:1px dashed var(--border-strong); border-radius:9px; padding:14px 16px; margin-top:10px; text-align:center;">
+            <div style="font-size:12.5px; font-weight:700; color:var(--text-primary); margin-bottom:4px;">Player Box Score Unavailable (${s.season} Week ${weekNum})</div>
+            <div style="font-size:11.5px; color:var(--text-secondary); line-height:1.45;">
+              ESPN's pre-2018 historical archive only stores weekly team totals (${boxA.actualPts.toFixed(2)} vs ${boxB.actualPts.toFixed(2)}) and does not include individual starter or bench player lineups for this week.
+            </div>
+          </div>
+        `}
       `;
 
       return { title: detailTitle, sub: detailSub, html: detailHtml };
