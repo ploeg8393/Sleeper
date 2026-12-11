@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="League Ledger" />
-  <title>League Ledger V5.99 — Multi-Season Analytics</title>
+  <title>League Ledger V5.100 — Multi-Season Analytics</title>
   <style>
     :root {
       color-scheme: dark;
@@ -3552,7 +3552,7 @@
 
   <div class="app-top-banner" id="topAppBanner">
     <span>League Ledger</span>
-    <span class="version-pill" id="appVersionBadge">V5.99 Beta Build</span>
+    <span class="version-pill" id="appVersionBadge">V5.100 Beta Build</span>
   </div>
 
   <div id="loadingSplashScreen" class="loading-splash hidden" role="status" aria-live="polite">
@@ -5268,7 +5268,7 @@
           <div style="display:flex; flex-direction:column; gap:7px; margin-bottom:8px;">
             <input type="text" id="espnSwidInput" placeholder="SWID (e.g. {XXXXXXXX-XXXX-XXXX-XXXX-XXXXXXXXXXXX})" style="font-size:12px;" />
             <input type="password" id="espnS2Input" placeholder="espn_s2 cookie value" style="font-size:12px;" />
-            <input type="text" id="espnRelayUrlInput" placeholder="Optional CORS Relay URL (for browser historical sync)" style="font-size:12px;" />
+            <input type="text" id="espnRelayUrlInput" value="https://tiny-dream-d2b5.matthewd-vanderploeg.workers.dev" placeholder="CORS Relay URL (hardcoded default active)" style="font-size:12px;" />
           </div>
           <div id="espnConnectError" class="hidden" style="color:var(--loss); font-size:11.5px; font-weight:600; margin-bottom:8px;"></div>
           <div style="display:flex; gap:6px; flex-wrap:wrap;">
@@ -5515,7 +5515,7 @@
     /* ==========================================================================
        1. HARDCODED LEAGUE ID, CACHE KEYS & AUTOMATIC THEME SYNC
        ========================================================================== */
-    const APP_VERSION = "V5.99";
+    const APP_VERSION = "V5.100";
     const CUSTOM_RULES_LEAGUE_ID = "";
     const TALLY_FEEDBACK_URL = "https://tally.so/r/Vp0dxE";
     const SLEEPER_BASE = "https://api.sleeper.app/v1";
@@ -7183,6 +7183,7 @@
        3B. ESPN AUTH, NATIVE CAPACITOR COOKIE BRIDGE & MULTI-SEASON ADAPTER
        ========================================================================== */
     const ESPN_AUTH_STORAGE_KEY = "fantasy_insights_espn_auth_v1";
+    const DEFAULT_ESPN_CORS_RELAY_URL = "https://tiny-dream-d2b5.matthewd-vanderploeg.workers.dev";
 
     function isNativeCapacitorApp() {
       const cap = window.Capacitor;
@@ -7202,23 +7203,24 @@
     function getEspnAuthConfig() {
       try {
         const raw = localStorage.getItem(ESPN_AUTH_STORAGE_KEY);
-        if (!raw) return { swid: "", espnS2: "", relayUrl: "", method: "" };
+        if (!raw) return { swid: "", espnS2: "", relayUrl: DEFAULT_ESPN_CORS_RELAY_URL, method: "" };
         const parsed = JSON.parse(raw);
+        const storedRelay = String(parsed.relayUrl || "").trim().replace(/\/+$/, "");
         return {
           swid: normalizeEspnSwid(parsed.swid || ""),
           espnS2: String(parsed.espnS2 || "").trim(),
-          relayUrl: String(parsed.relayUrl || "").trim().replace(/\/+$/, ""),
+          relayUrl: storedRelay || DEFAULT_ESPN_CORS_RELAY_URL,
           method: String(parsed.method || "manual")
         };
       } catch (e) {
-        return { swid: "", espnS2: "", relayUrl: "", method: "" };
+        return { swid: "", espnS2: "", relayUrl: DEFAULT_ESPN_CORS_RELAY_URL, method: "" };
       }
     }
 
-    function saveEspnAuthConfig({ swid, espnS2, relayUrl = "", method = "manual" }) {
+    function saveEspnAuthConfig({ swid, espnS2, relayUrl = DEFAULT_ESPN_CORS_RELAY_URL, method = "manual" }) {
       const cleanSwid = normalizeEspnSwid(swid);
       const cleanS2 = String(espnS2 || "").trim();
-      const cleanRelay = String(relayUrl || "").trim().replace(/\/+$/, "");
+      const cleanRelay = String(relayUrl || "").trim().replace(/\/+$/, "") || DEFAULT_ESPN_CORS_RELAY_URL;
       try {
         localStorage.setItem(ESPN_AUTH_STORAGE_KEY, JSON.stringify({
           swid: cleanSwid,
@@ -7348,7 +7350,7 @@
 
       if (swidInp) swidInp.value = cfg.swid || "";
       if (s2Inp) s2Inp.value = cfg.espnS2 || "";
-      if (relayInp) relayInp.value = cfg.relayUrl || "";
+      if (relayInp) relayInp.value = cfg.relayUrl || DEFAULT_ESPN_CORS_RELAY_URL;
       if (errEl) {
         if (errMsg) {
           errEl.textContent = errMsg;
@@ -7593,9 +7595,11 @@
         }
       }
 
-      // 2. Optional CORS Relay Proxy (for web browser users with espn_s2 & SWID)
-      if (hasCookies && auth.relayUrl) {
-        const targetUrl = `${auth.relayUrl}?url=${encodeURIComponent(url)}`;
+      const relayBase = auth.relayUrl || DEFAULT_ESPN_CORS_RELAY_URL;
+
+      // 2. Built-in CORS Relay Proxy (for web browser users with espn_s2 & SWID)
+      if (hasCookies && relayBase) {
+        const targetUrl = `${relayBase}?url=${encodeURIComponent(url)}`;
         const relayRes = await fetch(targetUrl, {
           headers: {
             "X-ESPN-S2": auth.espnS2,
@@ -7612,8 +7616,19 @@
         return relayRes.json();
       }
 
-      // 3. Direct Browser Fetch (works for public current-season ESPN leagues without login)
-      const res = await fetch(url, { credentials: "omit" });
+      // 3. Direct Browser Fetch (works for public current-season ESPN leagues without login), with CORS relay fallback
+      let res;
+      try {
+        res = await fetch(url, { credentials: "omit" });
+      } catch (directErr) {
+        if (relayBase) {
+          const relayRes = await fetch(`${relayBase}?url=${encodeURIComponent(url)}`, {
+            headers: { Accept: "application/json" }
+          });
+          if (relayRes.ok) return relayRes.json();
+        }
+        throw directErr;
+      }
       if (res.status === 401 || res.status === 403) {
         throw new Error(
           hasCookies
