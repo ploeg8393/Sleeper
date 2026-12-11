@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="League Ledger" />
-  <title>League Ledger V5.109 — Multi-Season Analytics</title>
+  <title>League Ledger V5.110 — Multi-Season Analytics</title>
   <style>
     :root {
       color-scheme: dark;
@@ -307,7 +307,7 @@
     }
 
     .tab-panel {
-      will-change: transform, opacity;
+      /* Avoid permanent will-change compositing layer which breaks native <select> popups on desktop */
     }
 
     @keyframes tabSlideInFromRight {
@@ -2903,6 +2903,13 @@
       max-width: none;
       width: 100%;
       padding: 16px 22px;
+      overflow-x: visible;
+    }
+
+    body.layout-desktop select {
+      position: relative;
+      z-index: 2;
+      cursor: pointer;
     }
 
     body.layout-desktop .home-landing-hub {
@@ -3752,7 +3759,7 @@
 
   <div class="app-top-banner" id="topAppBanner">
     <span>League Ledger</span>
-    <button type="button" class="version-pill version-pill-btn" id="appVersionBadge" onclick="openChangelogModal()" title="View Release Notes &amp; Update History">V5.109 Beta Build • Updates</button>
+    <button type="button" class="version-pill version-pill-btn" id="appVersionBadge" onclick="openChangelogModal()" title="View Release Notes &amp; Update History">V5.110 Beta Build • Updates</button>
   </div>
 
   <div id="loadingSplashScreen" class="loading-splash hidden" role="status" aria-live="polite">
@@ -5886,7 +5893,7 @@
     /* ==========================================================================
        1. HARDCODED LEAGUE ID, CACHE KEYS & AUTOMATIC THEME SYNC
        ========================================================================== */
-    const APP_VERSION = "V5.109";
+    const APP_VERSION = "V5.110";
     const CUSTOM_RULES_LEAGUE_ID = "";
     const TALLY_FEEDBACK_URL = "https://tally.so/r/Vp0dxE";
     const SLEEPER_BASE = "https://api.sleeper.app/v1";
@@ -6483,7 +6490,11 @@
       currentFontScale = clamped;
       const factor = clamped / 100;
 
-      if ("zoom" in document.documentElement.style) {
+      if (clamped === 100) {
+        document.documentElement.style.zoom = "";
+        document.documentElement.style.fontSize = "";
+        document.documentElement.style.setProperty("--modal-max-h", "calc(100dvh - 20px)");
+      } else if ("zoom" in document.documentElement.style) {
         document.documentElement.style.zoom = String(factor);
         document.documentElement.style.setProperty("--modal-max-h", `calc((100dvh - 20px) / ${factor})`);
       } else {
@@ -14318,6 +14329,7 @@
     function onPosScatterYearChange() {
       const yrSel = document.getElementById("posScatterYearSelect");
       const wkSel = document.getElementById("posScatterWeekSelect");
+      if (yrSel) yrSel.dataset.userPicked = "1";
       if (yrSel && yrSel.value === "ALL" && wkSel && /^WK_\d+$/.test(wkSel.value)) {
         wkSel.value = "FULL";
       }
@@ -14468,16 +14480,19 @@
       const allSeasonYrs = [...(appData.seasons || [])].map(s => String(s.season)).reverse();
 
       if (yrSel) {
+        const latestYr = getLatestSeasonYearStr();
+        const hadUserPick = yrSel.dataset.userPicked === "1";
         const prevYr = yrSel.value || "";
         yrSel.innerHTML = `<option value="ALL">All-Time</option>` +
           allSeasonYrs.map(y => `<option value="${y}">${y}</option>`).join("");
-        if (seasonFilterOverride !== undefined && Array.from(yrSel.options).some(o => o.value === String(seasonFilterOverride))) {
-          yrSel.value = String(seasonFilterOverride);
-        } else if (prevYr && Array.from(yrSel.options).some(o => o.value === prevYr)) {
+        if (hadUserPick && prevYr && Array.from(yrSel.options).some(o => o.value === prevYr)) {
           yrSel.value = prevYr;
+        } else if (Array.from(yrSel.options).some(o => o.value === String(latestYr))) {
+          yrSel.value = String(latestYr);
+        } else if (allSeasonYrs.length > 0) {
+          yrSel.value = allSeasonYrs[0];
         } else {
-          const globalYr = getPositionsFilterSeason();
-          yrSel.value = Array.from(yrSel.options).some(o => o.value === String(globalYr)) ? String(globalYr) : "ALL";
+          yrSel.value = "ALL";
         }
       }
 
@@ -14592,8 +14607,25 @@
       activePosScatterPoints = orderedPts;
       activePosScatterSeasonParam = filter !== "ALL" ? filter : "";
 
+      // Deterministic horizontal jitter to prevent discrete week fractions (e.g. k/13) from stacking in rigid vertical lines
+      const hashJitter = (str) => {
+        let h = 2166136261;
+        for (let i = 0; i < str.length; i++) {
+          h ^= str.charCodeAt(i);
+          h = Math.imul(h, 16777619);
+        }
+        return ((h >>> 0) % 1000) / 1000 - 0.5;
+      };
+
       const dotsSvg = orderedPts.map((pt, ptIdx) => {
-        const cx = xForPct(pt.xVal).toFixed(1);
+        const jFrac = hashJitter(`${pt.uid}|${pt.pid}|${xMode}`);
+        const maxSpreadPct = pt.xVal >= 99.5 ? 2.4 : (pt.xVal <= 0.5 ? 2.4 : 3.2);
+        const jitteredX = pt.xVal >= 99.5
+          ? (100 - Math.abs(jFrac) * 2 * maxSpreadPct)
+          : pt.xVal <= 0.5
+            ? (Math.abs(jFrac) * 2 * maxSpreadPct)
+            : Math.max(0.5, Math.min(99.5, pt.xVal + jFrac * 2 * maxSpreadPct));
+        const cx = xForPct(jitteredX).toFixed(1);
         const cy = yForVal(pt.yVal).toFixed(1);
         const isHighlighted = selectedMgrUid === "ALL" || pt.uid === selectedMgrUid;
         const r = selectedMgrUid !== "ALL" && pt.uid === selectedMgrUid ? 6.0 : 4.8;
@@ -16696,14 +16728,64 @@
         }
       }
 
+      // Also capture commissioner-executed adds so they never fall into Unlogged
+      for (const ctx of (seasonObj.commissioner_transactions || [])) {
+        const adds = ctx.adds || {};
+        for (const [pid, rid] of Object.entries(adds)) {
+          const addUid = ownerMap[rid];
+          if (addUid === ownerUid || (targetRosterId && Number(rid) === targetRosterId)) {
+            pushAcq(pid, {
+              type: "FA",
+              label: `Commish Add • Wk ${ctx.week || "?"}`,
+              shortLabel: `Commish Wk ${ctx.week || "?"}`,
+              week: Number(ctx.week || 1),
+              ts: Number(ctx.created || 0)
+            });
+          }
+        }
+      }
+
+      // Build weekly ownership map for fallback inference (handles unlogged ESPN trades/offseason moves/keepers)
+      const sortedSeasonWks = Object.keys(seasonObj.matchups_by_week || {}).map(Number).filter(Boolean).sort((a, b) => a - b);
+      const ownerByWkPid = {};
+      for (const wk of sortedSeasonWks) {
+        ownerByWkPid[wk] = {};
+        for (const e of (seasonObj.matchups_by_week[String(wk)] || [])) {
+          if (!e.owner_id) continue;
+          for (const pid of [...(e.players || []), ...Object.keys(e.players_points || {})]) {
+            if (!isEmptyLineupSlotPid(pid)) ownerByWkPid[wk][pid] = e.owner_id;
+          }
+        }
+      }
+
       const resolveAcquisition = (pid) => {
         const list = acqEventsByPid[pid] || [];
-        if (list.length === 0) {
-          return { type: "OTHER", label: "Pre-Existing / Unlogged", shortLabel: "Unlogged", week: 0 };
+        if (list.length > 0) {
+          const sorted = [...list].sort((a, b) => (b.week - a.week) || (b.ts - a.ts));
+          return sorted[0];
         }
-        // Take the most recent acquisition onto this team's roster
-        const sorted = [...list].sort((a, b) => (b.week - a.week) || (b.ts - a.ts));
-        return sorted[0];
+        const earliestWk = sortedSeasonWks[0] || 1;
+        let firstOwnedWk = null;
+        for (const wk of sortedSeasonWks) {
+          if (ownerByWkPid[wk]?.[pid] === ownerUid) {
+            firstOwnedWk = wk;
+            break;
+          }
+        }
+        if (firstOwnedWk === earliestWk) {
+          return { type: "DRAFT", label: "Draft / Keeper", shortLabel: "Draft / Keeper", week: 0 };
+        }
+        if (firstOwnedWk !== null && firstOwnedWk > earliestWk) {
+          const prevWkIdx = sortedSeasonWks.indexOf(firstOwnedWk) - 1;
+          const prevWk = prevWkIdx >= 0 ? sortedSeasonWks[prevWkIdx] : null;
+          const prevOwner = prevWk ? ownerByWkPid[prevWk]?.[pid] : null;
+          if (prevOwner && prevOwner !== ownerUid) {
+            const prevShort = formatManagerShortName(getManagerMeta(prevOwner).name);
+            return { type: "TRADE", label: `Traded • Wk ${firstOwnedWk} (${prevShort})`, shortLabel: `Traded Wk ${firstOwnedWk}`, week: firstOwnedWk };
+          }
+          return { type: "FA", label: `FA Added • Wk ${firstOwnedWk}`, shortLabel: `FA Wk ${firstOwnedWk}`, week: firstOwnedWk };
+        }
+        return { type: "FA", label: "FA / Roster Add", shortLabel: "FA Add", week: 0 };
       };
 
       const slotDefs = buildSeasonSlotDefs(seasonObj.roster_positions);
@@ -17833,6 +17915,51 @@
           return `<clipPath id="pt_owner_clip_${sIdx}"><rect x="${leftX.toFixed(1)}" y="${teamRowY}" width="${w.toFixed(1)}" height="${teamRowH}" rx="4" /></clipPath>`;
         }).join("");
 
+        // Build minimal acquisition lookup for this player in this season (D = Draft, W = Waiver, FA = Free Agent, T = Trade)
+        const resolveSpanAcquisition = (sp, sIdx) => {
+          if (!sp.ownerUid) return { code: "", full: "" };
+          const ownerMap = seasonObj.roster_owner_map || {};
+          const uidMatchesRid = (rid) => ownerMap[rid] === sp.ownerUid || ownerMap[String(rid)] === sp.ownerUid;
+          const events = [];
+
+          for (const pk of (seasonObj.draft_picks || [])) {
+            if (String(pk.player_id) === String(pid) && (pk.owner_id === sp.ownerUid || uidMatchesRid(pk.roster_id))) {
+              events.push({ wk: 0, ts: 0, code: "D", full: `Drafted Rd ${pk.round}` });
+            }
+          }
+          for (const wtx of (seasonObj.wire_transactions || [])) {
+            const rid = (wtx.adds || {})[pid];
+            if (rid !== undefined && uidMatchesRid(rid)) {
+              const isW = wtx.type === "waiver";
+              events.push({ wk: Number(wtx.week || 1), ts: Number(wtx.created || 0), code: isW ? "W" : "FA", full: isW ? `Waiver (Wk ${wtx.week || "?"})` : `Free Agent (Wk ${wtx.week || "?"})` });
+            }
+          }
+          for (const tx of (seasonObj.trades || [])) {
+            const rid = (tx.adds || {})[pid];
+            if (rid !== undefined && uidMatchesRid(rid)) {
+              events.push({ wk: Number(tx.week || 1), ts: Number(tx.created || 0), code: "T", full: `Traded (Wk ${tx.week || "?"})` });
+            }
+          }
+          for (const ctx of (seasonObj.commissioner_transactions || [])) {
+            const rid = (ctx.adds || {})[pid];
+            if (rid !== undefined && uidMatchesRid(rid)) {
+              events.push({ wk: Number(ctx.week || 1), ts: Number(ctx.created || 0), code: "FA", full: `Commish Add (Wk ${ctx.week || "?"})` });
+            }
+          }
+
+          const eligible = events
+            .filter(ev => ev.wk <= sp.startWk + 1)
+            .sort((a, b) => (b.wk - a.wk) || (b.ts - a.ts));
+          if (eligible.length > 0) return eligible[0];
+
+          if (sp.startIdx === 0) return { code: "D", full: "Drafted / Keeper" };
+          const prevSpan = sIdx > 0 ? spans[sIdx - 1] : null;
+          if (prevSpan && prevSpan.ownerUid && prevSpan.ownerUid !== sp.ownerUid) {
+            return { code: "T", full: `Traded (Wk ${sp.startWk})` };
+          }
+          return { code: "FA", full: `Free Agent (Wk ${sp.startWk})` };
+        };
+
         const teamSpansSvg = spans.map((sp, sIdx) => {
           if (sp.isUnplayed) return "";
           const leftX = xForIdx(sp.startIdx) - stepW / 2 + 1;
@@ -17843,21 +17970,33 @@
           const isFA = !sp.ownerUid;
           const col = isFA ? { hex: "#8e9baa", soft: "rgba(123, 136, 150, 0.16)" } : getTeamColorForOwner(sp.ownerUid);
           const rawName = isFA ? "Free Agent" : sp.ownerName;
+          const acq = resolveSpanAcquisition(sp, sIdx);
+          const tagSuffix = acq.code ? ` (${acq.code})` : "";
 
           const maxChars = Math.max(2, Math.floor((boxW - 6) / 6.1));
-          const displayName = rawName.length > maxChars
-            ? (maxChars <= 3 ? rawName.slice(0, maxChars) : `${rawName.slice(0, maxChars - 1)}…`)
-            : rawName;
+          let displayText = rawName;
+          if (tagSuffix && boxW >= 46) {
+            const availNameChars = Math.max(2, maxChars - tagSuffix.length);
+            const truncName = rawName.length > availNameChars
+              ? (availNameChars <= 3 ? rawName.slice(0, availNameChars) : `${rawName.slice(0, availNameChars - 1)}…`)
+              : rawName;
+            displayText = `${truncName}${tagSuffix}`;
+          } else {
+            displayText = rawName.length > maxChars
+              ? (maxChars <= 3 ? rawName.slice(0, maxChars) : `${rawName.slice(0, maxChars - 1)}…`)
+              : rawName;
+          }
 
           const wkRangeTxt = sp.startWk === sp.endWk ? `Wk ${sp.startWk}` : `Wks ${sp.startWk}–${sp.endWk}`;
+          const titleTxt = `${rawName}${acq.full ? ` • ${acq.full}` : ""} (${wkRangeTxt})`;
           return `
             <g>
-              <title>${escXml(rawName)} (${wkRangeTxt})</title>
+              <title>${escXml(titleTxt)}</title>
               <rect x="${leftX.toFixed(1)}" y="${teamRowY}" width="${boxW.toFixed(1)}" height="${teamRowH}" rx="4"
                 fill="${col.soft}" stroke="${col.hex}" stroke-width="1.1" />
               <g clip-path="url(#pt_owner_clip_${sIdx})">
                 <text x="${centerX.toFixed(1)}" y="${(teamRowY + 14.5).toFixed(1)}" text-anchor="middle"
-                  fill="${isFA ? "#a2aebc" : col.hex}" font-size="10.5" font-weight="800" font-family="sans-serif">${escXml(displayName)}</text>
+                  fill="${isFA ? "#a2aebc" : col.hex}" font-size="10.5" font-weight="800" font-family="sans-serif">${escXml(displayText)}</text>
               </g>
             </g>
           `;
@@ -21338,13 +21477,58 @@
         return;
       }
 
-      // Deterministic jitter per (slot, fin) bucket so overlapping multi-year points remain visible & clickable
-      const bucketCounts = {};
-      const bucketIdx = {};
-      for (const pt of points) {
-        const k = `${pt.slot}_${pt.fin}`;
-        bucketCounts[k] = (bucketCounts[k] || 0) + 1;
+      // Compute average finishing position per draft slot for color coding
+      const slotAvgFin = {};
+      for (const sRow of slotRows) {
+        const sl = Number(sRow.slot || 0);
+        if (sl > 0 && Number.isFinite(Number(sRow.avgFinish))) {
+          slotAvgFin[sl] = Number(sRow.avgFinish);
+        }
       }
+
+      // Filter points by selected manager if one is chosen, then combine overlapping dots at each (slot, fin) intersection
+      const activePts = selectedMgrUid === "ALL"
+        ? points
+        : points.filter(pt => pt.uid === selectedMgrUid);
+
+      const cellMap = {};
+      for (const pt of activePts) {
+        const k = `${pt.slot}_${pt.fin}`;
+        if (!cellMap[k]) {
+          cellMap[k] = {
+            slot: pt.slot,
+            fin: pt.fin,
+            avgSlotFin: slotAvgFin[pt.slot] ?? pt.fin,
+            items: []
+          };
+        }
+        cellMap[k].items.push(pt);
+      }
+      const mergedCells = Object.values(cellMap).sort((a, b) => a.items.length - b.items.length);
+
+      const avgFinVals = Object.values(slotAvgFin).filter(v => Number.isFinite(v));
+      const minAvgFin = avgFinVals.length ? Math.min(...avgFinVals) : 1;
+      const maxAvgFin = avgFinVals.length ? Math.max(...avgFinVals) : maxFinish;
+
+      // Color gradient from emerald green (best avg finish) -> gold (middle) -> coral red (worst avg finish)
+      const colorForAvgFinish = (avgF) => {
+        const span = Math.max(0.5, maxAvgFin - minAvgFin);
+        const t = Math.max(0, Math.min(1, (avgF - minAvgFin) / span));
+        const lerp = (a, b, u) => Math.round(a + (b - a) * u);
+        let r, g, b;
+        if (t <= 0.5) {
+          const u = t * 2;
+          r = lerp(76, 224, u);
+          g = lerp(195, 179, u);
+          b = lerp(138, 84, u);
+        } else {
+          const u = (t - 0.5) * 2;
+          r = lerp(224, 229, u);
+          g = lerp(179, 115, u);
+          b = lerp(84, 115, u);
+        }
+        return `rgb(${r}, ${g}, ${b})`;
+      };
 
       const W = 720;
       const H = 370;
@@ -21359,7 +21543,6 @@
       const xForSlot = (sl) => padL + ((sl - 1) / (nTicks - 1)) * plotW;
       const yForFin = (fn) => padT + ((fn - 1) / (nTicks - 1)) * plotH;
 
-      // Grid lines & axis ticks (1..maxFinish; 1st place at top, last place at bottom)
       let gridSvg = "";
       for (let i = 1; i <= nTicks; i++) {
         const x = xForSlot(i).toFixed(1);
@@ -21370,7 +21553,6 @@
         gridSvg += `<text x="${padL - 8}" y="${Number(y) + 3.5}" text-anchor="end" fill="#a2aebc" font-size="10.5" font-weight="700" font-family="sans-serif">#${i}</text>`;
       }
 
-      // Diagonal reference line (Finish == Draft Slot): points above line outperformed draft slot
       const diagLineSvg = `
         <line x1="${xForSlot(1).toFixed(1)}" y1="${yForFin(1).toFixed(1)}"
               x2="${xForSlot(nTicks).toFixed(1)}" y2="${yForFin(nTicks).toFixed(1)}"
@@ -21379,67 +21561,38 @@
         <text x="${(padL + 6).toFixed(1)}" y="${(padT + plotH - 6).toFixed(1)}" text-anchor="start" fill="rgba(229, 115, 115, 0.75)" font-size="9.5" font-weight="700" font-family="sans-serif">▼ Underperformed Draft Slot</text>
       `;
 
-      // Draw dimmed points first, highlighted points on top
-      const orderedPts = [...points].sort((a, b) => {
-        const aHi = selectedMgrUid === "ALL" || a.uid === selectedMgrUid ? 1 : 0;
-        const bHi = selectedMgrUid === "ALL" || b.uid === selectedMgrUid ? 1 : 0;
-        return aHi - bHi;
-      });
+      const dotsSvg = mergedCells.map(cell => {
+        const cx = xForSlot(cell.slot).toFixed(1);
+        const cy = yForFin(cell.fin).toFixed(1);
+        const cnt = cell.items.length;
+        const r = Math.min(13.5, 5.5 + Math.sqrt(cnt) * 2.4).toFixed(1);
+        const fillCol = colorForAvgFinish(cell.avgSlotFin);
+        const diff = cell.slot - cell.fin;
+        const diffSign = diff > 0 ? `+${diff}` : `${diff}`;
+        const diffColor = diff > 0 ? "#4cc38a" : diff < 0 ? "#e57373" : "#a2aebc";
 
-      const dotsSvg = orderedPts.map(pt => {
-        const k = `${pt.slot}_${pt.fin}`;
-        const totalInCell = bucketCounts[k] || 1;
-        const idxInCell = bucketIdx[k] || 0;
-        bucketIdx[k] = idxInCell + 1;
+        const escTip = (s) => String(s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "\'");
+        const entriesList = cell.items
+          .sort((a, b) => Number(b.season) - Number(a.season))
+          .slice(0, 8)
+          .map(it => `${escTip(it.name)} (${it.season})`)
+          .join(", ") + (cnt > 8 ? ` +${cnt - 8} more` : "");
 
-        let jx = 0;
-        let jy = 0;
-        if (totalInCell > 1) {
-          const angle = (2 * Math.PI * idxInCell) / totalInCell;
-          const rad = Math.min(11, 4.5 + totalInCell * 1.1);
-          jx = Math.cos(angle) * rad;
-          jy = Math.sin(angle) * rad;
-        }
+        const tipHtml = `<strong>Draft ${formatOrdinalRank(cell.slot)} → Finish ${formatOrdinalRank(cell.fin)}</strong> (<span style="color:${diffColor}; font-weight:800;">${diffSign}</span>)<br/>Count: <strong>${cnt}</strong> • Slot Avg Finish: <strong>${cell.avgSlotFin.toFixed(2)}</strong><br/><span style="color:#a2aebc;">${entriesList}</span>`;
 
-        const cx = (xForSlot(pt.slot) + jx).toFixed(1);
-        const cy = (yForFin(pt.fin) + jy).toFixed(1);
-        const isHighlighted = selectedMgrUid === "ALL" || pt.uid === selectedMgrUid;
-        const r = selectedMgrUid !== "ALL" && pt.uid === selectedMgrUid ? 6.5 : 5.2;
-        const opacity = isHighlighted ? "0.92" : "0.14";
-        const stroke = selectedMgrUid !== "ALL" && pt.uid === selectedMgrUid ? "#ffffff" : "#161a1f";
-        const strokeW = selectedMgrUid !== "ALL" && pt.uid === selectedMgrUid ? "1.8" : "1.2";
-
-        const diffSign = pt.diff > 0 ? `+${pt.diff}` : `${pt.diff}`;
-        const diffColor = pt.diff > 0 ? "#4cc38a" : pt.diff < 0 ? "#e57373" : "#a2aebc";
-        const tipHtml = `<strong>${pt.name}</strong> (${pt.season})<br/>Drafted: <strong>${formatOrdinalRank(pt.slot)}</strong> • Finished: <strong>${formatOrdinalRank(pt.fin)}</strong> (<span style="color:${diffColor}; font-weight:800;">${diffSign}</span>)`;
-        const safeTipAttr = tipHtml.replace(/"/g, "&quot;");
-        const shortYr = `'${pt.season.slice(-2)}`;
-
-        const labelSvg = (selectedMgrUid !== "ALL" && pt.uid === selectedMgrUid)
-          ? `<text x="${cx}" y="${(Number(cy) - 8.5).toFixed(1)}" text-anchor="middle" fill="#ffffff" font-size="9" font-weight="800" font-family="sans-serif">${shortYr}</text>`
+        const countLabelSvg = cnt > 1
+          ? `<text x="${cx}" y="${(Number(cy) + 3.4).toFixed(1)}" text-anchor="middle" fill="#11161c" font-size="9.5" font-weight="900" font-family="sans-serif" style="pointer-events:none;">${cnt}</text>`
           : "";
 
         return `
           <g style="cursor:pointer;"
-             onmouseenter="showDraftScatterTip(event, '${safeTipAttr.replace(/'/g, "\'")}')"
-             onmousemove="showDraftScatterTip(event, '${safeTipAttr.replace(/'/g, "\'")}')"
+             onmouseenter="showDraftScatterTip(event, '${tipHtml}')"
+             onmousemove="showDraftScatterTip(event, '${tipHtml}')"
              onmouseleave="hideDraftScatterTip()"
-             onclick="showDraftScatterTip(event, '${safeTipAttr.replace(/'/g, "\'")}'); selectDraftScatterManager('${pt.uid}')">
-            <circle cx="${cx}" cy="${cy}" r="${r}" fill="${pt.color}" fill-opacity="${opacity}" stroke="${stroke}" stroke-width="${strokeW}" />
-            ${labelSvg}
+             onclick="showDraftScatterTip(event, '${tipHtml}')">
+            <circle cx="${cx}" cy="${cy}" r="${r}" fill="${fillCol}" fill-opacity="0.92" stroke="#161a1f" stroke-width="1.3" />
+            ${countLabelSvg}
           </g>
-        `;
-      }).join("");
-
-      const legendHtml = visibleManagers.map(m => {
-        const col = getTeamColorForOwner(m.user_id).hex;
-        const isActive = selectedMgrUid === m.user_id;
-        return `
-          <button type="button" class="rank-pill ${isActive ? "neon-active" : ""}" style="--pill-color:${col};"
-            onclick="selectDraftScatterManager('${m.user_id}')">
-            <span class="team-color-dot" style="background:${col};"></span>
-            <span>${formatManagerShortName(m.name)}</span>
-          </button>
         `;
       }).join("");
 
@@ -21450,11 +21603,19 @@
             ${gridSvg}
             ${diagLineSvg}
             ${dotsSvg}
-            <text x="${(padL + plotW / 2).toFixed(1)}" y="${H - 8}" text-anchor="middle" fill="#e6ebf0" font-size="11.5" font-weight="800" font-family="sans-serif">Draft Position (1st Pick → Last Pick)</text>
-            <text x="14" y="${(padT + plotH / 2).toFixed(1)}" text-anchor="middle" fill="#e6ebf0" font-size="11.5" font-weight="800" font-family="sans-serif" transform="rotate(-90 14 ${(padT + plotH / 2).toFixed(1)})">Finishing Position</text>
+            <text x="${(padL + plotW / 2).toFixed(1)}" y="${H - 8}" text-anchor="middle" fill="#e6ebf0" font-size="11.5" font-weight="800" font-family="sans-serif">Draft Position (Slot)</text>
+            <text x="14" y="${(padT + plotH / 2).toFixed(1)}" text-anchor="middle" fill="#e6ebf0" font-size="11.5" font-weight="800" font-family="sans-serif" transform="rotate(-90 14 ${(padT + plotH / 2).toFixed(1)})">Final Finishing Position</text>
           </svg>
         </div>
-        <div class="rank-legend-pills">${legendHtml}</div>
+        <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px; margin-top:7px; font-size:11px; color:var(--text-secondary);">
+          <span>Dot size &amp; number = combined occurrences at each Draft/Finish intersection.</span>
+          <span style="display:inline-flex; align-items:center; gap:6px;">
+            <span>Slot Avg Finish:</span>
+            <span style="color:#4cc38a; font-weight:700;">Best (${minAvgFin.toFixed(1)})</span>
+            <span style="display:inline-block; width:64px; height:8px; border-radius:4px; background:linear-gradient(90deg, #4cc38a, #e0b354, #e57373);"></span>
+            <span style="color:#e57373; font-weight:700;">Worst (${maxAvgFin.toFixed(1)})</span>
+          </span>
+        </div>
       `;
     }
 
@@ -27448,7 +27609,7 @@
     /* ==========================================================================
        RELEASE NOTES / CHANGELOG MODAL (AUTO-LOADS ./changelog.json WITH FALLBACK)
        ========================================================================== */
-    const DEFAULT_CHANGELOG_ENTRIES = [{"version": "V5.109", "title": "Standing Zip + Changelog Workflow", "category": "Workflow & Tooling", "changes": ["Established standing workflow to always include changelog.json inside the project zip archive alongside index.html and keep changelog entries updated with every software release.", "Verified clean syntax, zero duplicate declarations, and bundled changelog.json + index.html in league-ledger-v5.109-full-html.zip."]}, {"version": "V5.108", "title": "Top-Bar Release Notes & Importable Changelog", "category": "UI & Tooling", "changes": ["Made the top-bar version badge clickable to open a new Release Notes & Update History modal so league members can browse updates directly in the app.", "Added search filtering, Newest/Oldest order toggle, and one-click JSON export inside the Release Notes modal.", "Added external changelog.json auto-loading (with built-in offline fallback) so future update notes can be edited outside index.html and imported automatically on GitHub Pages."]}, {"version": "V5.107", "title": "Player Usage Scatter Hover & Click-to-Profile", "category": "Rosters", "changes": ["Upgraded scatter plot tooltips on Player Points vs. Roster / Start % to show player name, position, NFL team, fantasy manager, total points, healthy played-week PPG, roster %, and start % using index-based lookups (preventing apostrophe escaping bugs).", "Added an enlarged invisible hit target around each dot for smoother hovering.", "Wired clicking any scatter plot dot to open that player's full profile modal with their Actual vs. Projected weekly graph and game log."]}, {"version": "V5.106", "title": "Player Scatter Roster % & Start % Denominator Fix", "category": "Bug Fix", "changes": ["Fixed a multi-season denominator bug in Player Points vs. Roster / Start % where total league weeks were pooled across seasons (previously capping 100%-rostered players near 25%).", "Switched Roster % and Start % calculations to per-manager completed weeks (mgrTotalWeeks) for the selected season and week window."]}, {"version": "V5.105", "title": "Player Usage Scatter Time Windows & Sortable Table", "category": "Rosters", "changes": ["Added Season Year (All-Time or specific year) and Week Scope (Full Year, Last 3 Weeks, Last 5 Weeks, or any specific completed week) dropdowns to the top of the Player Points vs. Roster / Start % card.", "Added a sortable breakdown table directly beneath the scatter plot for sorting plotted players by Player, Manager, active Y-axis metric, active X-axis metric, or Played / Starts."]}, {"version": "V5.104", "title": "Player Points vs. Roster / Start % Scatter Plot", "category": "Rosters", "changes": ["Added the Player Points vs. Roster / Start % scatter plot card under the Rosters tab right after Position Pt Avg.", "Added selectable Y-axis metrics (Total Points Scored or Healthy Played-Week PPG excluding bye/inactive weeks) and selectable X-axis metrics (Roster % or Start %).", "Included Position and Manager filters plus clickable manager legend pills."]}, {"version": "V5.103", "title": "Finish vs. Draft Position Scatter Plot", "category": "Draft", "changes": ["Added the Finish vs. Draft Position Scatter plot card under the Draft tab right after Avg Finish vs Draft Pos.", "Plotted every team and season by Draft Slot (X) vs. Final Finishing Position (Y) with a diagonal parity line, radial jitter for overlapping points, Manager and Year filters, clickable legend pills, and hover/tap tooltips."]}, {"version": "V5.102", "title": "NFL Team Draft Tendency Matrix & Breakdown", "category": "Draft", "changes": ["Added the NFL Team Draft Tendency card under the Draft tab showing a Manager vs. NFL Team draft matrix with clickable column sorting and a Tot column.", "Added a sortable Draft Pick Breakdown list and dropdown filters for Position, NFL Team, Manager, Single Round, and Rounds 1–5."]}, {"version": "V5.101", "title": "Side-by-Side Player Comparison in Player Modal", "category": "Players", "changes": ["Added a player comparison search bar and active player chips inside the Player Weekly Breakdown modal.", "Enabled comparing two players side by side with dual weekly scoring series on the chart and paired game logs on desktop."]}, {"version": "V5.100", "title": "Built-In Default ESPN CORS Relay", "category": "ESPN Integration", "changes": ["Hardcoded the default Cloudflare Workers CORS relay URL into ESPN auth settings and pre-filled the relay input.", "Added automatic CORS relay fallback for browser ESPN fetches when direct requests are blocked."]}, {"version": "V5.99", "title": "Seasonal Progression Sankey & Rosters Renaming", "category": "Rosters", "changes": ["Added the Seasonal Progression card under the Rosters tab featuring an interactive Sankey acquisition-flow diagram (Draft, Waiver, Free Agent, Trade) and slot-by-slot final/current roster view.", "Renamed the Positions card to Position Pt Avg and added single-week Sleeper/ESPN projection fetch helpers."]}, {"version": "V5.98", "title": "Desktop Sub-Menu Polish, Effective Starters & Avg Finish Rank", "category": "UI & Analytics", "changes": ["Tightened the Desktop secondary sub-menu rail spacing with two-line text clamping and expanded inline Draft Board vertical scrolling.", "Added resolveEffectiveStartersForEntry fallback logic for lineup slot resolution and computed league-wide Avg Finish rankings for manager career views."]}, {"version": "V5.97", "title": "Projection Deviation Analytics & Gamble Log", "category": "Rosters", "changes": ["Added the Projection Deviation card under the Rosters tab tracking how often managers deviated from their projected optimal lineup, Beat/Lost gamble win %, PPG impact, range, and matchup flips (Decision Won / Would've Won).", "Added the Projection Deviation Log popup modal with Manager, Event Type, and Season filters.", "Removed the redundant topbar Home button."]}, {"version": "V5.96", "title": "Live In-Progress Week Handling & ESPN D/ST Resolution", "category": "Live Data & Bug Fix", "changes": ["Added isWeekComplete and isWeekInProgress helpers so incomplete live NFL weeks do not skew completed-week averages or standings.", "Added ensureMatchupLiveDataLoaded for live in-progress matchup box scores.", "Added resolveEspnDefTeamAbbr to cleanly resolve negative ESPN D/ST player IDs to NFL team abbreviations and names."]}, {"version": "V5.95", "title": "Weekly Extremes Percentages & Pre-2018 Box Score Guards", "category": "Analytics & Bug Fix", "changes": ["Added total-weeks tracking and hover tooltips showing 1st/last-place weekly finish percentages in 1st & Last Place Scoring Finishes.", "Added hasPlayers guards in Matchup Box Score modals so pre-2018 historical seasons without player-level box scores display clean dashes instead of 0.0 Max PF / Bench / Efficiency and hide empty Moving Graph buttons."]}, {"version": "V5.94", "title": "Rivalry Matrix Fixed Grid & Manager Overview Header", "category": "UI & Layout", "changes": ["Converted the Desktop Rivalry Matrix table to a fixed-layout uniform grid with consistent cell heights, centered headers, and ellipsis truncation for clean alignment.", "Centered the Manager Overview and Accolades header and selector layout on Desktop."]}, {"version": "V5.93", "title": "Draft Tab Streamlining & Concise Sub-Menu Titles", "category": "Draft & UI", "changes": ["Shortened Draft tab card titles for cleaner Desktop sub-menu navigation (Draftboard, Draft Retention, Avg Finish vs Draft Pos, Draft Breakdown by Manager, Best Sleepers, Typ Mngr Draft Strategy, Avg First Picks).", "Removed the redundant Draft Position vs. Finish Heatmap card to streamline the Draft tab."]}, {"version": "V5.92", "title": "Baseline Archived Build in Current Workspace", "category": "Archive Baseline", "changes": ["Earliest archived build retained in this workspace container (includes Desktop Command-Center sidebar + secondary sub-menu rail, inline Desktop Draft Board, Rivalry Matrix, Add/Drop Overview, Manager Overview, and Moving Matchup Graph).", "Note: V5.88–V5.91 archive files were rotated out of the container before this export; you can append those earlier notes directly in changelog.json."]}];
+    const DEFAULT_CHANGELOG_ENTRIES = [{"version": "V5.110", "title": "Desktop Dropdown Fix, Merged Draft Scatter, Usage Scatter Spread, Sankey & Player Log Tags", "category": "UI & Analytics", "changes": ["Fixed desktop <select> dropdowns not expanding by removing permanent will-change compositing layers on tab panels, setting overflow-x: visible on the desktop container, and avoiding CSS zoom: 1 at 100% scale.", "Updated Finish vs. Draft Position Scatter to combine overlapping dots at each (Draft Slot, Final Finish) intersection with scaled dot sizes, count labels inside merged dots, color-coding by each draft slot's average finishing position, and a compact gradient legend instead of manager pills.", "Defaulted Player Points vs. Roster / Start % scatter plot to the current season and added deterministic horizontal spread so players at discrete week fractions no longer stack in rigid vertical columns.", "Fixed Seasonal Progression Sankey falsely flagging players as Unlogged by incorporating commissioner transactions plus weekly timeline inference (Week 1 Draft/Keeper, prior-owner Trade, or FA/Waiver).", "Added minimal inline acquisition indicators—(D) Draft, (W) Waiver, (FA) Free Agent, (T) Trade—on the ownership bar inside the individual player weekly scoring log popup."]}, {"version": "V5.109", "title": "Standing Zip + Changelog Workflow", "category": "Workflow & Tooling", "changes": ["Established standing workflow to always include changelog.json inside the project zip archive alongside index.html and keep changelog entries updated with every software release.", "Verified clean syntax, zero duplicate declarations, and bundled changelog.json + index.html in league-ledger-v5.109-full-html.zip."]}, {"version": "V5.108", "title": "Top-Bar Release Notes & Importable Changelog", "category": "UI & Tooling", "changes": ["Made the top-bar version badge clickable to open a new Release Notes & Update History modal so league members can browse updates directly in the app.", "Added search filtering, Newest/Oldest order toggle, and one-click JSON export inside the Release Notes modal.", "Added external changelog.json auto-loading (with built-in offline fallback) so future update notes can be edited outside index.html and imported automatically on GitHub Pages."]}, {"version": "V5.107", "title": "Player Usage Scatter Hover & Click-to-Profile", "category": "Rosters", "changes": ["Upgraded scatter plot tooltips on Player Points vs. Roster / Start % to show player name, position, NFL team, fantasy manager, total points, healthy played-week PPG, roster %, and start % using index-based lookups (preventing apostrophe escaping bugs).", "Added an enlarged invisible hit target around each dot for smoother hovering.", "Wired clicking any scatter plot dot to open that player's full profile modal with their Actual vs. Projected weekly graph and game log."]}, {"version": "V5.106", "title": "Player Scatter Roster % & Start % Denominator Fix", "category": "Bug Fix", "changes": ["Fixed a multi-season denominator bug in Player Points vs. Roster / Start % where total league weeks were pooled across seasons (previously capping 100%-rostered players near 25%).", "Switched Roster % and Start % calculations to per-manager completed weeks (mgrTotalWeeks) for the selected season and week window."]}, {"version": "V5.105", "title": "Player Usage Scatter Time Windows & Sortable Table", "category": "Rosters", "changes": ["Added Season Year (All-Time or specific year) and Week Scope (Full Year, Last 3 Weeks, Last 5 Weeks, or any specific completed week) dropdowns to the top of the Player Points vs. Roster / Start % card.", "Added a sortable breakdown table directly beneath the scatter plot for sorting plotted players by Player, Manager, active Y-axis metric, active X-axis metric, or Played / Starts."]}, {"version": "V5.104", "title": "Player Points vs. Roster / Start % Scatter Plot", "category": "Rosters", "changes": ["Added the Player Points vs. Roster / Start % scatter plot card under the Rosters tab right after Position Pt Avg.", "Added selectable Y-axis metrics (Total Points Scored or Healthy Played-Week PPG excluding bye/inactive weeks) and selectable X-axis metrics (Roster % or Start %).", "Included Position and Manager filters plus clickable manager legend pills."]}, {"version": "V5.103", "title": "Finish vs. Draft Position Scatter Plot", "category": "Draft", "changes": ["Added the Finish vs. Draft Position Scatter plot card under the Draft tab right after Avg Finish vs Draft Pos.", "Plotted every team and season by Draft Slot (X) vs. Final Finishing Position (Y) with a diagonal parity line, radial jitter for overlapping points, Manager and Year filters, clickable legend pills, and hover/tap tooltips."]}, {"version": "V5.102", "title": "NFL Team Draft Tendency Matrix & Breakdown", "category": "Draft", "changes": ["Added the NFL Team Draft Tendency card under the Draft tab showing a Manager vs. NFL Team draft matrix with clickable column sorting and a Tot column.", "Added a sortable Draft Pick Breakdown list and dropdown filters for Position, NFL Team, Manager, Single Round, and Rounds 1–5."]}, {"version": "V5.101", "title": "Side-by-Side Player Comparison in Player Modal", "category": "Players", "changes": ["Added a player comparison search bar and active player chips inside the Player Weekly Breakdown modal.", "Enabled comparing two players side by side with dual weekly scoring series on the chart and paired game logs on desktop."]}, {"version": "V5.100", "title": "Built-In Default ESPN CORS Relay", "category": "ESPN Integration", "changes": ["Hardcoded the default Cloudflare Workers CORS relay URL into ESPN auth settings and pre-filled the relay input.", "Added automatic CORS relay fallback for browser ESPN fetches when direct requests are blocked."]}, {"version": "V5.99", "title": "Seasonal Progression Sankey & Rosters Renaming", "category": "Rosters", "changes": ["Added the Seasonal Progression card under the Rosters tab featuring an interactive Sankey acquisition-flow diagram (Draft, Waiver, Free Agent, Trade) and slot-by-slot final/current roster view.", "Renamed the Positions card to Position Pt Avg and added single-week Sleeper/ESPN projection fetch helpers."]}, {"version": "V5.98", "title": "Desktop Sub-Menu Polish, Effective Starters & Avg Finish Rank", "category": "UI & Analytics", "changes": ["Tightened the Desktop secondary sub-menu rail spacing with two-line text clamping and expanded inline Draft Board vertical scrolling.", "Added resolveEffectiveStartersForEntry fallback logic for lineup slot resolution and computed league-wide Avg Finish rankings for manager career views."]}, {"version": "V5.97", "title": "Projection Deviation Analytics & Gamble Log", "category": "Rosters", "changes": ["Added the Projection Deviation card under the Rosters tab tracking how often managers deviated from their projected optimal lineup, Beat/Lost gamble win %, PPG impact, range, and matchup flips (Decision Won / Would've Won).", "Added the Projection Deviation Log popup modal with Manager, Event Type, and Season filters.", "Removed the redundant topbar Home button."]}, {"version": "V5.96", "title": "Live In-Progress Week Handling & ESPN D/ST Resolution", "category": "Live Data & Bug Fix", "changes": ["Added isWeekComplete and isWeekInProgress helpers so incomplete live NFL weeks do not skew completed-week averages or standings.", "Added ensureMatchupLiveDataLoaded for live in-progress matchup box scores.", "Added resolveEspnDefTeamAbbr to cleanly resolve negative ESPN D/ST player IDs to NFL team abbreviations and names."]}, {"version": "V5.95", "title": "Weekly Extremes Percentages & Pre-2018 Box Score Guards", "category": "Analytics & Bug Fix", "changes": ["Added total-weeks tracking and hover tooltips showing 1st/last-place weekly finish percentages in 1st & Last Place Scoring Finishes.", "Added hasPlayers guards in Matchup Box Score modals so pre-2018 historical seasons without player-level box scores display clean dashes instead of 0.0 Max PF / Bench / Efficiency and hide empty Moving Graph buttons."]}, {"version": "V5.94", "title": "Rivalry Matrix Fixed Grid & Manager Overview Header", "category": "UI & Layout", "changes": ["Converted the Desktop Rivalry Matrix table to a fixed-layout uniform grid with consistent cell heights, centered headers, and ellipsis truncation for clean alignment.", "Centered the Manager Overview and Accolades header and selector layout on Desktop."]}, {"version": "V5.93", "title": "Draft Tab Streamlining & Concise Sub-Menu Titles", "category": "Draft & UI", "changes": ["Shortened Draft tab card titles for cleaner Desktop sub-menu navigation (Draftboard, Draft Retention, Avg Finish vs Draft Pos, Draft Breakdown by Manager, Best Sleepers, Typ Mngr Draft Strategy, Avg First Picks).", "Removed the redundant Draft Position vs. Finish Heatmap card to streamline the Draft tab."]}, {"version": "V5.92", "title": "Baseline Archived Build in Current Workspace", "category": "Archive Baseline", "changes": ["Earliest archived build retained in this workspace container (includes Desktop Command-Center sidebar + secondary sub-menu rail, inline Desktop Draft Board, Rivalry Matrix, Add/Drop Overview, Manager Overview, and Moving Matchup Graph).", "Note: V5.88–V5.91 archive files were rotated out of the container before this export; you can append those earlier notes directly in changelog.json."]}];
     let loadedChangelogEntries = DEFAULT_CHANGELOG_ENTRIES;
     let changelogExternalChecked = false;
 
