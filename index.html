@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="League Ledger" />
-  <title>League Ledger V5.101 — Multi-Season Analytics</title>
+  <title>League Ledger V5.105 — Multi-Season Analytics</title>
   <style>
     :root {
       color-scheme: dark;
@@ -3618,6 +3618,84 @@
       }
     }
 
+
+    .nfl-tendency-matrix-wrap {
+      width: 100%;
+      overflow-x: auto;
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      background: var(--bg-canvas);
+      margin-bottom: 12px;
+      -webkit-overflow-scrolling: touch;
+    }
+    table.nfl-tendency-matrix-table {
+      border-collapse: separate;
+      border-spacing: 0;
+      width: max-content;
+      min-width: 100%;
+      font-size: 11.5px;
+      font-variant-numeric: tabular-nums;
+    }
+    table.nfl-tendency-matrix-table th {
+      background: var(--bg-subtle);
+      color: var(--text-secondary);
+      font-size: 10px;
+      font-weight: 800;
+      padding: 6px 5px;
+      text-align: center;
+      border-bottom: 1px solid var(--border-strong);
+      border-right: 1px solid var(--border);
+      cursor: pointer;
+      white-space: nowrap;
+      min-width: 38px;
+    }
+    table.nfl-tendency-matrix-table th.ntm-mgr-hdr {
+      position: sticky;
+      left: 0;
+      z-index: 5;
+      text-align: left;
+      min-width: 118px;
+      background: var(--bg-surface);
+      color: var(--text-primary);
+      border-right: 1px solid var(--border-strong);
+    }
+    table.nfl-tendency-matrix-table td.ntm-mgr-cell {
+      position: sticky;
+      left: 0;
+      z-index: 3;
+      background: var(--bg-surface);
+      padding: 6px 7px;
+      border-bottom: 1px solid var(--border);
+      border-right: 1px solid var(--border-strong);
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    table.nfl-tendency-matrix-table td.ntm-val-cell {
+      text-align: center;
+      padding: 6px 4px;
+      border-bottom: 1px solid var(--border);
+      border-right: 1px solid var(--border);
+      font-weight: 700;
+    }
+    .nfl-tendency-filter-row {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 7px;
+      margin-bottom: 10px;
+    }
+    @media (min-width: 720px) {
+      .nfl-tendency-filter-row {
+        grid-template-columns: repeat(6, minmax(0, 1fr));
+      }
+    }
+    .nfl-tendency-list-wrap {
+      max-height: 360px;
+      overflow-y: auto;
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      background: var(--bg-canvas);
+    }
+
     .hidden { display: none !important; }
   </style>
 </head>
@@ -3625,7 +3703,7 @@
 
   <div class="app-top-banner" id="topAppBanner">
     <span>League Ledger</span>
-    <span class="version-pill" id="appVersionBadge">V5.101 Beta Build</span>
+    <span class="version-pill" id="appVersionBadge">V5.105 Beta Build</span>
   </div>
 
   <div id="loadingSplashScreen" class="loading-splash hidden" role="status" aria-live="polite">
@@ -3967,6 +4045,49 @@
             </table>
           </div>
         </div>
+        <!-- Card 1A-2: Player Points vs. Roster / Start % Scatter Plot -->
+        <div class="card" id="positionsPlayerScatterCard" data-subnav-title="Player Usage Scatter">
+          <div class="card-header">
+            <div>
+              <div class="card-title">Player Points vs. Roster / Start %</div>
+              <div style="font-size:11.5px; color:var(--text-secondary);" id="positionsPlayerScatterSub">
+                Filter by season year, full year, last 3/5 weeks, or a specific week, and sort plotted players below.
+              </div>
+            </div>
+            <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
+              <select id="posScatterYearSelect" onchange="onPosScatterYearChange()" aria-label="Scatter Season Year">
+                <option value="ALL">All-Time</option>
+              </select>
+              <select id="posScatterWeekSelect" onchange="renderPositionsPlayerScatter()" aria-label="Scatter Week Scope">
+                <option value="FULL" selected>Full Year</option>
+                <option value="LAST_3">Last 3 Weeks</option>
+                <option value="LAST_5">Last 5 Weeks</option>
+              </select>
+              <select id="posScatterYSelect" onchange="renderPositionsPlayerScatter()" aria-label="Y-Axis Metric">
+                <option value="TOTAL_PTS" selected>Y: Total Points</option>
+                <option value="AVG_PLAYED_PTS">Y: Avg Pts (Played Wks)</option>
+              </select>
+              <select id="posScatterXSelect" onchange="renderPositionsPlayerScatter()" aria-label="X-Axis Metric">
+                <option value="ROSTER_PCT" selected>X: Roster %</option>
+                <option value="START_PCT">X: Start %</option>
+              </select>
+              <select id="posScatterPosFilter" onchange="renderPositionsPlayerScatter()" aria-label="Filter Position">
+                <option value="ALL">All Pos</option>
+                <option value="QB">QB</option>
+                <option value="RB">RB</option>
+                <option value="WR">WR</option>
+                <option value="TE">TE</option>
+                <option value="K">K</option>
+                <option value="DEF">DEF</option>
+              </select>
+              <select id="posScatterManagerFilter" onchange="renderPositionsPlayerScatter()" aria-label="Filter Manager">
+                <option value="ALL">All Managers</option>
+              </select>
+            </div>
+          </div>
+          <div id="positionsPlayerScatterArea"></div>
+        </div>
+
         <!-- Card 1B: Seasonal Progression (Sankey Acquisition Flow + Vertical Final Roster) -->
         <div class="card" id="seasonalProgressionCard" data-subnav-title="Seasonal Progression">
           <div class="card-header">
@@ -4454,6 +4575,27 @@
           </div>
         </div>
 
+        <!-- Card 2B-2: Finishing Position vs Draft Position Scatter Plot -->
+        <div class="card" id="draftFinishScatterCard" data-subnav-title="Finish vs Draft Scatter">
+          <div class="card-header">
+            <div>
+              <div class="card-title">Finish vs. Draft Position Scatter</div>
+              <div style="font-size:11.5px; color:var(--text-secondary);">
+                Every team and season plotted by Draft Slot (X) vs. Final Finishing Position (Y) with diagonal parity line and manager filter.
+              </div>
+            </div>
+            <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
+              <select id="draftScatterManagerFilter" onchange="renderDraftFinishScatterPlot()" aria-label="Highlight Manager">
+                <option value="ALL">All Managers</option>
+              </select>
+              <select id="draftScatterYearFilter" onchange="renderDraftFinishScatterPlot()" aria-label="Filter Scatter Year">
+                <option value="ALL">All Years</option>
+              </select>
+            </div>
+          </div>
+          <div id="draftFinishScatterArea"></div>
+        </div>
+
         <!-- Card 2B-3: Manager History by Draft Position -->
         <div class="card" id="draftSlotManagerMatrixCard">
           <div class="card-header">
@@ -4679,6 +4821,87 @@
                 </tr>
               </thead>
               <tbody id="draftNextMoveBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Card 7D: NFL Team Draft Tendency -->
+        <div class="card" id="nflTeamDraftTendencyCard" data-subnav-title="NFL Team Tendency">
+          <div class="card-header">
+            <div>
+              <div class="card-title">NFL Team Draft Tendency</div>
+              <div style="font-size:11.5px; color:var(--text-secondary);">
+                Managers on the Y axis vs. NFL teams across the top showing how many times each manager drafted a player from each NFL team.
+              </div>
+            </div>
+            <span class="badge badge-neutral" id="nflTeamTendencySpanBadge">All-Time</span>
+          </div>
+
+          <div class="nfl-tendency-filter-row">
+            <select id="nflTendencySortBySelect" onchange="renderNflTeamDraftTendency()" aria-label="Sort List By">
+              <option value="MANAGER_ASC" selected>Sort: Manager</option>
+              <option value="NFL_TEAM_ASC">Sort: NFL Team</option>
+              <option value="POS_ASC">Sort: Position</option>
+              <option value="ROUND_ASC">Sort: Round</option>
+              <option value="COUNT_DESC">Sort: Most Drafted</option>
+            </select>
+
+            <select id="nflTendencyPosFilter" onchange="renderNflTeamDraftTendency()" aria-label="Filter Position">
+              <option value="ALL">Pos: All</option>
+              <option value="QB">QB</option>
+              <option value="RB">RB</option>
+              <option value="WR">WR</option>
+              <option value="TE">TE</option>
+              <option value="K">K</option>
+              <option value="DEF">DEF</option>
+            </select>
+
+            <select id="nflTendencyNflTeamFilter" onchange="renderNflTeamDraftTendency()" aria-label="Filter NFL Team">
+              <option value="ALL">NFL Team: All</option>
+            </select>
+
+            <select id="nflTendencyManagerFilter" onchange="renderNflTeamDraftTendency()" aria-label="Filter Manager">
+              <option value="ALL">Manager: All</option>
+            </select>
+
+            <select id="nflTendencySingleRoundFilter" onchange="onNflTendencySingleRoundChange()" aria-label="Single Round Filter">
+              <option value="ALL">Single Rd: Any</option>
+            </select>
+
+            <select id="nflTendencyRds1To5Filter" onchange="onNflTendencyRds1To5Change()" aria-label="Rounds 1 Through 5 Filter">
+              <option value="ALL">Rds 1–5: All</option>
+              <option value="1-5">Rds 1–5 Combined</option>
+              <option value="1">Round 1 Only</option>
+              <option value="2">Round 2 Only</option>
+              <option value="3">Round 3 Only</option>
+              <option value="4">Round 4 Only</option>
+              <option value="5">Round 5 Only</option>
+            </select>
+          </div>
+
+          <div class="nfl-tendency-matrix-wrap">
+            <table class="nfl-tendency-matrix-table" id="nflTeamDraftMatrixTable">
+              <thead id="nflTeamDraftMatrixHead"></thead>
+              <tbody id="nflTeamDraftMatrixBody"></tbody>
+            </table>
+          </div>
+
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:6px; flex-wrap:wrap;">
+            <span style="font-size:11px; font-weight:800; text-transform:uppercase; color:var(--text-secondary);">Draft Pick Breakdown List</span>
+            <span class="badge badge-neutral" id="nflTendencyListCountBadge">0 Entries</span>
+          </div>
+          <div class="nfl-tendency-list-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th onclick="setNflTendencySort('MANAGER_ASC')">Manager</th>
+                  <th style="text-align:center;" onclick="setNflTendencySort('NFL_TEAM_ASC')">NFL Team</th>
+                  <th style="text-align:center;" onclick="setNflTendencySort('POS_ASC')">Pos</th>
+                  <th style="text-align:center;" onclick="setNflTendencySort('ROUND_ASC')">Rd</th>
+                  <th class="num" onclick="setNflTendencySort('COUNT_DESC')">Times Drafted</th>
+                </tr>
+              </thead>
+              <tbody id="nflTendencyListBody"></tbody>
             </table>
           </div>
         </div>
@@ -5588,7 +5811,7 @@
     /* ==========================================================================
        1. HARDCODED LEAGUE ID, CACHE KEYS & AUTOMATIC THEME SYNC
        ========================================================================== */
-    const APP_VERSION = "V5.101";
+    const APP_VERSION = "V5.105";
     const CUSTOM_RULES_LEAGUE_ID = "";
     const TALLY_FEEDBACK_URL = "https://tally.so/r/Vp0dxE";
     const SLEEPER_BASE = "https://api.sleeper.app/v1";
@@ -13957,6 +14180,401 @@
       `;
 
       document.getElementById("positionsBody").innerHTML = posHtml + summaryRow;
+      renderPositionsPlayerScatter(filter);
+    }
+
+    function showPosScatterTip(evt, text) {
+      const tip = document.getElementById("posScatterHoverTip");
+      const wrap = document.getElementById("posScatterSvgWrap");
+      if (!tip || !wrap) return;
+      tip.innerHTML = text;
+      tip.classList.remove("hidden");
+      const rect = wrap.getBoundingClientRect();
+      const relX = (evt.clientX || (rect.left + rect.width / 2)) - rect.left;
+      const relY = (evt.clientY || (rect.top + 30)) - rect.top;
+      const tipW = tip.offsetWidth || 220;
+      const leftPos = Math.max(6, Math.min(rect.width - tipW - 6, relX - tipW / 2));
+      const topPos = Math.max(6, relY - 52);
+      tip.style.left = `${leftPos}px`;
+      tip.style.top = `${topPos}px`;
+    }
+
+    function hidePosScatterTip() {
+      const tip = document.getElementById("posScatterHoverTip");
+      if (tip) tip.classList.add("hidden");
+    }
+
+    function selectPosScatterManager(uid) {
+      const sel = document.getElementById("posScatterManagerFilter");
+      if (!sel) return;
+      sel.value = (sel.value === uid) ? "ALL" : uid;
+      renderPositionsPlayerScatter();
+    }
+
+    let posScatterTableSort = { col: "yVal", dir: "desc" };
+
+    function onPosScatterYearChange() {
+      const yrSel = document.getElementById("posScatterYearSelect");
+      const wkSel = document.getElementById("posScatterWeekSelect");
+      if (yrSel && yrSel.value === "ALL" && wkSel && /^WK_\d+$/.test(wkSel.value)) {
+        wkSel.value = "FULL";
+      }
+      renderPositionsPlayerScatter();
+    }
+
+    function sortPosScatterTable(colKey) {
+      if (posScatterTableSort.col === colKey) {
+        posScatterTableSort.dir = posScatterTableSort.dir === "desc" ? "asc" : "desc";
+      } else {
+        posScatterTableSort.col = colKey;
+        posScatterTableSort.dir = (colKey === "name" || colKey === "managerName" || colKey === "pos") ? "asc" : "desc";
+      }
+      renderPositionsPlayerScatter();
+    }
+
+    function computePositionsPlayerScatterData(seasonFilter, weekScope = "FULL") {
+      return memoCompute(`posPlayerScatter_${seasonFilter}_${weekScope}`, () => {
+        const targetSeasons = seasonFilter === "ALL"
+          ? (appData.seasons || [])
+          : (appData.seasons || []).filter(s => String(s.season) === String(seasonFilter));
+
+        let totalLeagueWeeks = 0;
+        const playerAgg = {}; // `${uid}|${pid}` -> stats
+
+        for (const s of targetSeasons) {
+          let completedWks = Object.keys(s.matchups_by_week || {})
+            .map(Number)
+            .filter(w => isWeekComplete(s, w) && (s.matchups_by_week[String(w)] || []).some(e => Number(e.points || 0) > 0))
+            .sort((a, b) => a - b);
+
+          if (weekScope === "LAST_3") {
+            completedWks = completedWks.slice(-3);
+          } else if (weekScope === "LAST_5") {
+            completedWks = completedWks.slice(-5);
+          } else if (/^WK_(\d+)$/.test(weekScope)) {
+            const targetWk = Number(weekScope.slice(3));
+            completedWks = completedWks.filter(w => w === targetWk);
+          }
+
+          totalLeagueWeeks += completedWks.length;
+
+          const activeNflTeamsByWk = {};
+          for (const wk of completedWks) {
+            const set = new Set();
+            for (const e of (s.matchups_by_week[String(wk)] || [])) {
+              for (const [pId, pVal] of Object.entries(e.players_points || {})) {
+                if (Number(pVal || 0) !== 0) {
+                  const tm = getPlayerNflTeam(pId);
+                  if (tm) set.add(tm);
+                }
+              }
+            }
+            activeNflTeamsByWk[wk] = set;
+          }
+
+          for (const wk of completedWks) {
+            const entries = s.matchups_by_week[String(wk)] || [];
+            const playingTeams = appData.playingTeamsBySeasonWeek?.[`${s.season}_${wk}`];
+
+            for (const e of entries) {
+              const uid = e.owner_id;
+              if (!uid) continue;
+              const startersSet = new Set((e.starters || []).filter(p => !isEmptyLineupSlotPid(p)));
+              const rosterIds = [...new Set([
+                ...(Array.isArray(e.players) ? e.players : []),
+                ...Object.keys(e.players_points || {})
+              ])].filter(p => !isEmptyLineupSlotPid(p));
+
+              for (const pid of rosterIds) {
+                const pos = String(getPlayerPos(pid) || "OTHER").toUpperCase();
+                if (!["QB", "RB", "WR", "TE", "K", "DEF"].includes(pos)) continue;
+
+                const pts = Number(e.players_points?.[pid] || 0);
+                const isStarted = startersSet.has(pid);
+
+                const nflTm = getPlayerNflTeam(pid);
+                let isBye = false;
+                if (nflTm && wk <= 18) {
+                  if (Array.isArray(playingTeams) && playingTeams.length >= 20) {
+                    isBye = !playingTeams.includes(nflTm);
+                  } else if (activeNflTeamsByWk[wk] && activeNflTeamsByWk[wk].size >= 16) {
+                    isBye = !activeNflTeamsByWk[wk].has(nflTm);
+                  }
+                }
+                const playedThisWeek = !isBye && (pts !== 0 || isStarted);
+
+                const key = `${uid}|${pid}`;
+                if (!playerAgg[key]) {
+                  playerAgg[key] = {
+                    uid,
+                    pid,
+                    name: getPlayerNameOnly(pid),
+                    pos,
+                    nflTeam: nflTm,
+                    rosteredWeeks: 0,
+                    startedWeeks: 0,
+                    playedWeeks: 0,
+                    totalPts: 0,
+                    playedPts: 0
+                  };
+                }
+                const rec = playerAgg[key];
+                rec.rosteredWeeks += 1;
+                if (isStarted) rec.startedWeeks += 1;
+                rec.totalPts += pts;
+                if (playedThisWeek) {
+                  rec.playedWeeks += 1;
+                  rec.playedPts += pts;
+                }
+              }
+            }
+          }
+        }
+
+        const denomWeeks = Math.max(1, totalLeagueWeeks);
+        const rows = Object.values(playerAgg).map(r => ({
+          ...r,
+          rosterPct: Math.min(100, (r.rosteredWeeks / denomWeeks) * 100),
+          startPct: Math.min(100, (r.startedWeeks / denomWeeks) * 100),
+          avgPlayedPts: r.playedWeeks > 0 ? (r.playedPts / r.playedWeeks) : 0
+        }));
+
+        return { rows, totalLeagueWeeks: denomWeeks };
+      });
+    }
+
+    function renderPositionsPlayerScatter(seasonFilterOverride) {
+      const areaEl = document.getElementById("positionsPlayerScatterArea");
+      if (!areaEl) return;
+
+      const yrSel = document.getElementById("posScatterYearSelect");
+      const wkSel = document.getElementById("posScatterWeekSelect");
+      const allSeasonYrs = [...(appData.seasons || [])].map(s => String(s.season)).reverse();
+
+      if (yrSel) {
+        const prevYr = yrSel.value || "";
+        yrSel.innerHTML = `<option value="ALL">All-Time</option>` +
+          allSeasonYrs.map(y => `<option value="${y}">${y}</option>`).join("");
+        if (seasonFilterOverride !== undefined && Array.from(yrSel.options).some(o => o.value === String(seasonFilterOverride))) {
+          yrSel.value = String(seasonFilterOverride);
+        } else if (prevYr && Array.from(yrSel.options).some(o => o.value === prevYr)) {
+          yrSel.value = prevYr;
+        } else {
+          const globalYr = getPositionsFilterSeason();
+          yrSel.value = Array.from(yrSel.options).some(o => o.value === String(globalYr)) ? String(globalYr) : "ALL";
+        }
+      }
+
+      const filter = yrSel ? yrSel.value : (seasonFilterOverride || getPositionsFilterSeason());
+
+      if (wkSel) {
+        const prevWk = wkSel.value || "FULL";
+        const seasonObj = filter !== "ALL"
+          ? (appData.seasons || []).find(s => String(s.season) === String(filter))
+          : null;
+        const availableWks = seasonObj
+          ? Object.keys(seasonObj.matchups_by_week || {})
+              .map(Number)
+              .filter(w => isWeekComplete(seasonObj, w) && (seasonObj.matchups_by_week[String(w)] || []).some(e => Number(e.points || 0) > 0))
+              .sort((a, b) => a - b)
+          : Array.from({ length: 18 }, (_, i) => i + 1);
+
+        wkSel.innerHTML = `
+          <option value="FULL">Full Year</option>
+          <option value="LAST_3">Last 3 Weeks</option>
+          <option value="LAST_5">Last 5 Weeks</option>
+          ${availableWks.map(w => `<option value="WK_${w}">Week ${w}</option>`).join("")}
+        `;
+        wkSel.value = Array.from(wkSel.options).some(o => o.value === prevWk) ? prevWk : "FULL";
+      }
+
+      const weekScope = wkSel ? wkSel.value : "FULL";
+      const yMode = document.getElementById("posScatterYSelect")?.value || "TOTAL_PTS";
+      const xMode = document.getElementById("posScatterXSelect")?.value || "ROSTER_PCT";
+      const posFilter = document.getElementById("posScatterPosFilter")?.value || "ALL";
+      const mgrSel = document.getElementById("posScatterManagerFilter");
+
+      const { rows } = computePositionsPlayerScatterData(filter, weekScope);
+
+      const eligibleManagers = Object.values(appData.managers || {})
+        .filter(m => isIncludedTeam(m.user_id))
+        .sort((a, b) => String(a.name || "").localeCompare(String(b.name || "")));
+
+      if (mgrSel) {
+        const prevMgr = mgrSel.value || "ALL";
+        mgrSel.innerHTML = `<option value="ALL">All Managers</option>` +
+          eligibleManagers.map(m => `<option value="${m.user_id}">${m.name}</option>`).join("");
+        mgrSel.value = Array.from(mgrSel.options).some(o => o.value === prevMgr) ? prevMgr : "ALL";
+      }
+
+      const selectedMgrUid = mgrSel ? mgrSel.value : "ALL";
+
+      const visibleRows = rows.filter(r => {
+        if (!isIncludedTeam(r.uid)) return false;
+        if (posFilter !== "ALL" && r.pos !== posFilter) return false;
+        if (yMode === "AVG_PLAYED_PTS" && r.playedWeeks <= 0) return false;
+        return r.rosteredWeeks > 0;
+      });
+
+      if (visibleRows.length === 0) {
+        areaEl.innerHTML = `<p style="font-size:12px; color:var(--text-secondary);">No player roster/point data available for this selection.</p>`;
+        return;
+      }
+
+      const points = visibleRows.map(r => {
+        const xVal = xMode === "START_PCT" ? r.startPct : r.rosterPct;
+        const yVal = yMode === "AVG_PLAYED_PTS" ? r.avgPlayedPts : r.totalPts;
+        const meta = getManagerMeta(r.uid);
+        const col = getTeamColorForOwner(r.uid);
+        return {
+          ...r,
+          xVal,
+          yVal,
+          managerName: meta.name,
+          color: col.hex
+        };
+      });
+
+      const W = 720;
+      const H = 370;
+      const padL = 54;
+      const padR = 24;
+      const padT = 22;
+      const padB = 46;
+      const plotW = W - padL - padR;
+      const plotH = H - padT - padB;
+
+      const rawMaxY = Math.max(10, ...points.map(p => p.yVal));
+      const yStep = yMode === "AVG_PLAYED_PTS" ? 5 : (rawMaxY > 250 ? 50 : 25);
+      const maxY = Math.ceil((rawMaxY * 1.06) / yStep) * yStep;
+      const minY = 0;
+
+      const xForPct = (pct) => padL + (Math.max(0, Math.min(100, pct)) / 100) * plotW;
+      const yForVal = (val) => padT + plotH - ((val - minY) / Math.max(1, maxY - minY)) * plotH;
+
+      let gridSvg = "";
+      [0, 25, 50, 75, 100].forEach(pct => {
+        const x = xForPct(pct).toFixed(1);
+        gridSvg += `<line x1="${x}" y1="${padT}" x2="${x}" y2="${padT + plotH}" stroke="rgba(162, 174, 188, 0.14)" stroke-width="1" />`;
+        gridSvg += `<text x="${x}" y="${padT + plotH + 16}" text-anchor="middle" fill="#a2aebc" font-size="10.5" font-weight="700" font-family="sans-serif">${pct}%</text>`;
+      });
+
+      const yTickCount = 5;
+      for (let i = 0; i <= yTickCount; i++) {
+        const val = (maxY / yTickCount) * i;
+        const y = yForVal(val).toFixed(1);
+        gridSvg += `<line x1="${padL}" y1="${y}" x2="${padL + plotW}" y2="${y}" stroke="rgba(162, 174, 188, 0.14)" stroke-width="1" />`;
+        gridSvg += `<text x="${padL - 8}" y="${Number(y) + 3.5}" text-anchor="end" fill="#a2aebc" font-size="10.5" font-weight="700" font-family="sans-serif">${val.toFixed(0)}</text>`;
+      }
+
+      const orderedPts = [...points].sort((a, b) => {
+        const aHi = selectedMgrUid === "ALL" || a.uid === selectedMgrUid ? 1 : 0;
+        const bHi = selectedMgrUid === "ALL" || b.uid === selectedMgrUid ? 1 : 0;
+        return aHi - bHi;
+      });
+
+      const dotsSvg = orderedPts.map(pt => {
+        const cx = xForPct(pt.xVal).toFixed(1);
+        const cy = yForVal(pt.yVal).toFixed(1);
+        const isHighlighted = selectedMgrUid === "ALL" || pt.uid === selectedMgrUid;
+        const r = selectedMgrUid !== "ALL" && pt.uid === selectedMgrUid ? 6.0 : 4.8;
+        const opacity = isHighlighted ? "0.88" : "0.14";
+        const stroke = selectedMgrUid !== "ALL" && pt.uid === selectedMgrUid ? "#ffffff" : "#161a1f";
+        const strokeW = selectedMgrUid !== "ALL" && pt.uid === selectedMgrUid ? "1.6" : "1.1";
+
+        const escTip = (str) => String(str || "").replace(/"/g, "&quot;").replace(/'/g, "\'");
+        const tipHtml = `<strong>${escTip(pt.name)}</strong> (${pt.pos}${pt.nflTeam ? ` • ${pt.nflTeam}` : ""})<br/>Manager: <strong>${escTip(pt.managerName)}</strong><br/>Total: <strong>${pt.totalPts.toFixed(1)} pts</strong> • Played Avg: <strong>${pt.avgPlayedPts.toFixed(1)} PPG</strong> (${pt.playedWeeks} gms)<br/>Rostered: <strong>${pt.rosterPct.toFixed(0)}%</strong> (${pt.rosteredWeeks}w) • Started: <strong>${pt.startPct.toFixed(0)}%</strong> (${pt.startedWeeks}w)`;
+
+        const labelSvg = (selectedMgrUid !== "ALL" && pt.uid === selectedMgrUid && pt.yVal >= maxY * 0.35)
+          ? `<text x="${cx}" y="${(Number(cy) - 8).toFixed(1)}" text-anchor="middle" fill="#e6ebf0" font-size="9" font-weight="700" font-family="sans-serif">${pt.name.split(" ").pop()}</text>`
+          : "";
+
+        return `
+          <g style="cursor:pointer;"
+             onmouseenter="showPosScatterTip(event, '${tipHtml}')"
+             onmousemove="showPosScatterTip(event, '${tipHtml}')"
+             onmouseleave="hidePosScatterTip()"
+             onclick="showPosScatterTip(event, '${tipHtml}'); selectPosScatterManager('${pt.uid}')">
+            <circle cx="${cx}" cy="${cy}" r="${r}" fill="${pt.color}" fill-opacity="${opacity}" stroke="${stroke}" stroke-width="${strokeW}" />
+            ${labelSvg}
+          </g>
+        `;
+      }).join("");
+
+      const xAxisTitle = xMode === "START_PCT" ? "Start Percentage (% of Weeks Started)" : "Roster Percentage (% of Weeks Rostered)";
+      const yAxisTitle = yMode === "AVG_PLAYED_PTS" ? "Avg Points (Healthy Played Weeks)" : "Total Points Scored";
+
+      const legendHtml = eligibleManagers.map(m => {
+        const col = getTeamColorForOwner(m.user_id).hex;
+        const isActive = selectedMgrUid === m.user_id;
+        return `
+          <button type="button" class="rank-pill ${isActive ? "neon-active" : ""}" style="--pill-color:${col};"
+            onclick="selectPosScatterManager('${m.user_id}')">
+            <span class="team-color-dot" style="background:${col};"></span>
+            <span>${formatManagerShortName(m.name)}</span>
+          </button>
+        `;
+      }).join("");
+
+      // Sortable breakdown table of plotted points
+      const tableFilteredPts = selectedMgrUid !== "ALL"
+        ? points.filter(p => p.uid === selectedMgrUid)
+        : points;
+      const sCol = posScatterTableSort.col;
+      const sMult = posScatterTableSort.dir === "desc" ? -1 : 1;
+      const sortedTableRows = [...tableFilteredPts].sort((a, b) => {
+        if (sCol === "name" || sCol === "managerName" || sCol === "pos") {
+          return sMult * String(a[sCol] || "").localeCompare(String(b[sCol] || "")) || (b.yVal - a.yVal);
+        }
+        const diff = Number(a[sCol] ?? 0) - Number(b[sCol] ?? 0);
+        return diff !== 0 ? sMult * diff : (b.totalPts - a.totalPts);
+      });
+
+      const sortArrow = (colKey) => posScatterTableSort.col === colKey
+        ? (posScatterTableSort.dir === "asc" ? " ▲" : " ▼")
+        : "";
+      const yColHeader = yMode === "AVG_PLAYED_PTS" ? "Played PPG" : "Total Pts";
+      const xColHeader = xMode === "START_PCT" ? "Start %" : "Roster %";
+      const activeSeasonParam = filter !== "ALL" ? filter : "";
+
+      const tableRowsHtml = sortedTableRows.slice(0, 60).map((r, idx) => `
+        <tr class="clickable-row" onclick="openPlayerProfileModal('${r.pid}', '${activeSeasonParam}', 'PLAYERS')">
+          <td style="text-align:center; color:var(--text-muted);">${idx + 1}</td>
+          <td><strong>${r.name}</strong> <span style="font-size:10px; color:var(--text-secondary);">(${r.pos})</span></td>
+          <td>${formatManagerShortName(r.managerName)}</td>
+          <td class="num"><strong>${r.yVal.toFixed(1)}</strong></td>
+          <td class="num">${r.xVal.toFixed(0)}%</td>
+          <td class="num" style="color:var(--text-secondary);">${r.playedWeeks}w / ${r.startedWeeks}s</td>
+        </tr>
+      `).join("");
+
+      areaEl.innerHTML = `
+        <div id="posScatterSvgWrap" class="trade-viz-svg-wrap" style="background:var(--bg-subtle); border:1px solid var(--border); border-radius:9px; padding:8px;">
+          <div id="posScatterHoverTip" class="trade-viz-hover-tip hidden"></div>
+          <svg class="trade-viz-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="Player Points vs Roster or Start Percentage Scatter Plot">
+            ${gridSvg}
+            ${dotsSvg}
+            <text x="${(padL + plotW / 2).toFixed(1)}" y="${H - 8}" text-anchor="middle" fill="#e6ebf0" font-size="11.5" font-weight="800" font-family="sans-serif">${xAxisTitle}</text>
+            <text x="14" y="${(padT + plotH / 2).toFixed(1)}" text-anchor="middle" fill="#e6ebf0" font-size="11.5" font-weight="800" font-family="sans-serif" transform="rotate(-90 14 ${(padT + plotH / 2).toFixed(1)})">${yAxisTitle}</text>
+          </svg>
+        </div>
+        <div class="rank-legend-pills" style="margin-bottom:10px;">${legendHtml}</div>
+        <div class="table-wrap" style="max-height:290px; overflow-y:auto; border:1px solid var(--border); border-radius:9px;">
+          <table>
+            <thead>
+              <tr>
+                <th style="width:28px; text-align:center;">#</th>
+                <th onclick="sortPosScatterTable('name')">Player${sortArrow('name')}</th>
+                <th onclick="sortPosScatterTable('managerName')">Manager${sortArrow('managerName')}</th>
+                <th class="num" onclick="sortPosScatterTable('yVal')">${yColHeader}${sortArrow('yVal')}</th>
+                <th class="num" onclick="sortPosScatterTable('xVal')">${xColHeader}${sortArrow('xVal')}</th>
+                <th class="num" onclick="sortPosScatterTable('playedWeeks')">Played / Starts${sortArrow('playedWeeks')}</th>
+              </tr>
+            </thead>
+            <tbody>${tableRowsHtml}</tbody>
+          </table>
+        </div>
+      `;
     }
 
     const SLOT_PIE_COLORS = {
@@ -19802,6 +20420,7 @@
       `).join("");
 
       renderExpectedNextMoveTable(seasonFilter);
+      renderNflTeamDraftTendency();
     }
 
     function renderExpectedNextMoveTable(seasonFilterOverride) {
@@ -19928,6 +20547,255 @@
         </tr>
       `).join("");
     }
+
+    let nflTendencyMatrixSort = { col: "TOTAL", dir: "desc" };
+
+    function setNflTendencySort(sortKey) {
+      const sel = document.getElementById("nflTendencySortBySelect");
+      if (sel) sel.value = sortKey;
+      renderNflTeamDraftTendency();
+    }
+
+    function sortNflTendencyMatrixByCol(colKey) {
+      if (nflTendencyMatrixSort.col === colKey) {
+        nflTendencyMatrixSort.dir = nflTendencyMatrixSort.dir === "desc" ? "asc" : "desc";
+      } else {
+        nflTendencyMatrixSort.col = colKey;
+        nflTendencyMatrixSort.dir = colKey === "MANAGER" ? "asc" : "desc";
+      }
+      renderNflTeamDraftTendency();
+    }
+
+    function onNflTendencySingleRoundChange() {
+      const singleSel = document.getElementById("nflTendencySingleRoundFilter");
+      const r15Sel = document.getElementById("nflTendencyRds1To5Filter");
+      if (singleSel && singleSel.value !== "ALL" && r15Sel) {
+        r15Sel.value = "ALL";
+      }
+      renderNflTeamDraftTendency();
+    }
+
+    function onNflTendencyRds1To5Change() {
+      const singleSel = document.getElementById("nflTendencySingleRoundFilter");
+      const r15Sel = document.getElementById("nflTendencyRds1To5Filter");
+      if (r15Sel && r15Sel.value !== "ALL" && singleSel) {
+        singleSel.value = "ALL";
+      }
+      renderNflTeamDraftTendency();
+    }
+
+    function resolvePickNflTeamAbbr(pk) {
+      const direct = normalizeNflTeamAbbr(pk?.nfl_team || pk?.team || pk?.metadata?.team || "");
+      if (direct) return direct;
+      return normalizeNflTeamAbbr(getPlayerNflTeam(pk?.player_id));
+    }
+
+    function renderNflTeamDraftTendency() {
+      const headEl = document.getElementById("nflTeamDraftMatrixHead");
+      const bodyEl = document.getElementById("nflTeamDraftMatrixBody");
+      const listBodyEl = document.getElementById("nflTendencyListBody");
+      const spanBadge = document.getElementById("nflTeamTendencySpanBadge");
+      const countBadge = document.getElementById("nflTendencyListCountBadge");
+      if (!headEl || !bodyEl || !listBodyEl) return;
+
+      const seasonFilter = getSelectedSeason();
+      if (spanBadge) {
+        spanBadge.textContent = seasonFilter === "ALL"
+          ? `All-Time (${(appData.seasons || []).length} Yrs)`
+          : `${seasonFilter} Season`;
+      }
+
+      const targetSeasons = seasonFilter === "ALL"
+        ? (appData.seasons || [])
+        : (appData.seasons || []).filter(s => String(s.season) === String(seasonFilter));
+
+      const allNflTeamsSet = new Set();
+      const allRoundsSet = new Set();
+      const rawPicks = [];
+
+      for (const s of targetSeasons) {
+        const ownerMap = s.roster_owner_map || {};
+        for (const pk of (s.draft_picks || [])) {
+          const uid = pk.owner_id || ownerMap[pk.roster_id];
+          if (!uid || !isIncludedTeam(uid)) continue;
+          const nflTeam = resolvePickNflTeamAbbr(pk);
+          if (!nflTeam) continue;
+          const pos = String(pk.pos || getPlayerPos(pk.player_id) || "OTHER").toUpperCase();
+          const round = Number(pk.round || 0);
+          allNflTeamsSet.add(nflTeam);
+          if (round > 0) allRoundsSet.add(round);
+          rawPicks.push({ uid, nflTeam, pos, round });
+        }
+      }
+
+      const nflTeamSel = document.getElementById("nflTendencyNflTeamFilter");
+      const sortedNflTeams = Array.from(allNflTeamsSet).sort();
+      if (nflTeamSel) {
+        const prevTeam = nflTeamSel.value || "ALL";
+        nflTeamSel.innerHTML = `<option value="ALL">NFL Team: All</option>` +
+          sortedNflTeams.map(t => `<option value="${t}">${t}</option>`).join("");
+        nflTeamSel.value = Array.from(nflTeamSel.options).some(o => o.value === prevTeam) ? prevTeam : "ALL";
+      }
+
+      const mgrSel = document.getElementById("nflTendencyManagerFilter");
+      const eligibleManagers = Object.values(appData.managers || {})
+        .filter(m => isIncludedTeam(m.user_id))
+        .sort((a, b) => String(a.name || "").localeCompare(String(b.name || "")));
+      if (mgrSel) {
+        const prevMgr = mgrSel.value || "ALL";
+        mgrSel.innerHTML = `<option value="ALL">Manager: All</option>` +
+          eligibleManagers.map(m => `<option value="${m.user_id}">${m.name}</option>`).join("");
+        mgrSel.value = Array.from(mgrSel.options).some(o => o.value === prevMgr) ? prevMgr : "ALL";
+      }
+
+      const singleRdSel = document.getElementById("nflTendencySingleRoundFilter");
+      const sortedRounds = Array.from(allRoundsSet).sort((a, b) => a - b);
+      if (singleRdSel) {
+        const prevRd = singleRdSel.value || "ALL";
+        singleRdSel.innerHTML = `<option value="ALL">Single Rd: Any</option>` +
+          sortedRounds.map(rd => `<option value="${rd}">Round ${rd}</option>`).join("");
+        singleRdSel.value = Array.from(singleRdSel.options).some(o => o.value === prevRd) ? prevRd : "ALL";
+      }
+
+      const posFilter = document.getElementById("nflTendencyPosFilter")?.value || "ALL";
+      const nflTeamFilter = document.getElementById("nflTendencyNflTeamFilter")?.value || "ALL";
+      const mgrFilter = document.getElementById("nflTendencyManagerFilter")?.value || "ALL";
+      const singleRdFilter = document.getElementById("nflTendencySingleRoundFilter")?.value || "ALL";
+      const r15Filter = document.getElementById("nflTendencyRds1To5Filter")?.value || "ALL";
+      const sortByMode = document.getElementById("nflTendencySortBySelect")?.value || "MANAGER_ASC";
+
+      const matchesRoundFilter = (rd) => {
+        if (singleRdFilter !== "ALL") return rd === Number(singleRdFilter);
+        if (r15Filter === "1-5") return rd >= 1 && rd <= 5;
+        if (r15Filter !== "ALL") return rd === Number(r15Filter);
+        return true;
+      };
+
+      const filteredPicks = rawPicks.filter(p => {
+        if (posFilter !== "ALL" && p.pos !== posFilter) return false;
+        if (nflTeamFilter !== "ALL" && p.nflTeam !== nflTeamFilter) return false;
+        if (mgrFilter !== "ALL" && p.uid !== mgrFilter) return false;
+        if (!matchesRoundFilter(p.round)) return false;
+        return true;
+      });
+
+      const matrixTeams = nflTeamFilter !== "ALL" ? [nflTeamFilter] : sortedNflTeams;
+      const matrixManagers = mgrFilter !== "ALL"
+        ? eligibleManagers.filter(m => m.user_id === mgrFilter)
+        : eligibleManagers;
+
+      const countsByMgrTeam = {};
+      for (const p of filteredPicks) {
+        if (!countsByMgrTeam[p.uid]) countsByMgrTeam[p.uid] = {};
+        countsByMgrTeam[p.uid][p.nflTeam] = (countsByMgrTeam[p.uid][p.nflTeam] || 0) + 1;
+      }
+
+      const matrixRows = matrixManagers.map(m => {
+        const teamCounts = {};
+        let total = 0;
+        for (const t of matrixTeams) {
+          const c = countsByMgrTeam[m.user_id]?.[t] || 0;
+          teamCounts[t] = c;
+          total += c;
+        }
+        return { uid: m.user_id, name: m.name, avatar: m.avatar, teamCounts, total };
+      });
+
+      const mMult = nflTendencyMatrixSort.dir === "desc" ? -1 : 1;
+      matrixRows.sort((a, b) => {
+        if (nflTendencyMatrixSort.col === "MANAGER") {
+          return mMult * String(a.name || "").localeCompare(String(b.name || ""));
+        }
+        if (nflTendencyMatrixSort.col === "TOTAL") {
+          return mMult * (a.total - b.total) || String(a.name || "").localeCompare(String(b.name || ""));
+        }
+        const tCol = nflTendencyMatrixSort.col;
+        return mMult * ((a.teamCounts[tCol] || 0) - (b.teamCounts[tCol] || 0)) || String(a.name || "").localeCompare(String(b.name || ""));
+      });
+
+      if (matrixTeams.length === 0 || matrixRows.length === 0) {
+        headEl.innerHTML = "";
+        bodyEl.innerHTML = `<tr><td style="padding:12px; color:var(--text-secondary);">No NFL team draft tendency data for this filter.</td></tr>`;
+      } else {
+        headEl.innerHTML = `
+          <tr>
+            <th class="ntm-mgr-hdr" onclick="sortNflTendencyMatrixByCol('MANAGER')">Manager</th>
+            ${matrixTeams.map(t => `<th onclick="sortNflTendencyMatrixByCol('${t}')" title="Sort by ${t} drafted count">${t}</th>`).join("")}
+            <th onclick="sortNflTendencyMatrixByCol('TOTAL')">Tot</th>
+          </tr>
+        `;
+
+        bodyEl.innerHTML = matrixRows.map(r => `
+          <tr>
+            <td class="ntm-mgr-cell" title="${r.name}">
+              <div class="manager-cell">
+                ${renderAvatar(r)}
+                <span class="manager-name">${formatManagerShortName(r.name)}</span>
+              </div>
+            </td>
+            ${matrixTeams.map(t => {
+              const val = r.teamCounts[t] || 0;
+              const style = val > 0
+                ? "color:var(--win); background:rgba(76,195,138,0.12);"
+                : "color:var(--text-muted); opacity:0.55;";
+              return `<td class="ntm-val-cell" style="${style}">${val > 0 ? val : "-"}</td>`;
+            }).join("")}
+            <td class="ntm-val-cell" style="color:var(--accent); font-weight:800;">${r.total}</td>
+          </tr>
+        `).join("");
+      }
+
+      const listMap = new Map();
+      for (const p of filteredPicks) {
+        const key = `${p.uid}|${p.nflTeam}|${p.pos}|${p.round}`;
+        const cur = listMap.get(key);
+        if (cur) {
+          cur.count += 1;
+        } else {
+          listMap.set(key, {
+            uid: p.uid,
+            managerName: getManagerMeta(p.uid).name,
+            nflTeam: p.nflTeam,
+            pos: p.pos,
+            round: p.round,
+            count: 1
+          });
+        }
+      }
+
+      const listItems = Array.from(listMap.values()).sort((a, b) => {
+        if (sortByMode === "NFL_TEAM_ASC") {
+          return a.nflTeam.localeCompare(b.nflTeam) || b.count - a.count || a.managerName.localeCompare(b.managerName);
+        }
+        if (sortByMode === "POS_ASC") {
+          return a.pos.localeCompare(b.pos) || b.count - a.count || a.managerName.localeCompare(b.managerName);
+        }
+        if (sortByMode === "ROUND_ASC") {
+          return (a.round || 99) - (b.round || 99) || b.count - a.count || a.managerName.localeCompare(b.managerName);
+        }
+        if (sortByMode === "COUNT_DESC") {
+          return b.count - a.count || a.managerName.localeCompare(b.managerName);
+        }
+        return a.managerName.localeCompare(b.managerName) || b.count - a.count || a.nflTeam.localeCompare(b.nflTeam);
+      });
+
+      if (countBadge) countBadge.textContent = `${listItems.length} Entries`;
+
+      if (listItems.length === 0) {
+        listBodyEl.innerHTML = `<tr><td colspan="5" style="text-align:center; padding:12px; color:var(--text-secondary);">No matching draft picks for these filters.</td></tr>`;
+      } else {
+        listBodyEl.innerHTML = listItems.map(it => `
+          <tr>
+            <td><strong>${it.managerName}</strong></td>
+            <td style="text-align:center;"><span class="badge badge-neutral">${it.nflTeam}</span></td>
+            <td style="text-align:center;">${it.pos}</td>
+            <td style="text-align:center;">${it.round > 0 ? `Rd ${it.round}` : "-"}</td>
+            <td class="num"><strong>${it.count}</strong></td>
+          </tr>
+        `).join("");
+      }
+    }
+
 
     function openManagerDraftHistoryModal(uid) {
       const sel = document.getElementById("mgrDraftHistoryOwnerSelect");
@@ -20249,6 +21117,226 @@
           </tr>
         `;
       }).join("");
+      renderDraftFinishScatterPlot(seasonFilter);
+    }
+
+
+    function showDraftScatterTip(evt, text) {
+      const tip = document.getElementById("draftScatterHoverTip");
+      const wrap = document.getElementById("draftScatterSvgWrap");
+      if (!tip || !wrap) return;
+      tip.innerHTML = text;
+      tip.classList.remove("hidden");
+      const rect = wrap.getBoundingClientRect();
+      const relX = (evt.clientX || (rect.left + rect.width / 2)) - rect.left;
+      const relY = (evt.clientY || (rect.top + 30)) - rect.top;
+      const tipW = tip.offsetWidth || 210;
+      const leftPos = Math.max(6, Math.min(rect.width - tipW - 6, relX - tipW / 2));
+      const topPos = Math.max(6, relY - 46);
+      tip.style.left = `${leftPos}px`;
+      tip.style.top = `${topPos}px`;
+    }
+
+    function hideDraftScatterTip() {
+      const tip = document.getElementById("draftScatterHoverTip");
+      if (tip) tip.classList.add("hidden");
+    }
+
+    function selectDraftScatterManager(uid) {
+      const sel = document.getElementById("draftScatterManagerFilter");
+      if (!sel) return;
+      sel.value = (sel.value === uid) ? "ALL" : uid;
+      renderDraftFinishScatterPlot();
+    }
+
+    function renderDraftFinishScatterPlot(seasonFilterOverride) {
+      const areaEl = document.getElementById("draftFinishScatterArea");
+      if (!areaEl) return;
+
+      const globalFilter = seasonFilterOverride || getSelectedSeason();
+      const mgrSel = document.getElementById("draftScatterManagerFilter");
+      const yrSel = document.getElementById("draftScatterYearFilter");
+
+      // Sync year dropdown options
+      const allSeasonYrs = [...(appData.seasons || [])].map(s => String(s.season)).reverse();
+      if (yrSel) {
+        const prevYr = yrSel.value || "ALL";
+        yrSel.innerHTML = `<option value="ALL">All Years</option>` +
+          allSeasonYrs.map(y => `<option value="${y}">${y}</option>`).join("");
+        if (globalFilter !== "ALL" && allSeasonYrs.includes(String(globalFilter))) {
+          yrSel.value = String(globalFilter);
+        } else if (Array.from(yrSel.options).some(o => o.value === prevYr)) {
+          yrSel.value = prevYr;
+        } else {
+          yrSel.value = "ALL";
+        }
+      }
+
+      const activeSeasonScope = (yrSel && yrSel.value !== "ALL") ? yrSel.value : globalFilter;
+      const { slotRows, managerRows, maxSlot } = computeDraftPositionFinishAnalysis(activeSeasonScope);
+
+      const visibleManagers = managerRows
+        .filter(m => isIncludedTeam(m.user_id))
+        .sort((a, b) => String(a.name || "").localeCompare(String(b.name || "")));
+
+      if (mgrSel) {
+        const prevMgr = mgrSel.value || "ALL";
+        mgrSel.innerHTML = `<option value="ALL">All Managers</option>` +
+          visibleManagers.map(m => `<option value="${m.user_id}">${m.name}</option>`).join("");
+        mgrSel.value = Array.from(mgrSel.options).some(o => o.value === prevMgr) ? prevMgr : "ALL";
+      }
+
+      const selectedMgrUid = mgrSel ? mgrSel.value : "ALL";
+
+      // Flatten every team + year data point
+      const points = [];
+      let maxFinish = maxSlot || 0;
+      for (const sRow of slotRows) {
+        for (const d of (sRow.details || [])) {
+          if (!isIncludedTeam(d.uid)) continue;
+          const slot = Number(sRow.slot || 0);
+          const fin = Number(d.finishPos || 0);
+          if (slot <= 0 || fin <= 0) continue;
+          if (slot > maxFinish) maxFinish = slot;
+          if (fin > maxFinish) maxFinish = fin;
+          const meta = getManagerMeta(d.uid);
+          const col = getTeamColorForOwner(d.uid);
+          points.push({
+            uid: d.uid,
+            name: meta.name,
+            shortName: formatManagerShortName(meta.name),
+            season: String(d.season),
+            slot,
+            fin,
+            diff: slot - fin,
+            color: col.hex
+          });
+        }
+      }
+
+      if (points.length === 0 || maxFinish === 0) {
+        areaEl.innerHTML = `<p style="font-size:12px; color:var(--text-secondary);">No draft slot &amp; finishing position data available for this selection.</p>`;
+        return;
+      }
+
+      // Deterministic jitter per (slot, fin) bucket so overlapping multi-year points remain visible & clickable
+      const bucketCounts = {};
+      const bucketIdx = {};
+      for (const pt of points) {
+        const k = `${pt.slot}_${pt.fin}`;
+        bucketCounts[k] = (bucketCounts[k] || 0) + 1;
+      }
+
+      const W = 720;
+      const H = 370;
+      const padL = 48;
+      const padR = 24;
+      const padT = 22;
+      const padB = 46;
+      const plotW = W - padL - padR;
+      const plotH = H - padT - padB;
+      const nTicks = Math.max(2, maxFinish);
+
+      const xForSlot = (sl) => padL + ((sl - 1) / (nTicks - 1)) * plotW;
+      const yForFin = (fn) => padT + ((fn - 1) / (nTicks - 1)) * plotH;
+
+      // Grid lines & axis ticks (1..maxFinish; 1st place at top, last place at bottom)
+      let gridSvg = "";
+      for (let i = 1; i <= nTicks; i++) {
+        const x = xForSlot(i).toFixed(1);
+        const y = yForFin(i).toFixed(1);
+        gridSvg += `<line x1="${x}" y1="${padT}" x2="${x}" y2="${padT + plotH}" stroke="rgba(162, 174, 188, 0.12)" stroke-width="1" />`;
+        gridSvg += `<line x1="${padL}" y1="${y}" x2="${padL + plotW}" y2="${y}" stroke="rgba(162, 174, 188, 0.12)" stroke-width="1" />`;
+        gridSvg += `<text x="${x}" y="${padT + plotH + 16}" text-anchor="middle" fill="#a2aebc" font-size="10.5" font-weight="700" font-family="sans-serif">#${i}</text>`;
+        gridSvg += `<text x="${padL - 8}" y="${Number(y) + 3.5}" text-anchor="end" fill="#a2aebc" font-size="10.5" font-weight="700" font-family="sans-serif">#${i}</text>`;
+      }
+
+      // Diagonal reference line (Finish == Draft Slot): points above line outperformed draft slot
+      const diagLineSvg = `
+        <line x1="${xForSlot(1).toFixed(1)}" y1="${yForFin(1).toFixed(1)}"
+              x2="${xForSlot(nTicks).toFixed(1)}" y2="${yForFin(nTicks).toFixed(1)}"
+              stroke="rgba(224, 179, 84, 0.45)" stroke-width="1.5" stroke-dasharray="5 4" />
+        <text x="${(padL + plotW - 6).toFixed(1)}" y="${(padT + 14).toFixed(1)}" text-anchor="end" fill="rgba(76, 195, 138, 0.75)" font-size="9.5" font-weight="700" font-family="sans-serif">▲ Outperformed Draft Slot</text>
+        <text x="${(padL + 6).toFixed(1)}" y="${(padT + plotH - 6).toFixed(1)}" text-anchor="start" fill="rgba(229, 115, 115, 0.75)" font-size="9.5" font-weight="700" font-family="sans-serif">▼ Underperformed Draft Slot</text>
+      `;
+
+      // Draw dimmed points first, highlighted points on top
+      const orderedPts = [...points].sort((a, b) => {
+        const aHi = selectedMgrUid === "ALL" || a.uid === selectedMgrUid ? 1 : 0;
+        const bHi = selectedMgrUid === "ALL" || b.uid === selectedMgrUid ? 1 : 0;
+        return aHi - bHi;
+      });
+
+      const dotsSvg = orderedPts.map(pt => {
+        const k = `${pt.slot}_${pt.fin}`;
+        const totalInCell = bucketCounts[k] || 1;
+        const idxInCell = bucketIdx[k] || 0;
+        bucketIdx[k] = idxInCell + 1;
+
+        let jx = 0;
+        let jy = 0;
+        if (totalInCell > 1) {
+          const angle = (2 * Math.PI * idxInCell) / totalInCell;
+          const rad = Math.min(11, 4.5 + totalInCell * 1.1);
+          jx = Math.cos(angle) * rad;
+          jy = Math.sin(angle) * rad;
+        }
+
+        const cx = (xForSlot(pt.slot) + jx).toFixed(1);
+        const cy = (yForFin(pt.fin) + jy).toFixed(1);
+        const isHighlighted = selectedMgrUid === "ALL" || pt.uid === selectedMgrUid;
+        const r = selectedMgrUid !== "ALL" && pt.uid === selectedMgrUid ? 6.5 : 5.2;
+        const opacity = isHighlighted ? "0.92" : "0.14";
+        const stroke = selectedMgrUid !== "ALL" && pt.uid === selectedMgrUid ? "#ffffff" : "#161a1f";
+        const strokeW = selectedMgrUid !== "ALL" && pt.uid === selectedMgrUid ? "1.8" : "1.2";
+
+        const diffSign = pt.diff > 0 ? `+${pt.diff}` : `${pt.diff}`;
+        const diffColor = pt.diff > 0 ? "#4cc38a" : pt.diff < 0 ? "#e57373" : "#a2aebc";
+        const tipHtml = `<strong>${pt.name}</strong> (${pt.season})<br/>Drafted: <strong>${formatOrdinalRank(pt.slot)}</strong> • Finished: <strong>${formatOrdinalRank(pt.fin)}</strong> (<span style="color:${diffColor}; font-weight:800;">${diffSign}</span>)`;
+        const safeTipAttr = tipHtml.replace(/"/g, "&quot;");
+        const shortYr = `'${pt.season.slice(-2)}`;
+
+        const labelSvg = (selectedMgrUid !== "ALL" && pt.uid === selectedMgrUid)
+          ? `<text x="${cx}" y="${(Number(cy) - 8.5).toFixed(1)}" text-anchor="middle" fill="#ffffff" font-size="9" font-weight="800" font-family="sans-serif">${shortYr}</text>`
+          : "";
+
+        return `
+          <g style="cursor:pointer;"
+             onmouseenter="showDraftScatterTip(event, '${safeTipAttr.replace(/'/g, "\'")}')"
+             onmousemove="showDraftScatterTip(event, '${safeTipAttr.replace(/'/g, "\'")}')"
+             onmouseleave="hideDraftScatterTip()"
+             onclick="showDraftScatterTip(event, '${safeTipAttr.replace(/'/g, "\'")}'); selectDraftScatterManager('${pt.uid}')">
+            <circle cx="${cx}" cy="${cy}" r="${r}" fill="${pt.color}" fill-opacity="${opacity}" stroke="${stroke}" stroke-width="${strokeW}" />
+            ${labelSvg}
+          </g>
+        `;
+      }).join("");
+
+      const legendHtml = visibleManagers.map(m => {
+        const col = getTeamColorForOwner(m.user_id).hex;
+        const isActive = selectedMgrUid === m.user_id;
+        return `
+          <button type="button" class="rank-pill ${isActive ? "neon-active" : ""}" style="--pill-color:${col};"
+            onclick="selectDraftScatterManager('${m.user_id}')">
+            <span class="team-color-dot" style="background:${col};"></span>
+            <span>${formatManagerShortName(m.name)}</span>
+          </button>
+        `;
+      }).join("");
+
+      areaEl.innerHTML = `
+        <div id="draftScatterSvgWrap" class="trade-viz-svg-wrap" style="background:var(--bg-subtle); border:1px solid var(--border); border-radius:9px; padding:8px;">
+          <div id="draftScatterHoverTip" class="trade-viz-hover-tip hidden"></div>
+          <svg class="trade-viz-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="Finishing Position vs Draft Position Scatter Plot">
+            ${gridSvg}
+            ${diagLineSvg}
+            ${dotsSvg}
+            <text x="${(padL + plotW / 2).toFixed(1)}" y="${H - 8}" text-anchor="middle" fill="#e6ebf0" font-size="11.5" font-weight="800" font-family="sans-serif">Draft Position (1st Pick → Last Pick)</text>
+            <text x="14" y="${(padT + plotH / 2).toFixed(1)}" text-anchor="middle" fill="#e6ebf0" font-size="11.5" font-weight="800" font-family="sans-serif" transform="rotate(-90 14 ${(padT + plotH / 2).toFixed(1)})">Finishing Position</text>
+          </svg>
+        </div>
+        <div class="rank-legend-pills">${legendHtml}</div>
+      `;
     }
 
     function renderDraftAnalysis() {
