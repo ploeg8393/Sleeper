@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="League Ledger" />
-  <title>League Ledger V5.100 — Multi-Season Analytics</title>
+  <title>League Ledger V5.101 — Multi-Season Analytics</title>
   <style>
     :root {
       color-scheme: dark;
@@ -3545,6 +3545,79 @@
       border-bottom: 1px solid var(--border);
     }
 
+
+    .player-compare-bar {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-strong);
+      border-radius: 9px;
+      padding: 9px 11px;
+      margin-bottom: 11px;
+    }
+    .player-compare-chips-row {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .player-compare-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 9px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-surface);
+      color: var(--text-primary);
+    }
+    .player-compare-chip-x {
+      background: none;
+      border: none;
+      color: var(--text-secondary);
+      font-size: 13px;
+      font-weight: 800;
+      line-height: 1;
+      cursor: pointer;
+      padding: 0 2px;
+    }
+    .player-compare-chip-x:hover {
+      color: var(--loss);
+    }
+    .player-compare-search-wrap {
+      position: relative;
+      width: 100%;
+    }
+    .player-compare-search-results {
+      position: absolute;
+      top: calc(100% + 4px);
+      left: 0;
+      right: 0;
+      z-index: 95;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-strong);
+      border-radius: 8px;
+      max-height: 220px;
+      overflow-y: auto;
+      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.55);
+    }
+    .player-compare-logs-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 10px;
+    }
+    @media (min-width: 760px) {
+      #playerDetailModalBackdrop .modal-window {
+        max-width: 1140px;
+      }
+      .player-compare-logs-grid.dual {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
     .hidden { display: none !important; }
   </style>
 </head>
@@ -3552,7 +3625,7 @@
 
   <div class="app-top-banner" id="topAppBanner">
     <span>League Ledger</span>
-    <span class="version-pill" id="appVersionBadge">V5.100 Beta Build</span>
+    <span class="version-pill" id="appVersionBadge">V5.101 Beta Build</span>
   </div>
 
   <div id="loadingSplashScreen" class="loading-splash hidden" role="status" aria-live="polite">
@@ -5515,7 +5588,7 @@
     /* ==========================================================================
        1. HARDCODED LEAGUE ID, CACHE KEYS & AUTOMATIC THEME SYNC
        ========================================================================== */
-    const APP_VERSION = "V5.100";
+    const APP_VERSION = "V5.101";
     const CUSTOM_RULES_LEAGUE_ID = "";
     const TALLY_FEEDBACK_URL = "https://tally.so/r/Vp0dxE";
     const SLEEPER_BASE = "https://api.sleeper.app/v1";
@@ -14296,6 +14369,260 @@
     let activePlayerModalSelectedWeek = null;
     let activePlayerModalSource = "DEFAULT";
     let activePlayerModalContext = null;
+    let activePlayerModalComparePid = "";
+
+    function setPlayerModalCompare(comparePid) {
+      activePlayerModalComparePid = comparePid || "";
+      const inp = document.getElementById("playerCompareSearchInput");
+      const resEl = document.getElementById("playerCompareSearchResults");
+      if (inp) inp.value = "";
+      if (resEl) {
+        resEl.classList.add("hidden");
+        resEl.innerHTML = "";
+      }
+      renderPlayerProfileModal();
+    }
+
+    function removePlayerFromModalComparison(targetPid) {
+      if (targetPid === activePlayerModalComparePid) {
+        activePlayerModalComparePid = "";
+        renderPlayerProfileModal(true);
+      } else if (targetPid === activePlayerModalPid) {
+        if (activePlayerModalComparePid) {
+          activePlayerModalPid = activePlayerModalComparePid;
+          activePlayerModalComparePid = "";
+          renderPlayerProfileModal();
+        } else {
+          closePlayerDetailModal();
+        }
+      }
+    }
+
+    function onPlayerCompareSearchInput(queryStr) {
+      const resultsEl = document.getElementById("playerCompareSearchResults");
+      if (!resultsEl) return;
+      const q = String(queryStr || "").trim().toLowerCase();
+      if (q.length < 1) {
+        resultsEl.classList.add("hidden");
+        resultsEl.innerHTML = "";
+        return;
+      }
+      const allowedPos = new Set(["QB", "RB", "WR", "TE", "K", "DEF"]);
+      const matches = [];
+      for (const [pid, meta] of Object.entries(appData.players || {})) {
+        if (String(pid).startsWith("espn_") || !meta || typeof meta !== "object") continue;
+        if (pid === activePlayerModalPid || pid === activePlayerModalComparePid) continue;
+        const pos = String(meta.p || "").toUpperCase();
+        if (!allowedPos.has(pos)) continue;
+        const name = String(meta.n || "");
+        if (name.toLowerCase().includes(q)) {
+          matches.push({ pid, name, pos, team: meta.t || "" });
+          if (matches.length >= 14) break;
+        }
+      }
+      if (matches.length === 0) {
+        resultsEl.innerHTML = `<div style="padding:7px 10px; font-size:12px; color:var(--text-secondary);">No matching players found.</div>`;
+      } else {
+        resultsEl.innerHTML = matches.map(m => `
+          <button type="button" onclick="setPlayerModalCompare('${m.pid}')"
+            style="width:100%; text-align:left; background:none; border:none; border-bottom:1px solid var(--border); padding:7px 10px; color:var(--text-primary); font-size:12px; cursor:pointer; display:flex; justify-content:space-between; align-items:center;">
+            <span><strong>${m.name}</strong> <span style="color:var(--text-secondary);">(${m.pos}${m.team ? ` • ${m.team}` : ""})</span></span>
+            <span style="color:var(--accent); font-weight:700;">+ Compare</span>
+          </button>
+        `).join("");
+      }
+      resultsEl.classList.remove("hidden");
+    }
+
+    async function buildPlayerSeriesData(targetPid, seasonObj, weekSetSeed = null) {
+      const pName = getPlayerNameOnly(targetPid);
+      const pPos = getPlayerPos(targetPid);
+      const pNfl = getPlayerNflTeam(targetPid);
+      const extLogs = await fetchPlayerSeasonExternalLogs(targetPid, seasonObj);
+      const scoring = seasonObj.scoring_settings || {};
+      const isCurrentSeason = String(appData.nflState?.season || "") === String(seasonObj.season);
+      const currentNflWk = Number(appData.nflState?.week || 18);
+      const liveInjStatus = isCurrentSeason ? getPlayerLiveInjury(targetPid) : null;
+
+      const weekSet = new Set([
+        ...(weekSetSeed ? Array.from(weekSetSeed) : []),
+        ...Object.keys(seasonObj.matchups_by_week || {}).map(Number),
+        ...Object.keys(extLogs.actualByWeek || {}).map(Number),
+        ...Object.keys(extLogs.projByWeek || {}).map(Number)
+      ].filter(w => w >= 1 && w <= 18));
+
+      const weeks = Array.from(weekSet).sort((a, b) => a - b);
+      await ensureSeasonScheduleForWeeks(seasonObj.season, weeks);
+
+      const maxLeagueWk = Object.keys(seasonObj.matchups_by_week || {}).map(Number).reduce((mx, w) => Math.max(mx, w), 0);
+      const activeNflTeamsByWeek = {};
+      for (const wk of weeks) {
+        const activeSet = new Set();
+        for (const e of (seasonObj.matchups_by_week?.[String(wk)] || [])) {
+          for (const [otherPid, ptsVal] of Object.entries(e.players_points || {})) {
+            if (Number(ptsVal || 0) !== 0) {
+              const tCode = getPlayerNflTeam(otherPid);
+              if (tCode) activeSet.add(tCode);
+            }
+          }
+        }
+        activeNflTeamsByWeek[wk] = activeSet;
+      }
+
+      const pMetaObj = appData.players?.[targetPid];
+      const eidVal = (pMetaObj && typeof pMetaObj === "object" && pMetaObj.eid)
+        ? String(pMetaObj.eid)
+        : (String(targetPid).match(/^espn_(-?\d+)$/)?.[1] || "");
+      const altEspnId = eidVal ? `espn_${eidVal}` : "";
+      const sleeperMappedId = !String(targetPid).startsWith("espn_")
+        ? String(targetPid)
+        : (eidVal ? (ensurePlayerIndexes().byEspnId[eidVal] || "") : "");
+      const pidVariants = [...new Set([String(targetPid), altEspnId, sleeperMappedId].filter(Boolean))];
+      const hasIdVariant = (arr) => Array.isArray(arr) && arr.some(item => pidVariants.includes(String(item)));
+      const getVariantPts = (ptsMap) => {
+        if (!ptsMap || typeof ptsMap !== "object") return undefined;
+        for (const v of pidVariants) {
+          if (ptsMap[v] !== undefined) return Number(ptsMap[v] || 0);
+        }
+        return undefined;
+      };
+
+      const rawTimeline = weeks.map(wk => {
+        const wkStr = String(wk);
+        const entries = seasonObj.matchups_by_week?.[wkStr] || [];
+        const weekPlayedInLeague = entries.some(e => Number(e.points || 0) > 0);
+        let ownerUid = null;
+        let ownerName = "Free Agent";
+        let ownerAvatar = "";
+        let lineupRole = "UNROSTERED";
+        let leaguePts = null;
+
+        for (const e of entries) {
+          const inPlayers = hasIdVariant(e.players);
+          const inStarters = hasIdVariant(e.starters);
+          const vPts = getVariantPts(e.players_points);
+          if (inPlayers || inStarters || (vPts !== undefined && vPts !== 0)) {
+            ownerUid = e.owner_id;
+            const meta = getManagerMeta(ownerUid);
+            ownerName = meta.name;
+            ownerAvatar = renderAvatar(meta);
+            lineupRole = inStarters ? "STARTED" : "BENCHED";
+            if (vPts !== undefined) leaguePts = vPts;
+            break;
+          }
+        }
+
+        const isUnplayedWeek = Boolean(
+          isCurrentSeason &&
+          !weekPlayedInLeague &&
+          (wk > currentNflWk || (wk === currentNflWk && !ownerUid))
+        );
+        if (isUnplayedWeek && !ownerUid) {
+          ownerName = "";
+          ownerAvatar = "";
+        }
+
+        const actEntry = extLogs.actualByWeek?.[wkStr] || null;
+        const projEntry = extLogs.projByWeek?.[wkStr] || null;
+        const rawActualStats = actEntry?.stats || null;
+        const rawProjStats = projEntry?.stats || null;
+        const computedActual = rawActualStats ? computeFantasyPtsFromRawStats(rawActualStats, scoring) : null;
+        const actualPts = leaguePts !== null ? leaguePts : computedActual;
+        const projPts = rawProjStats ? computeFantasyPtsFromRawStats(rawProjStats, scoring) : null;
+        const opp = actEntry?.opponent || projEntry?.opponent || "";
+        const wkNflTeam = normalizeNflTeamAbbr(actEntry?.team || projEntry?.team || pNfl);
+
+        const playingTeamsForWk = appData.playingTeamsBySeasonWeek?.[`${seasonObj.season}_${wk}`];
+        let teamPlayedThisWeek = true;
+        if (wkNflTeam && wk <= 18) {
+          if (Array.isArray(playingTeamsForWk) && playingTeamsForWk.length >= 20) {
+            teamPlayedThisWeek = playingTeamsForWk.includes(wkNflTeam);
+          } else if (activeNflTeamsByWeek[wk] && activeNflTeamsByWeek[wk].size >= 16) {
+            teamPlayedThisWeek = activeNflTeamsByWeek[wk].has(wkNflTeam) || Boolean(opp);
+          }
+        }
+
+        const isBye = Boolean(wkNflTeam && wk <= 18 && !teamPlayedThisWeek);
+        const gmsActiveVal = rawActualStats && rawActualStats.gms_active !== undefined ? Number(rawActualStats.gms_active) : null;
+        const hasRealStatActivity = Boolean(
+          (actualPts !== null && actualPts !== 0) ||
+          (leaguePts !== null && leaguePts !== 0) ||
+          gmsActiveVal === 1 ||
+          (rawActualStats && Object.entries(rawActualStats).some(([k, v]) => !k.startsWith("pts_") && k !== "gms_active" && Number(v || 0) !== 0))
+        );
+
+        const rf = ownerUid ? (seasonObj.rosters_final || []).find(r => r.owner_id === ownerUid) : null;
+        const onFinalReserve = Boolean(rf && hasIdVariant(rf.reserve));
+        const weekInjRaw = String(
+          actEntry?.injury_status ||
+          projEntry?.injury_status ||
+          ((isCurrentSeason && wk >= currentNflWk && liveInjStatus) ? liveInjStatus : "")
+        ).toUpperCase();
+
+        return {
+          wk, weekPlayedInLeague, isUnplayedWeek, ownerUid, ownerName, ownerAvatar, lineupRole,
+          actualPts, projPts, rawActualStats, rawProjStats, opp, wkNflTeam, teamPlayedThisWeek,
+          isBye, gmsActiveVal, hasRealStatActivity, onFinalReserve, weekInjRaw
+        };
+      });
+
+      const endedSeasonOnIR = rawTimeline.some(r => r.onFinalReserve) ||
+        (isCurrentSeason && (String(liveInjStatus || "").toUpperCase() === "IR" || String(liveInjStatus || "").toUpperCase() === "PUP"));
+      let irStintStartWk = Infinity;
+      if (endedSeasonOnIR) {
+        const lastPlayedRow = [...rawTimeline].reverse().find(r => r.hasRealStatActivity);
+        const afterLastPlayedWk = lastPlayedRow ? (lastPlayedRow.wk + 1) : 1;
+        const finalLeagueRow = [...rawTimeline].reverse().find(r => r.weekPlayedInLeague || r.wk === maxLeagueWk);
+        if (finalLeagueRow && !finalLeagueRow.hasRealStatActivity && finalLeagueRow.wk >= afterLastPlayedWk) {
+          irStintStartWk = afterLastPlayedWk;
+        }
+      }
+
+      const hasPlayedAnyGameThisSeason = rawTimeline.some(r => r.hasRealStatActivity);
+
+      const timeline = rawTimeline.map(r => {
+        if (r.isUnplayedWeek) {
+          return { ...r, status: r.isBye ? "BYE" : "UNPLAYED" };
+        }
+        const isExplicitIR = Boolean(
+          r.weekInjRaw === "IR" ||
+          r.weekInjRaw === "PUP" ||
+          (r.wk >= irStintStartWk && !r.hasRealStatActivity && (r.weekPlayedInLeague || r.wk <= currentNflWk))
+        );
+        const isOut = Boolean(
+          !isExplicitIR &&
+          !r.isBye &&
+          r.teamPlayedThisWeek &&
+          !r.hasRealStatActivity &&
+          (
+            r.weekInjRaw === "OUT" ||
+            r.weekInjRaw === "DOUBTFUL" ||
+            r.gmsActiveVal === 0 ||
+            (
+              (r.weekPlayedInLeague || !isCurrentSeason || r.wk < currentNflWk) &&
+              (
+                r.weekInjRaw === "QUESTIONABLE" ||
+                (hasPlayedAnyGameThisSeason && r.ownerUid && r.lineupRole !== "STARTED")
+              )
+            )
+          )
+        );
+        let status = r.lineupRole;
+        if (isExplicitIR) status = "IR";
+        else if (r.isBye) status = "BYE";
+        else if (isOut) status = "OUT";
+        return { ...r, status };
+      });
+
+      const validActuals = timeline.filter(t => t.actualPts !== null && t.hasRealStatActivity && t.status !== "BYE");
+      const validProjs = timeline.filter(t => t.projPts !== null && t.projPts > 0 && t.status !== "BYE");
+      const avgActual = validActuals.length > 0 ? validActuals.reduce((s, t) => s + t.actualPts, 0) / validActuals.length : 0;
+      const avgProj = validProjs.length > 0 ? validProjs.reduce((s, t) => s + t.projPts, 0) / validProjs.length : 0;
+
+      return { pid: targetPid, pName, pPos, pNfl, timeline, scoring, avgActual, avgProj };
+    }
+
+
 
     const SLEEPER_STAT_DEFS = [
       { key: "pass_yd", label: "Passing Yards", unit: "yds", defaultWt: 0.04 },
@@ -16122,6 +16449,7 @@
     function openPlayerProfileModal(pid, seasonYear = "", sourceMode = "DEFAULT") {
       if (!pid) return;
       activePlayerModalPid = pid;
+      activePlayerModalComparePid = "";
       activePlayerModalSelectedWeek = null;
       activePlayerModalSource = sourceMode || "DEFAULT";
 
@@ -16639,242 +16967,42 @@
       const pPos = getPlayerPos(pid);
       const pNfl = getPlayerNflTeam(pid);
 
-      document.getElementById("playerDetailModalTitle").textContent = `${pName} (${pPos}${pNfl ? ` • ${pNfl}` : ""})`;
+      document.getElementById("playerDetailModalTitle").textContent = activePlayerModalComparePid
+        ? `${pName} vs ${getPlayerNameOnly(activePlayerModalComparePid)}`
+        : `${pName} (${pPos}${pNfl ? ` • ${pNfl}` : ""})`;
       document.getElementById("playerDetailModalSub").textContent = `${seasonObj.season} Season • Weekly Team Log, Actual vs. Projected & Point Breakdown`;
 
       if (!skipFetch && !playerSeasonLogsCache[`${pid}_${seasonObj.season}`]) {
         body.innerHTML = `<p style="font-size:13px; color:var(--text-secondary); padding:16px 0; text-align:center;">Loading ${pName}'s ${seasonObj.season} projections &amp; game logs...</p>`;
       }
 
-      const extLogs = await fetchPlayerSeasonExternalLogs(pid, seasonObj);
-      const scoring = seasonObj.scoring_settings || {};
-      const isCurrentSeason = String(appData.nflState?.season || "") === String(seasonObj.season);
-      const currentNflWk = Number(appData.nflState?.week || 18);
-      const liveInjStatus = isCurrentSeason ? getPlayerLiveInjury(pid) : null;
+      const primarySeries = await buildPlayerSeriesData(pid, seasonObj);
+      const weekUnion = new Set(primarySeries.timeline.map(t => t.wk));
 
-      // Determine all weeks to display (all weeks in matchups_by_week + any weeks in actual/proj logs up to 18)
-      const weekSet = new Set([
-        ...Object.keys(seasonObj.matchups_by_week || {}).map(Number),
-        ...Object.keys(extLogs.actualByWeek || {}).map(Number),
-        ...Object.keys(extLogs.projByWeek || {}).map(Number)
-      ].filter(w => w >= 1 && w <= 18));
-
-      const weeks = Array.from(weekSet).sort((a, b) => a - b);
-
-      // Ensure NFL schedule for this season is loaded so we know with certainty which NFL teams played each week
-      await ensureSeasonScheduleForWeeks(seasonObj.season, weeks);
-
-      const maxLeagueWk = Object.keys(seasonObj.matchups_by_week || {}).map(Number).reduce((mx, w) => Math.max(mx, w), 0);
-
-      // Build set of NFL teams that had at least one player log fantasy points in each week (secondary schedule confirmation)
-      const activeNflTeamsByWeek = {};
-      for (const wk of weeks) {
-        const activeSet = new Set();
-        for (const e of (seasonObj.matchups_by_week?.[String(wk)] || [])) {
-          for (const [otherPid, ptsVal] of Object.entries(e.players_points || {})) {
-            if (Number(ptsVal || 0) !== 0) {
-              const tCode = getPlayerNflTeam(otherPid);
-              if (tCode) activeSet.add(tCode);
-            }
-          }
-        }
-        activeNflTeamsByWeek[wk] = activeSet;
+      let compareSeries = null;
+      if (activePlayerModalComparePid && activePlayerModalComparePid !== pid) {
+        compareSeries = await buildPlayerSeriesData(activePlayerModalComparePid, seasonObj, weekUnion);
+        for (const t of compareSeries.timeline) weekUnion.add(t.wk);
+        const sortedUnionWks = Array.from(weekUnion).sort((a, b) => a - b);
+        const alignToUnion = (ser) => {
+          const byWk = Object.fromEntries(ser.timeline.map(x => [x.wk, x]));
+          ser.timeline = sortedUnionWks.map(w => byWk[w] || {
+            wk: w, weekPlayedInLeague: false, isUnplayedWeek: false, ownerUid: null,
+            ownerName: "Free Agent", ownerAvatar: "", lineupRole: "UNROSTERED",
+            actualPts: null, projPts: null, rawActualStats: null, rawProjStats: null,
+            opp: "", wkNflTeam: ser.pNfl || "", teamPlayedThisWeek: true, isBye: false,
+            gmsActiveVal: null, hasRealStatActivity: false, onFinalReserve: false, weekInjRaw: "",
+            status: "UNROSTERED"
+          });
+        };
+        alignToUnion(primarySeries);
+        alignToUnion(compareSeries);
       }
 
-      const pMetaObj = appData.players?.[pid];
-      const eidVal = (pMetaObj && typeof pMetaObj === "object" && pMetaObj.eid)
-        ? String(pMetaObj.eid)
-        : (String(pid).match(/^espn_(-?\d+)$/)?.[1] || "");
-      const altEspnId = eidVal ? `espn_${eidVal}` : "";
-      const sleeperMappedId = !String(pid).startsWith("espn_")
-        ? String(pid)
-        : (eidVal ? (ensurePlayerIndexes().byEspnId[eidVal] || "") : "");
-      const pidVariants = [...new Set([String(pid), altEspnId, sleeperMappedId].filter(Boolean))];
-      const hasIdVariant = (arr) => Array.isArray(arr) && arr.some(item => pidVariants.includes(String(item)));
-      const getVariantPts = (ptsMap) => {
-        if (!ptsMap || typeof ptsMap !== "object") return undefined;
-        for (const v of pidVariants) {
-          if (ptsMap[v] !== undefined) return Number(ptsMap[v] || 0);
-        }
-        return undefined;
-      };
+      const timeline = primarySeries.timeline;
+      const avgActual = primarySeries.avgActual;
+      const avgProj = primarySeries.avgProj;
 
-      // First pass: gather raw weekly facts for each week
-      const rawTimeline = weeks.map(wk => {
-        const wkStr = String(wk);
-        const entries = seasonObj.matchups_by_week?.[wkStr] || [];
-        const weekPlayedInLeague = entries.some(e => Number(e.points || 0) > 0);
-        let ownerUid = null;
-        let ownerName = "Free Agent";
-        let ownerAvatar = "";
-        let lineupRole = "UNROSTERED"; // "STARTED" | "BENCHED" | "UNROSTERED"
-        let leaguePts = null;
-
-        for (const e of entries) {
-          const inPlayers = hasIdVariant(e.players);
-          const inStarters = hasIdVariant(e.starters);
-          const vPts = getVariantPts(e.players_points);
-          if (inPlayers || inStarters || (vPts !== undefined && vPts !== 0)) {
-            ownerUid = e.owner_id;
-            const meta = getManagerMeta(ownerUid);
-            ownerName = meta.name;
-            ownerAvatar = renderAvatar(meta);
-            lineupRole = inStarters ? "STARTED" : "BENCHED";
-            if (vPts !== undefined) {
-              leaguePts = vPts;
-            }
-            break;
-          }
-        }
-
-        const isUnplayedWeek = Boolean(
-          isCurrentSeason &&
-          !weekPlayedInLeague &&
-          (wk > currentNflWk || (wk === currentNflWk && !ownerUid))
-        );
-        if (isUnplayedWeek && !ownerUid) {
-          ownerName = "";
-          ownerAvatar = "";
-        }
-
-        const actEntry = extLogs.actualByWeek?.[wkStr] || null;
-        const projEntry = extLogs.projByWeek?.[wkStr] || null;
-        const rawActualStats = actEntry?.stats || null;
-        const rawProjStats = projEntry?.stats || null;
-
-        const computedActual = rawActualStats ? computeFantasyPtsFromRawStats(rawActualStats, scoring) : null;
-        const actualPts = leaguePts !== null ? leaguePts : computedActual;
-        const projPts = rawProjStats ? computeFantasyPtsFromRawStats(rawProjStats, scoring) : null;
-        const opp = actEntry?.opponent || projEntry?.opponent || "";
-
-        // Determine the player's NFL team in this specific week (handles mid-season NFL trades too)
-        const wkNflTeam = normalizeNflTeamAbbr(actEntry?.team || projEntry?.team || pNfl);
-
-        // Did the player's NFL team play in week wk?
-        // 1) Check ESPN official NFL schedule (playingTeamsBySeasonWeek)
-        // 2) Fallback: check if any teammate on wkNflTeam scored points in the league that week, or if player has an opponent
-        const playingTeamsForWk = appData.playingTeamsBySeasonWeek?.[`${seasonObj.season}_${wk}`];
-        let teamPlayedThisWeek = true;
-        if (wkNflTeam && wk <= 18) {
-          if (Array.isArray(playingTeamsForWk) && playingTeamsForWk.length >= 20) {
-            teamPlayedThisWeek = playingTeamsForWk.includes(wkNflTeam);
-          } else if (activeNflTeamsByWeek[wk] && activeNflTeamsByWeek[wk].size >= 16) {
-            teamPlayedThisWeek = activeNflTeamsByWeek[wk].has(wkNflTeam) || Boolean(opp);
-          }
-        }
-
-        // BYE = NFL team did NOT play that week
-        const isBye = Boolean(wkNflTeam && wk <= 18 && !teamPlayedThisWeek);
-
-        // Check if player had any actual on-field stats in this week
-        const gmsActiveVal = rawActualStats && rawActualStats.gms_active !== undefined
-          ? Number(rawActualStats.gms_active)
-          : null;
-        const hasRealStatActivity = Boolean(
-          (actualPts !== null && actualPts !== 0) ||
-          (leaguePts !== null && leaguePts !== 0) ||
-          gmsActiveVal === 1 ||
-          (rawActualStats && Object.entries(rawActualStats).some(([k, v]) => !k.startsWith("pts_") && k !== "gms_active" && Number(v || 0) !== 0))
-        );
-
-        const rf = ownerUid ? (seasonObj.rosters_final || []).find(r => r.owner_id === ownerUid) : null;
-        const onFinalReserve = Boolean(rf && hasIdVariant(rf.reserve));
-        const weekInjRaw = String(
-          actEntry?.injury_status ||
-          projEntry?.injury_status ||
-          ((isCurrentSeason && wk >= currentNflWk && liveInjStatus) ? liveInjStatus : "")
-        ).toUpperCase();
-
-        return {
-          wk,
-          weekPlayedInLeague,
-          isUnplayedWeek,
-          ownerUid,
-          ownerName,
-          ownerAvatar,
-          lineupRole,
-          actualPts,
-          projPts,
-          rawActualStats,
-          rawProjStats,
-          opp,
-          wkNflTeam,
-          teamPlayedThisWeek,
-          isBye,
-          gmsActiveVal,
-          hasRealStatActivity,
-          onFinalReserve,
-          weekInjRaw
-        };
-      });
-
-      // Detect contiguous IR stint at the end of the season if player ended on fantasy IR (rosters_final.reserve)
-      // or has live IR/PUP status: walk backwards from last inactive week until their last active game
-      const endedSeasonOnIR = rawTimeline.some(r => r.onFinalReserve) ||
-        (isCurrentSeason && (String(liveInjStatus || "").toUpperCase() === "IR" || String(liveInjStatus || "").toUpperCase() === "PUP"));
-      let irStintStartWk = Infinity;
-      if (endedSeasonOnIR) {
-        const lastPlayedRow = [...rawTimeline].reverse().find(r => r.hasRealStatActivity);
-        const afterLastPlayedWk = lastPlayedRow ? (lastPlayedRow.wk + 1) : 1;
-        // Verify they actually missed at least the final active league week without playing
-        const finalLeagueRow = [...rawTimeline].reverse().find(r => r.weekPlayedInLeague || r.wk === maxLeagueWk);
-        if (finalLeagueRow && !finalLeagueRow.hasRealStatActivity && finalLeagueRow.wk >= afterLastPlayedWk) {
-          irStintStartWk = afterLastPlayedWk;
-        }
-      }
-
-      const hasPlayedAnyGameThisSeason = rawTimeline.some(r => r.hasRealStatActivity);
-
-      // Second pass: classify each week cleanly into STARTED, BENCHED, IR, OUT, BYE, UNPLAYED, or UNROSTERED
-      const timeline = rawTimeline.map(r => {
-        if (r.isUnplayedWeek) {
-          return {
-            ...r,
-            status: r.isBye ? "BYE" : "UNPLAYED"
-          };
-        }
-
-        const isExplicitIR = Boolean(
-          r.weekInjRaw === "IR" ||
-          r.weekInjRaw === "PUP" ||
-          (r.wk >= irStintStartWk && !r.hasRealStatActivity && (r.weekPlayedInLeague || r.wk <= currentNflWk))
-        );
-
-        const isOut = Boolean(
-          !isExplicitIR &&
-          !r.isBye &&
-          r.teamPlayedThisWeek &&
-          !r.hasRealStatActivity &&
-          (
-            r.weekInjRaw === "OUT" ||
-            r.weekInjRaw === "DOUBTFUL" ||
-            r.gmsActiveVal === 0 ||
-            (
-              (r.weekPlayedInLeague || !isCurrentSeason || r.wk < currentNflWk) &&
-              (
-                r.weekInjRaw === "QUESTIONABLE" ||
-                (hasPlayedAnyGameThisSeason && r.ownerUid && r.lineupRole !== "STARTED")
-              )
-            )
-          )
-        );
-
-        let status = r.lineupRole;
-        if (isExplicitIR) {
-          status = "IR";
-        } else if (r.isBye) {
-          status = "BYE";
-        } else if (isOut) {
-          status = "OUT";
-        }
-
-        return {
-          ...r,
-          status
-        };
-      });
-
-      // Default selected week to most recent week with actual points or stats
       if (activePlayerModalSelectedWeek === null || !timeline.some(t => t.wk === activePlayerModalSelectedWeek)) {
         const playedRows = timeline.filter(t => t.hasRealStatActivity);
         activePlayerModalSelectedWeek = playedRows.length > 0
@@ -16882,21 +17010,43 @@
           : (timeline[0]?.wk || 1);
       }
 
-      // Compute summary metrics
-      const validActuals = timeline.filter(t => t.actualPts !== null && t.hasRealStatActivity && t.status !== "BYE");
-      const validProjs = timeline.filter(t => t.projPts !== null && t.projPts > 0 && t.status !== "BYE");
-      const avgActual = validActuals.length > 0 ? validActuals.reduce((s, t) => s + t.actualPts, 0) / validActuals.length : 0;
-      const avgProj = validProjs.length > 0 ? validProjs.reduce((s, t) => s + t.projPts, 0) / validProjs.length : 0;
-      const startedCnt = timeline.filter(t => t.status === "STARTED").length;
-      const benchedCnt = timeline.filter(t => t.status === "BENCHED").length;
-      const outCnt = timeline.filter(t => t.status === "OUT").length;
-      const irCnt = timeline.filter(t => t.status === "IR").length;
-      const byeCnt = timeline.filter(t => t.status === "BYE").length;
+      const escXml = (str) => String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
 
-      // Unified SVG combining:
-      //   Top Strip: Contiguous Fantasy Manager Ownership Bar + Per-Week Status Boxes (S / B / OUT / IR / BYE / —)
-      //   Bottom Chart: Actual vs. Projected Points Line Graph
-      // Both share the EXACT SAME viewBox, padL, padR, and xForIdx(idx) so every week lines up vertically!
+      const buildComparisonHeaderBarHtml = () => {
+        const chip1 = `
+          <span class="player-compare-chip" style="border-color:#63a4db; color:#93c5fd;">
+            <span>${escXml(primarySeries.pName)} (${primarySeries.pPos})</span>
+            <button type="button" class="player-compare-chip-x" onclick="removePlayerFromModalComparison('${primarySeries.pid}')" title="Remove ${escXml(primarySeries.pName)}">✕</button>
+          </span>
+        `;
+        const chip2 = compareSeries
+          ? `<span class="player-compare-chip" style="border-color:#4cc38a; color:#6ee7b7;">
+               <span>${escXml(compareSeries.pName)} (${compareSeries.pPos})</span>
+               <button type="button" class="player-compare-chip-x" onclick="removePlayerFromModalComparison('${compareSeries.pid}')" title="Remove ${escXml(compareSeries.pName)}">✕</button>
+             </span>`
+          : "";
+
+        return `
+          <div class="player-compare-bar">
+            <div class="player-compare-chips-row">
+              <span style="font-size:10.5px; font-weight:800; text-transform:uppercase; color:var(--text-secondary);">Comparing:</span>
+              ${chip1}
+              ${chip2}
+            </div>
+            <div class="player-compare-search-wrap">
+              <input type="text" id="playerCompareSearchInput" style="width:100%; font-size:12px; padding:6px 10px;"
+                placeholder="Search player to compare (e.g., Jahmyr Gibbs, CeeDee Lamb)..."
+                oninput="onPlayerCompareSearchInput(this.value)" />
+              <div id="playerCompareSearchResults" class="player-compare-search-results hidden"></div>
+            </div>
+          </div>
+        `;
+      };
+
       const buildUnifiedPlayerChartSvg = () => {
         const W = 680;
         const padL = 42;
@@ -16904,23 +17054,19 @@
         const plotW = W - padL - padR;
         const nCols = Math.max(1, timeline.length);
         const stepW = nCols > 1 ? (plotW / (nCols - 1)) : plotW;
-
         const xForIdx = (idx) => nCols <= 1 ? (padL + plotW / 2) : (padL + (idx / (nCols - 1)) * plotW);
 
-        // Top Strip Vertical Geometry
         const topHdrY = 12;
         const teamRowY = 18;
         const teamRowH = 22;
         const statusRowY = 43;
         const statusRowH = 20;
 
-        // Line Graph Vertical Geometry
         const plotTop = 78;
         const plotBottom = 226;
         const plotH = plotBottom - plotTop;
         const H = 246;
 
-        // 1. Group consecutive weeks with the same ownerUid into contiguous ownership spans
         const spans = [];
         timeline.forEach((t, idx) => {
           const isUnplayedNoOwner = t.isUnplayedWeek && !t.ownerUid;
@@ -16943,12 +17089,6 @@
           }
         });
 
-        const escXml = (str) => String(str || "")
-          .replace(/&/g, "&amp;")
-          .replace(/</g, "&lt;")
-          .replace(/>/g, "&gt;")
-          .replace(/"/g, "&quot;");
-
         const clipDefsHtml = spans.map((sp, sIdx) => {
           const leftX = xForIdx(sp.startIdx) - stepW / 2 + 1;
           const rightX = xForIdx(sp.endIdx) + stepW / 2 - 1;
@@ -16967,7 +17107,6 @@
           const col = isFA ? { hex: "#8e9baa", soft: "rgba(123, 136, 150, 0.16)" } : getTeamColorForOwner(sp.ownerUid);
           const rawName = isFA ? "Free Agent" : sp.ownerName;
 
-          // Truncate manager name cleanly to fit inside the span width
           const maxChars = Math.max(2, Math.floor((boxW - 6) / 6.1));
           const displayName = rawName.length > maxChars
             ? (maxChars <= 3 ? rawName.slice(0, maxChars) : `${rawName.slice(0, maxChars - 1)}…`)
@@ -16987,7 +17126,6 @@
           `;
         }).join("");
 
-        // 2. Per-week top headers, status boxes (S / B / OUT / IR / BYE / —), and vertical alignment guides
         const topWeekLabelsSvg = timeline.map((t, idx) => {
           const cx = xForIdx(idx);
           const isSel = t.wk === activePlayerModalSelectedWeek;
@@ -17053,10 +17191,16 @@
           `;
         }).join("");
 
-        // 3. Line Graph Geometry (aligned to exact same cx = xForIdx(idx))
+        const cmpVals = compareSeries
+          ? [
+              ...compareSeries.timeline.map(t => t.actualPts),
+              ...compareSeries.timeline.map(t => t.projPts)
+            ]
+          : [];
         const allVals = [
           ...timeline.map(t => t.actualPts),
-          ...timeline.map(t => t.projPts)
+          ...timeline.map(t => t.projPts),
+          ...cmpVals
         ].filter(v => v !== null && v !== undefined && !Number.isNaN(v));
 
         const maxY = Math.max(20, Math.ceil(((allVals.length ? Math.max(...allVals) : 20) + 2) / 5) * 5);
@@ -17082,7 +17226,6 @@
           return `<text x="${cx.toFixed(1)}" y="${H - 5}" text-anchor="middle" fill="${isSel ? "#63a4db" : "#7b8896"}" font-weight="${isSel ? "800" : "400"}" font-size="10" font-family="sans-serif" style="cursor:pointer;" onclick="selectPlayerBreakdownWeek(${t.wk})">W${t.wk}</text>`;
         }).join("");
 
-        // IR, OUT, and BYE badges on the line graph aligned directly at cx = xForIdx(idx)
         const graphStatusMarkersSvg = timeline.map((t, idx) => {
           if (!["IR", "OUT", "BYE"].includes(t.status)) return "";
           const cx = xForIdx(idx);
@@ -17149,18 +17292,62 @@
           `;
         }).join("");
 
+        let cmpLinesSvg = "";
+        if (compareSeries) {
+          const cProjArr = compareSeries.timeline.map((t, idx) => ({
+            wk: t.wk,
+            x: xForIdx(idx),
+            val: (t.status !== "BYE" && t.projPts !== null && t.projPts > 0) ? t.projPts : null,
+            y: (t.status !== "BYE" && t.projPts !== null && t.projPts > 0) ? yForVal(t.projPts) : null
+          }));
+          const cActArr = compareSeries.timeline.map((t, idx) => ({
+            wk: t.wk,
+            x: xForIdx(idx),
+            val: (t.status !== "BYE" && t.actualPts !== null && t.hasRealStatActivity) ? t.actualPts : null,
+            y: (t.status !== "BYE" && t.actualPts !== null && t.hasRealStatActivity) ? yForVal(t.actualPts) : null
+          }));
+          const cProjLines = buildSegs(cProjArr).map(seg =>
+            `<polyline fill="none" stroke="#a78bfa" stroke-width="2.2" stroke-dasharray="4 3" stroke-linecap="round" stroke-linejoin="round" points="${seg.map(p => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(" ")}" />`
+          ).join("");
+          const cActLines = buildSegs(cActArr).map(seg =>
+            `<polyline fill="none" stroke="#4cc38a" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" points="${seg.map(p => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(" ")}" />`
+          ).join("");
+          const cProjDots = cProjArr.filter(p => p.val !== null).map(p =>
+            `<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="3.2" fill="#a78bfa" stroke="#161a1f" stroke-width="1.2" style="cursor:pointer;" onclick="selectPlayerBreakdownWeek(${p.wk})" />`
+          ).join("");
+          const cActDots = cActArr.filter(p => p.val !== null).map(p => {
+            const isSel = p.wk === activePlayerModalSelectedWeek;
+            return `
+              <g style="cursor:pointer;" onclick="selectPlayerBreakdownWeek(${p.wk})">
+                <circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="9" fill="transparent" />
+                <circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="${isSel ? "5.5" : "4"}" fill="#4cc38a" stroke="${isSel ? "#ffffff" : "#161a1f"}" stroke-width="${isSel ? "2" : "1.4"}" />
+              </g>
+            `;
+          }).join("");
+          cmpLinesSvg = `${cProjLines}${cActLines}${cProjDots}${cActDots}`;
+        }
+
+        const legendHtml = compareSeries
+          ? `<div style="display:flex; gap:8px; flex-wrap:wrap; font-size:10.5px; font-weight:700;">
+               <span style="color:#63a4db;">— ${escXml(primarySeries.pName)} Act (${avgActual.toFixed(1)})</span>
+               <span style="color:#e0b354;">--- Proj (${avgProj.toFixed(1)})</span>
+               <span style="color:#4cc38a;">— ${escXml(compareSeries.pName)} Act (${compareSeries.avgActual.toFixed(1)})</span>
+               <span style="color:#c4b5fd;">--- Proj (${compareSeries.avgProj.toFixed(1)})</span>
+             </div>`
+          : `<div style="display:flex; gap:8px; flex-wrap:wrap; font-size:10.5px; font-weight:700;">
+               <span style="color:#6ee7b7;">S = Start</span>
+               <span style="color:#fcd34d;">B = Bench</span>
+               <span style="color:#fca5a5;">OUT/IR</span>
+               <span style="color:#93c5fd;">BYE</span>
+               <span style="color:#63a4db;">— Actual (${avgActual.toFixed(1)})</span>
+               <span style="color:#e0b354;">--- Proj (${avgProj.toFixed(1)})</span>
+             </div>`;
+
         return `
           <div class="team-viz-card">
             <div class="team-viz-card-head">
-              <span class="team-viz-card-title">Ownership, Lineup Status &amp; Actual vs. Projected</span>
-              <div style="display:flex; gap:8px; flex-wrap:wrap; font-size:10.5px; font-weight:700;">
-                <span style="color:#6ee7b7;">S = Start</span>
-                <span style="color:#fcd34d;">B = Bench</span>
-                <span style="color:#fca5a5;">OUT/IR</span>
-                <span style="color:#93c5fd;">BYE</span>
-                <span style="color:#63a4db;">— Actual (${avgActual.toFixed(1)})</span>
-                <span style="color:#e0b354;">--- Proj (${avgProj.toFixed(1)})</span>
-              </div>
+              <span class="team-viz-card-title">Points &amp; Projected Graph</span>
+              ${legendHtml}
             </div>
             <div class="trade-viz-svg-wrap">
               <svg class="trade-viz-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="${escXml(pName)} weekly ownership, status, and actual vs projected chart">
@@ -17174,6 +17361,7 @@
                 ${graphStatusMarkersSvg}
                 ${projLines}
                 ${actLines}
+                ${cmpLinesSvg}
                 ${projDots}
                 ${actDots}
                 ${bottomWeekLabelsSvg}
@@ -17186,21 +17374,45 @@
         `;
       };
 
-      // Save context for small Week Breakdown popup on click
       activePlayerModalContext = {
         pName,
         pPos,
         seasonYr: seasonObj.season,
         timeline,
-        scoring
+        scoring: primarySeries.scoring
       };
 
-      // 2. Ultra-Compact 2-Level Header Game Log (shown when opened from Players, Starter Breakdown, or any ESPN season)
-      const gameLogSectionHtml = (activePlayerModalSource === "PLAYERS" || seasonObj.source === "ESPN")
-        ? buildUltraCompactPlayerGameLogHtml(timeline, pPos, seasonObj.season, avgActual, avgProj)
-        : "";
+      const showGameLog = activePlayerModalSource === "PLAYERS" || seasonObj.source === "ESPN" || Boolean(compareSeries);
+      let gameLogSectionHtml = "";
+      if (showGameLog) {
+        const log1 = buildUltraCompactPlayerGameLogHtml(timeline, pPos, seasonObj.season, avgActual, avgProj);
+        if (compareSeries) {
+          const log2 = buildUltraCompactPlayerGameLogHtml(
+            compareSeries.timeline,
+            compareSeries.pPos,
+            seasonObj.season,
+            compareSeries.avgActual,
+            compareSeries.avgProj
+          );
+          gameLogSectionHtml = `
+            <div class="player-compare-logs-grid dual">
+              <div>
+                <div style="font-size:11.5px; font-weight:800; color:#93c5fd; margin-bottom:5px;">${escXml(primarySeries.pName)} (${primarySeries.pPos})</div>
+                ${log1}
+              </div>
+              <div>
+                <div style="font-size:11.5px; font-weight:800; color:#6ee7b7; margin-bottom:5px;">${escXml(compareSeries.pName)} (${compareSeries.pPos})</div>
+                ${log2}
+              </div>
+            </div>
+          `;
+        } else {
+          gameLogSectionHtml = log1;
+        }
+      }
 
       body.innerHTML = `
+        ${buildComparisonHeaderBarHtml()}
         ${buildUnifiedPlayerChartSvg()}
         ${gameLogSectionHtml}
       `;
