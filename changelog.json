@@ -1,5 +1,17 @@
 [
   {
+    "version": "V5.113",
+    "title": "Mobile Seasonal Progression Boxes, Draft Scatter Fix, Next Move Counts & NFL Tendency Heatmap",
+    "category": "UI & Draft Analytics",
+    "changes": [
+      "Fixed Seasonal Progression player rows on mobile so the acquisition pill sits cleanly underneath the player name without covering it, and enforced identical fixed width and height across every player box on both mobile and desktop.",
+      "Fixed Finish vs. Draft Position Scatter breaking and dumping raw tooltip markup below the chart on mobile by switching to index-based tooltip lookups (showDraftScatterTipByIdx) with no inline double-quoted HTML inside SVG attributes.",
+      "Updated Expected Next Move cells to display both the occurrence count and percentage together (e.g., 3X (75%)) across both the primary round column and every expected next-round position column.",
+      "Added a continuous color gradient heatmap (blue → emerald green → warm gold) and scale legend to the NFL Team Draft Tendency matrix.",
+      "Removed the Draft Pick Breakdown List and its list-only sort selector from the NFL Team Draft Tendency card."
+    ]
+  },
+  {
     "version": "V5.112",
     "title": "Global NFL Roster % & Start % on Player Usage Scatter",
     "category": "Rosters & Bug Fix",

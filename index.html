@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="League Ledger" />
-  <title>League Ledger V5.112 — Multi-Season Analytics</title>
+  <title>League Ledger V5.113 — Multi-Season Analytics</title>
   <style>
     :root {
       color-scheme: dark;
@@ -3523,13 +3523,89 @@
     }
     .sp-roster-row {
       display: grid;
-      grid-template-columns: 64px minmax(0, 1fr) auto;
+      grid-template-columns: 52px minmax(0, 1fr);
+      grid-template-rows: auto auto;
+      column-gap: 9px;
+      row-gap: 4px;
       align-items: center;
-      gap: 10px;
-      padding: 7px 10px;
+      width: 100%;
+      height: 62px;
+      min-height: 62px;
+      max-height: 62px;
+      padding: 6px 10px;
+      box-sizing: border-box;
+      overflow: hidden;
       border-bottom: 1px solid rgba(162, 174, 188, 0.08);
       background: var(--bg-surface);
       transition: background-color 0.14s ease;
+    }
+    .sp-roster-slot-col {
+      grid-row: 1 / span 2;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 52px;
+    }
+    .sp-roster-name-line {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
+      min-width: 0;
+      width: 100%;
+    }
+    .sp-roster-name-text {
+      font-weight: 700;
+      font-size: 12.5px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      min-width: 0;
+    }
+    .sp-roster-pts-text {
+      font-size: 10.5px;
+      color: var(--text-muted);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .sp-roster-acq-col {
+      min-width: 0;
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: flex-start;
+      overflow: hidden;
+    }
+    .sp-roster-acq-col .acq-pill {
+      max-width: 100%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    @media (min-width: 640px) {
+      .sp-roster-row {
+        grid-template-columns: 58px minmax(0, 1fr) 186px;
+        grid-template-rows: 1fr;
+        column-gap: 10px;
+        row-gap: 0;
+        height: 52px;
+        min-height: 52px;
+        max-height: 52px;
+      }
+      .sp-roster-slot-col {
+        grid-row: 1;
+        width: 58px;
+      }
+      .sp-roster-name-line {
+        flex-direction: column;
+        align-items: flex-start;
+        justify-content: center;
+        gap: 1px;
+      }
+      .sp-roster-acq-col {
+        justify-content: flex-end;
+        width: 186px;
+      }
     }
     .sp-roster-row:last-child {
       border-bottom: none;
@@ -3693,15 +3769,8 @@
     }
     @media (min-width: 720px) {
       .nfl-tendency-filter-row {
-        grid-template-columns: repeat(6, minmax(0, 1fr));
+        grid-template-columns: repeat(5, minmax(0, 1fr));
       }
-    }
-    .nfl-tendency-list-wrap {
-      max-height: 360px;
-      overflow-y: auto;
-      border: 1px solid var(--border);
-      border-radius: 9px;
-      background: var(--bg-canvas);
     }
 
     .version-pill-btn {
@@ -3760,7 +3829,7 @@
 
   <div class="app-top-banner" id="topAppBanner">
     <span>League Ledger</span>
-    <button type="button" class="version-pill version-pill-btn" id="appVersionBadge" onclick="openChangelogModal()" title="View Release Notes &amp; Update History">V5.112 Beta Build • Updates</button>
+    <button type="button" class="version-pill version-pill-btn" id="appVersionBadge" onclick="openChangelogModal()" title="View Release Notes &amp; Update History">V5.113 Beta Build • Updates</button>
   </div>
 
   <div id="loadingSplashScreen" class="loading-splash hidden" role="status" aria-live="polite">
@@ -4897,14 +4966,6 @@
           </div>
 
           <div class="nfl-tendency-filter-row">
-            <select id="nflTendencySortBySelect" onchange="renderNflTeamDraftTendency()" aria-label="Sort List By">
-              <option value="MANAGER_ASC" selected>Sort: Manager</option>
-              <option value="NFL_TEAM_ASC">Sort: NFL Team</option>
-              <option value="POS_ASC">Sort: Position</option>
-              <option value="ROUND_ASC">Sort: Round</option>
-              <option value="COUNT_DESC">Sort: Most Drafted</option>
-            </select>
-
             <select id="nflTendencyPosFilter" onchange="renderNflTeamDraftTendency()" aria-label="Filter Position">
               <option value="ALL">Pos: All</option>
               <option value="QB">QB</option>
@@ -4938,31 +4999,13 @@
             </select>
           </div>
 
-          <div class="nfl-tendency-matrix-wrap">
+          <div class="nfl-tendency-matrix-wrap" style="margin-bottom:6px;">
             <table class="nfl-tendency-matrix-table" id="nflTeamDraftMatrixTable">
               <thead id="nflTeamDraftMatrixHead"></thead>
               <tbody id="nflTeamDraftMatrixBody"></tbody>
             </table>
           </div>
-
-          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:6px; flex-wrap:wrap;">
-            <span style="font-size:11px; font-weight:800; text-transform:uppercase; color:var(--text-secondary);">Draft Pick Breakdown List</span>
-            <span class="badge badge-neutral" id="nflTendencyListCountBadge">0 Entries</span>
-          </div>
-          <div class="nfl-tendency-list-wrap">
-            <table>
-              <thead>
-                <tr>
-                  <th onclick="setNflTendencySort('MANAGER_ASC')">Manager</th>
-                  <th style="text-align:center;" onclick="setNflTendencySort('NFL_TEAM_ASC')">NFL Team</th>
-                  <th style="text-align:center;" onclick="setNflTendencySort('POS_ASC')">Pos</th>
-                  <th style="text-align:center;" onclick="setNflTendencySort('ROUND_ASC')">Rd</th>
-                  <th class="num" onclick="setNflTendencySort('COUNT_DESC')">Times Drafted</th>
-                </tr>
-              </thead>
-              <tbody id="nflTendencyListBody"></tbody>
-            </table>
-          </div>
+          <div id="nflTendencyHeatLegend" style="display:flex; align-items:center; justify-content:flex-end; gap:6px; font-size:11px; color:var(--text-secondary);"></div>
         </div>
       </section>
 
@@ -5895,7 +5938,7 @@
     /* ==========================================================================
        1. HARDCODED LEAGUE ID, CACHE KEYS & AUTOMATIC THEME SYNC
        ========================================================================== */
-    const APP_VERSION = "V5.112";
+    const APP_VERSION = "V5.113";
     const CUSTOM_RULES_LEAGUE_ID = "";
     const TALLY_FEEDBACK_URL = "https://tally.so/r/Vp0dxE";
     const SLEEPER_BASE = "https://api.sleeper.app/v1";
@@ -17302,17 +17345,19 @@
         const clickAttr = r.pid
           ? `onclick="openPlayerProfileModal('${r.pid}', '${seasonObj.season}')" style="cursor:pointer;"`
           : "";
+        const ptsTxt = r.pid
+          ? (r.seasonPts > 0 ? `${r.seasonPts.toFixed(1)} Pts` : "0.0 Pts")
+          : "—";
         return `
           <div class="sp-roster-row" ${clickAttr}>
-            <div><span class="boxscore-slot-pill">${r.slotLabel}</span></div>
-            <div style="min-width:0;">
-              <div style="font-weight:700; font-size:12.5px; color:${r.pid ? "var(--text-primary)" : "var(--text-muted)"}; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">
-                ${r.name}
-                ${r.pid ? `<span style="font-weight:600; font-size:11px; color:var(--text-secondary);"> (${r.pos}${r.nflTeam ? ` • ${r.nflTeam}` : ""})</span>` : ""}
+            <div class="sp-roster-slot-col"><span class="boxscore-slot-pill">${r.slotLabel}</span></div>
+            <div class="sp-roster-name-line">
+              <div class="sp-roster-name-text" style="color:${r.pid ? "var(--text-primary)" : "var(--text-muted)"};" title="${r.name}">
+                ${r.name}${r.pid ? `<span style="font-weight:600; font-size:11px; color:var(--text-secondary);"> (${r.pos}${r.nflTeam ? ` • ${r.nflTeam}` : ""})</span>` : ""}
               </div>
-              ${r.pid && r.seasonPts > 0 ? `<div style="font-size:10.5px; color:var(--text-muted); font-variant-numeric:tabular-nums;">${r.seasonPts.toFixed(1)} Season Pts</div>` : ""}
+              <div class="sp-roster-pts-text">${ptsTxt}</div>
             </div>
-            <div style="text-align:right;">${renderAcqPill(r.acq)}</div>
+            <div class="sp-roster-acq-col">${renderAcqPill(r.acq)}</div>
           </div>
         `;
       };
@@ -20925,6 +20970,7 @@
             user_id: uid,
             name: meta.name,
             avatar: meta.avatar,
+            totalDrafts: 0,
             matchCount: 0,
             nextCounts: { RB: 0, WR: 0, QB: 0, TE: 0, OTHER: 0 },
             matchedSeasons: []
@@ -20958,6 +21004,7 @@
           const p3 = list.find(p => p.round === 3);
 
           if (!isTwoStep) {
+            if (p1 && p2) rec.totalDrafts += 1;
             if (p1 && p1.pos === rd1Pos && p2) {
               rec.matchCount += 1;
               rec.matchedSeasons.push(`${s.season}: ${p2.pos}`);
@@ -20965,6 +21012,7 @@
               else rec.nextCounts.OTHER += 1;
             }
           } else {
+            if (p1 && p2 && p3) rec.totalDrafts += 1;
             if (p1 && p1.pos === rd1Pos && p2 && p2.pos === rd2Pos && p3) {
               rec.matchCount += 1;
               rec.matchedSeasons.push(`${s.season}: ${p3.pos}`);
@@ -20996,9 +21044,16 @@
 
       const fmtNextCell = (pct, cnt, total) => {
         if (total === 0) return `<span style="color:var(--text-muted);">-</span>`;
-        if (cnt === 0) return `<span style="color:var(--text-muted);">0%</span>`;
+        if (cnt === 0) return `<span style="color:var(--text-muted); font-size:11px;">0X (0%)</span>`;
         const cls = pct >= 50 ? "badge-win" : pct >= 25 ? "badge-gold" : "badge-neutral";
-        return `<span class="badge ${cls}" title="${cnt}/${total} drafts">${pct.toFixed(0)}%</span>`;
+        return `<span class="badge ${cls}" title="${cnt}/${total} drafts">${cnt}X (${pct.toFixed(0)}%)</span>`;
+      };
+
+      const fmtMatchCell = (cnt, totalDrafts) => {
+        if (totalDrafts <= 0) return `<span style="color:var(--text-muted);">-</span>`;
+        const pct = (cnt / totalDrafts) * 100;
+        if (cnt === 0) return `<span style="color:var(--text-muted); font-size:11px;">0X (0%)</span>`;
+        return `<span class="badge badge-neutral" title="${cnt}/${totalDrafts} drafts">${cnt}X (${pct.toFixed(0)}%)</span>`;
       };
 
       tbody.innerHTML = rows.map(r => `
@@ -21010,7 +21065,7 @@
             </div>
           </td>
           <td class="grp-divider" style="text-align:center;">
-            <span class="badge ${r.matchCount > 0 ? "badge-neutral" : ""}" style="${r.matchCount === 0 ? "color:var(--text-muted);" : ""}">${r.matchCount}x</span>
+            ${fmtMatchCell(r.matchCount, r.totalDrafts)}
           </td>
           <td class="grp-divider" style="text-align:center;">${fmtNextCell(r.nextRbPct, r.nextCounts.RB, r.matchCount)}</td>
           <td style="text-align:center;">${fmtNextCell(r.nextWrPct, r.nextCounts.WR, r.matchCount)}</td>
@@ -21021,12 +21076,6 @@
     }
 
     let nflTendencyMatrixSort = { col: "TOTAL", dir: "desc" };
-
-    function setNflTendencySort(sortKey) {
-      const sel = document.getElementById("nflTendencySortBySelect");
-      if (sel) sel.value = sortKey;
-      renderNflTeamDraftTendency();
-    }
 
     function sortNflTendencyMatrixByCol(colKey) {
       if (nflTendencyMatrixSort.col === colKey) {
@@ -21065,10 +21114,9 @@
     function renderNflTeamDraftTendency() {
       const headEl = document.getElementById("nflTeamDraftMatrixHead");
       const bodyEl = document.getElementById("nflTeamDraftMatrixBody");
-      const listBodyEl = document.getElementById("nflTendencyListBody");
       const spanBadge = document.getElementById("nflTeamTendencySpanBadge");
-      const countBadge = document.getElementById("nflTendencyListCountBadge");
-      if (!headEl || !bodyEl || !listBodyEl) return;
+      const legendEl = document.getElementById("nflTendencyHeatLegend");
+      if (!headEl || !bodyEl) return;
 
       const seasonFilter = getSelectedSeason();
       if (spanBadge) {
@@ -21134,7 +21182,6 @@
       const mgrFilter = document.getElementById("nflTendencyManagerFilter")?.value || "ALL";
       const singleRdFilter = document.getElementById("nflTendencySingleRoundFilter")?.value || "ALL";
       const r15Filter = document.getElementById("nflTendencyRds1To5Filter")?.value || "ALL";
-      const sortByMode = document.getElementById("nflTendencySortBySelect")?.value || "MANAGER_ASC";
 
       const matchesRoundFilter = (rd) => {
         if (singleRdFilter !== "ALL") return rd === Number(singleRdFilter);
@@ -21162,6 +21209,7 @@
         countsByMgrTeam[p.uid][p.nflTeam] = (countsByMgrTeam[p.uid][p.nflTeam] || 0) + 1;
       }
 
+      let maxCellVal = 0;
       const matrixRows = matrixManagers.map(m => {
         const teamCounts = {};
         let total = 0;
@@ -21169,6 +21217,7 @@
           const c = countsByMgrTeam[m.user_id]?.[t] || 0;
           teamCounts[t] = c;
           total += c;
+          if (c > maxCellVal) maxCellVal = c;
         }
         return { uid: m.user_id, name: m.name, avatar: m.avatar, teamCounts, total };
       });
@@ -21185,9 +21234,33 @@
         return mMult * ((a.teamCounts[tCol] || 0) - (b.teamCounts[tCol] || 0)) || String(a.name || "").localeCompare(String(b.name || ""));
       });
 
+      // Smooth heatmap color gradient for draft counts: cool slate-blue (low) -> emerald green (mid) -> warm gold/amber (high)
+      const heatStyleForVal = (val) => {
+        if (val <= 0) return "color:var(--text-muted); opacity:0.45;";
+        const t = maxCellVal > 1 ? Math.max(0, Math.min(1, (val - 1) / (maxCellVal - 1))) : 0.5;
+        const lerp = (a, b, u) => Math.round(a + (b - a) * u);
+        let r, g, b, alpha;
+        if (t <= 0.5) {
+          const u = t * 2;
+          r = lerp(99, 76, u);
+          g = lerp(164, 195, u);
+          b = lerp(219, 138, u);
+          alpha = (0.14 + u * 0.22).toFixed(2);
+        } else {
+          const u = (t - 0.5) * 2;
+          r = lerp(76, 224, u);
+          g = lerp(195, 179, u);
+          b = lerp(138, 84, u);
+          alpha = (0.36 + u * 0.26).toFixed(2);
+        }
+        const txtCol = t >= 0.65 ? "#fff7db" : (t >= 0.3 ? "#e6fff2" : "#dbeafe");
+        return `background:rgba(${r},${g},${b},${alpha}); color:${txtCol}; font-weight:${t >= 0.5 ? 800 : 700};`;
+      };
+
       if (matrixTeams.length === 0 || matrixRows.length === 0) {
         headEl.innerHTML = "";
         bodyEl.innerHTML = `<tr><td style="padding:12px; color:var(--text-secondary);">No NFL team draft tendency data for this filter.</td></tr>`;
+        if (legendEl) legendEl.innerHTML = "";
       } else {
         headEl.innerHTML = `
           <tr>
@@ -21207,67 +21280,24 @@
             </td>
             ${matrixTeams.map(t => {
               const val = r.teamCounts[t] || 0;
-              const style = val > 0
-                ? "color:var(--win); background:rgba(76,195,138,0.12);"
-                : "color:var(--text-muted); opacity:0.55;";
-              return `<td class="ntm-val-cell" style="${style}">${val > 0 ? val : "-"}</td>`;
+              return `<td class="ntm-val-cell" style="${heatStyleForVal(val)}" title="${r.name} • ${t}: ${val} drafted">${val > 0 ? val : "-"}</td>`;
             }).join("")}
             <td class="ntm-val-cell" style="color:var(--accent); font-weight:800;">${r.total}</td>
           </tr>
         `).join("");
-      }
 
-      const listMap = new Map();
-      for (const p of filteredPicks) {
-        const key = `${p.uid}|${p.nflTeam}|${p.pos}|${p.round}`;
-        const cur = listMap.get(key);
-        if (cur) {
-          cur.count += 1;
-        } else {
-          listMap.set(key, {
-            uid: p.uid,
-            managerName: getManagerMeta(p.uid).name,
-            nflTeam: p.nflTeam,
-            pos: p.pos,
-            round: p.round,
-            count: 1
-          });
+        if (legendEl) {
+          legendEl.innerHTML = maxCellVal > 0
+            ? `
+              <span>Draft Count Scale:</span>
+              <span style="color:#93c5fd; font-weight:700;">1</span>
+              <span style="display:inline-block; width:72px; height:8px; border-radius:4px; background:linear-gradient(90deg, rgba(99,164,219,0.45), rgba(76,195,138,0.7), rgba(224,179,84,0.88));"></span>
+              <span style="color:#fcd34d; font-weight:700;">${maxCellVal}</span>
+            `
+            : "";
         }
-      }
-
-      const listItems = Array.from(listMap.values()).sort((a, b) => {
-        if (sortByMode === "NFL_TEAM_ASC") {
-          return a.nflTeam.localeCompare(b.nflTeam) || b.count - a.count || a.managerName.localeCompare(b.managerName);
-        }
-        if (sortByMode === "POS_ASC") {
-          return a.pos.localeCompare(b.pos) || b.count - a.count || a.managerName.localeCompare(b.managerName);
-        }
-        if (sortByMode === "ROUND_ASC") {
-          return (a.round || 99) - (b.round || 99) || b.count - a.count || a.managerName.localeCompare(b.managerName);
-        }
-        if (sortByMode === "COUNT_DESC") {
-          return b.count - a.count || a.managerName.localeCompare(b.managerName);
-        }
-        return a.managerName.localeCompare(b.managerName) || b.count - a.count || a.nflTeam.localeCompare(b.nflTeam);
-      });
-
-      if (countBadge) countBadge.textContent = `${listItems.length} Entries`;
-
-      if (listItems.length === 0) {
-        listBodyEl.innerHTML = `<tr><td colspan="5" style="text-align:center; padding:12px; color:var(--text-secondary);">No matching draft picks for these filters.</td></tr>`;
-      } else {
-        listBodyEl.innerHTML = listItems.map(it => `
-          <tr>
-            <td><strong>${it.managerName}</strong></td>
-            <td style="text-align:center;"><span class="badge badge-neutral">${it.nflTeam}</span></td>
-            <td style="text-align:center;">${it.pos}</td>
-            <td style="text-align:center;">${it.round > 0 ? `Rd ${it.round}` : "-"}</td>
-            <td class="num"><strong>${it.count}</strong></td>
-          </tr>
-        `).join("");
       }
     }
-
 
     function openManagerDraftHistoryModal(uid) {
       const sel = document.getElementById("mgrDraftHistoryOwnerSelect");
@@ -21593,6 +21623,8 @@
     }
 
 
+    let activeDraftScatterCells = [];
+
     function showDraftScatterTip(evt, text) {
       const tip = document.getElementById("draftScatterHoverTip");
       const wrap = document.getElementById("draftScatterSvgWrap");
@@ -21600,13 +21632,31 @@
       tip.innerHTML = text;
       tip.classList.remove("hidden");
       const rect = wrap.getBoundingClientRect();
-      const relX = (evt.clientX || (rect.left + rect.width / 2)) - rect.left;
-      const relY = (evt.clientY || (rect.top + 30)) - rect.top;
+      const relX = (evt && evt.clientX ? evt.clientX : (rect.left + rect.width / 2)) - rect.left;
+      const relY = (evt && evt.clientY ? evt.clientY : (rect.top + 30)) - rect.top;
       const tipW = tip.offsetWidth || 210;
-      const leftPos = Math.max(6, Math.min(rect.width - tipW - 6, relX - tipW / 2));
-      const topPos = Math.max(6, relY - 46);
+      const tipH = tip.offsetHeight || 58;
+      const leftPos = Math.max(6, Math.min(Math.max(6, rect.width - tipW - 6), relX - tipW / 2));
+      const topPos = relY > tipH + 16 ? (relY - tipH - 12) : Math.min(Math.max(6, rect.height - tipH - 6), relY + 14);
       tip.style.left = `${leftPos}px`;
-      tip.style.top = `${topPos}px`;
+      tip.style.top = `${Math.max(6, topPos)}px`;
+    }
+
+    function showDraftScatterTipByIdx(evt, cellIdx) {
+      const cell = activeDraftScatterCells[cellIdx];
+      if (!cell) return;
+      const esc = (s) => String(s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+      const cnt = cell.items.length;
+      const diff = cell.slot - cell.fin;
+      const diffSign = diff > 0 ? `+${diff}` : `${diff}`;
+      const diffColor = diff > 0 ? "#4cc38a" : diff < 0 ? "#e57373" : "#a2aebc";
+      const entriesList = [...cell.items]
+        .sort((a, b) => Number(b.season) - Number(a.season))
+        .slice(0, 8)
+        .map(it => `${esc(it.name)} (${esc(it.season)})`)
+        .join(", ") + (cnt > 8 ? ` +${cnt - 8} more` : "");
+      const tipHtml = `<strong>Draft ${formatOrdinalRank(cell.slot)} → Finish ${formatOrdinalRank(cell.fin)}</strong> (<span style="color:${diffColor}; font-weight:800;">${diffSign}</span>)<br/>Count: <strong>${cnt}</strong> • Slot Avg Finish: <strong>${cell.avgSlotFin.toFixed(2)}</strong><br/><span style="color:#a2aebc;">${entriesList}</span>`;
+      showDraftScatterTip(evt, tipHtml);
     }
 
     function hideDraftScatterTip() {
@@ -21775,24 +21825,14 @@
         <text x="${(padL + 6).toFixed(1)}" y="${(padT + plotH - 6).toFixed(1)}" text-anchor="start" fill="rgba(229, 115, 115, 0.75)" font-size="9.5" font-weight="700" font-family="sans-serif">▼ Underperformed Draft Slot</text>
       `;
 
-      const dotsSvg = mergedCells.map(cell => {
+      activeDraftScatterCells = mergedCells;
+
+      const dotsSvg = mergedCells.map((cell, cellIdx) => {
         const cx = xForSlot(cell.slot).toFixed(1);
         const cy = yForFin(cell.fin).toFixed(1);
         const cnt = cell.items.length;
         const r = Math.min(13.5, 5.5 + Math.sqrt(cnt) * 2.4).toFixed(1);
         const fillCol = colorForAvgFinish(cell.avgSlotFin);
-        const diff = cell.slot - cell.fin;
-        const diffSign = diff > 0 ? `+${diff}` : `${diff}`;
-        const diffColor = diff > 0 ? "#4cc38a" : diff < 0 ? "#e57373" : "#a2aebc";
-
-        const escTip = (s) => String(s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "\'");
-        const entriesList = cell.items
-          .sort((a, b) => Number(b.season) - Number(a.season))
-          .slice(0, 8)
-          .map(it => `${escTip(it.name)} (${it.season})`)
-          .join(", ") + (cnt > 8 ? ` +${cnt - 8} more` : "");
-
-        const tipHtml = `<strong>Draft ${formatOrdinalRank(cell.slot)} → Finish ${formatOrdinalRank(cell.fin)}</strong> (<span style="color:${diffColor}; font-weight:800;">${diffSign}</span>)<br/>Count: <strong>${cnt}</strong> • Slot Avg Finish: <strong>${cell.avgSlotFin.toFixed(2)}</strong><br/><span style="color:#a2aebc;">${entriesList}</span>`;
 
         const countLabelSvg = cnt > 1
           ? `<text x="${cx}" y="${(Number(cy) + 3.4).toFixed(1)}" text-anchor="middle" fill="#11161c" font-size="9.5" font-weight="900" font-family="sans-serif" style="pointer-events:none;">${cnt}</text>`
@@ -21800,10 +21840,11 @@
 
         return `
           <g style="cursor:pointer;"
-             onmouseenter="showDraftScatterTip(event, '${tipHtml}')"
-             onmousemove="showDraftScatterTip(event, '${tipHtml}')"
+             onmouseenter="showDraftScatterTipByIdx(event, ${cellIdx})"
+             onmousemove="showDraftScatterTipByIdx(event, ${cellIdx})"
              onmouseleave="hideDraftScatterTip()"
-             onclick="showDraftScatterTip(event, '${tipHtml}')">
+             onclick="showDraftScatterTipByIdx(event, ${cellIdx})">
+            <circle cx="${cx}" cy="${cy}" r="14" fill="transparent" />
             <circle cx="${cx}" cy="${cy}" r="${r}" fill="${fillCol}" fill-opacity="0.92" stroke="#161a1f" stroke-width="1.3" />
             ${countLabelSvg}
           </g>
@@ -27814,7 +27855,7 @@
     /* ==========================================================================
        RELEASE NOTES / CHANGELOG MODAL (AUTO-LOADS ./changelog.json WITH FALLBACK)
        ========================================================================== */
-    const DEFAULT_CHANGELOG_ENTRIES = [{"version": "V5.112", "title": "Global NFL Roster % & Start % on Player Usage Scatter", "category": "Rosters & Bug Fix", "changes": ["Fixed the vertical column banding on Player Points vs. Roster / Start % (where dividing by 3 or 5 league weeks forced every dot into 3 or 5 discrete columns).", "Switched default X-axis Roster % and Start % to pull live platform-wide NFL ownership (percentOwned and percentStarted) from ESPN's public kona_player_info endpoint—averaged across the selected Full Year, Last 3 Weeks, Last 5 Weeks, or specific week window and mapped to both Sleeper and ESPN player IDs.", "Removed artificial horizontal jitter, added optional League Weeks Rostered/Started % choices in the X-axis dropdown, and updated hover tooltips to show both global NFL ownership % and your league's rostered/started weeks."]}, {"version": "V5.111", "title": "100% Live Waivers Tab (Sleeper Trending Adds & Drops)", "category": "Waivers", "changes": ["Removed the hardcoded Week 13 EXPERT_WAIVER_TARGETS list so the Waivers tab is now 100% live.", "Wired refreshWaiverWireIntel to fetch both live 24h Sleeper Trending Adds and Trending Drops (top 50 each) alongside real-time league roster availability for Sleeper and ESPN leagues.", "Replaced the static expert-source filter with a Trend Mode selector (Trending Adds, Trending Drops, Net Trending), added Kicker (K) to the position filter, and wired player names to open the in-app weekly scoring breakdown modal."]}, {"version": "V5.110", "title": "Desktop Dropdown Fix, Merged Draft Scatter, Usage Scatter Spread, Sankey & Player Log Tags", "category": "UI & Analytics", "changes": ["Fixed desktop <select> dropdowns not expanding by removing permanent will-change compositing layers on tab panels, setting overflow-x: visible on the desktop container, and avoiding CSS zoom: 1 at 100% scale.", "Updated Finish vs. Draft Position Scatter to combine overlapping dots at each (Draft Slot, Final Finish) intersection with scaled dot sizes, count labels inside merged dots, color-coding by each draft slot's average finishing position, and a compact gradient legend instead of manager pills.", "Defaulted Player Points vs. Roster / Start % scatter plot to the current season and added deterministic horizontal spread so players at discrete week fractions no longer stack in rigid vertical columns.", "Fixed Seasonal Progression Sankey falsely flagging players as Unlogged by incorporating commissioner transactions plus weekly timeline inference (Week 1 Draft/Keeper, prior-owner Trade, or FA/Waiver).", "Added minimal inline acquisition indicators—(D) Draft, (W) Waiver, (FA) Free Agent, (T) Trade—on the ownership bar inside the individual player weekly scoring log popup."]}, {"version": "V5.109", "title": "Standing Zip + Changelog Workflow", "category": "Workflow & Tooling", "changes": ["Established standing workflow to always include changelog.json inside the project zip archive alongside index.html and keep changelog entries updated with every software release.", "Verified clean syntax, zero duplicate declarations, and bundled changelog.json + index.html in league-ledger-v5.109-full-html.zip."]}, {"version": "V5.108", "title": "Top-Bar Release Notes & Importable Changelog", "category": "UI & Tooling", "changes": ["Made the top-bar version badge clickable to open a new Release Notes & Update History modal so league members can browse updates directly in the app.", "Added search filtering, Newest/Oldest order toggle, and one-click JSON export inside the Release Notes modal.", "Added external changelog.json auto-loading (with built-in offline fallback) so future update notes can be edited outside index.html and imported automatically on GitHub Pages."]}, {"version": "V5.107", "title": "Player Usage Scatter Hover & Click-to-Profile", "category": "Rosters", "changes": ["Upgraded scatter plot tooltips on Player Points vs. Roster / Start % to show player name, position, NFL team, fantasy manager, total points, healthy played-week PPG, roster %, and start % using index-based lookups (preventing apostrophe escaping bugs).", "Added an enlarged invisible hit target around each dot for smoother hovering.", "Wired clicking any scatter plot dot to open that player's full profile modal with their Actual vs. Projected weekly graph and game log."]}, {"version": "V5.106", "title": "Player Scatter Roster % & Start % Denominator Fix", "category": "Bug Fix", "changes": ["Fixed a multi-season denominator bug in Player Points vs. Roster / Start % where total league weeks were pooled across seasons (previously capping 100%-rostered players near 25%).", "Switched Roster % and Start % calculations to per-manager completed weeks (mgrTotalWeeks) for the selected season and week window."]}, {"version": "V5.105", "title": "Player Usage Scatter Time Windows & Sortable Table", "category": "Rosters", "changes": ["Added Season Year (All-Time or specific year) and Week Scope (Full Year, Last 3 Weeks, Last 5 Weeks, or any specific completed week) dropdowns to the top of the Player Points vs. Roster / Start % card.", "Added a sortable breakdown table directly beneath the scatter plot for sorting plotted players by Player, Manager, active Y-axis metric, active X-axis metric, or Played / Starts."]}, {"version": "V5.104", "title": "Player Points vs. Roster / Start % Scatter Plot", "category": "Rosters", "changes": ["Added the Player Points vs. Roster / Start % scatter plot card under the Rosters tab right after Position Pt Avg.", "Added selectable Y-axis metrics (Total Points Scored or Healthy Played-Week PPG excluding bye/inactive weeks) and selectable X-axis metrics (Roster % or Start %).", "Included Position and Manager filters plus clickable manager legend pills."]}, {"version": "V5.103", "title": "Finish vs. Draft Position Scatter Plot", "category": "Draft", "changes": ["Added the Finish vs. Draft Position Scatter plot card under the Draft tab right after Avg Finish vs Draft Pos.", "Plotted every team and season by Draft Slot (X) vs. Final Finishing Position (Y) with a diagonal parity line, radial jitter for overlapping points, Manager and Year filters, clickable legend pills, and hover/tap tooltips."]}, {"version": "V5.102", "title": "NFL Team Draft Tendency Matrix & Breakdown", "category": "Draft", "changes": ["Added the NFL Team Draft Tendency card under the Draft tab showing a Manager vs. NFL Team draft matrix with clickable column sorting and a Tot column.", "Added a sortable Draft Pick Breakdown list and dropdown filters for Position, NFL Team, Manager, Single Round, and Rounds 1–5."]}, {"version": "V5.101", "title": "Side-by-Side Player Comparison in Player Modal", "category": "Players", "changes": ["Added a player comparison search bar and active player chips inside the Player Weekly Breakdown modal.", "Enabled comparing two players side by side with dual weekly scoring series on the chart and paired game logs on desktop."]}, {"version": "V5.100", "title": "Built-In Default ESPN CORS Relay", "category": "ESPN Integration", "changes": ["Hardcoded the default Cloudflare Workers CORS relay URL into ESPN auth settings and pre-filled the relay input.", "Added automatic CORS relay fallback for browser ESPN fetches when direct requests are blocked."]}, {"version": "V5.99", "title": "Seasonal Progression Sankey & Rosters Renaming", "category": "Rosters", "changes": ["Added the Seasonal Progression card under the Rosters tab featuring an interactive Sankey acquisition-flow diagram (Draft, Waiver, Free Agent, Trade) and slot-by-slot final/current roster view.", "Renamed the Positions card to Position Pt Avg and added single-week Sleeper/ESPN projection fetch helpers."]}, {"version": "V5.98", "title": "Desktop Sub-Menu Polish, Effective Starters & Avg Finish Rank", "category": "UI & Analytics", "changes": ["Tightened the Desktop secondary sub-menu rail spacing with two-line text clamping and expanded inline Draft Board vertical scrolling.", "Added resolveEffectiveStartersForEntry fallback logic for lineup slot resolution and computed league-wide Avg Finish rankings for manager career views."]}, {"version": "V5.97", "title": "Projection Deviation Analytics & Gamble Log", "category": "Rosters", "changes": ["Added the Projection Deviation card under the Rosters tab tracking how often managers deviated from their projected optimal lineup, Beat/Lost gamble win %, PPG impact, range, and matchup flips (Decision Won / Would've Won).", "Added the Projection Deviation Log popup modal with Manager, Event Type, and Season filters.", "Removed the redundant topbar Home button."]}, {"version": "V5.96", "title": "Live In-Progress Week Handling & ESPN D/ST Resolution", "category": "Live Data & Bug Fix", "changes": ["Added isWeekComplete and isWeekInProgress helpers so incomplete live NFL weeks do not skew completed-week averages or standings.", "Added ensureMatchupLiveDataLoaded for live in-progress matchup box scores.", "Added resolveEspnDefTeamAbbr to cleanly resolve negative ESPN D/ST player IDs to NFL team abbreviations and names."]}, {"version": "V5.95", "title": "Weekly Extremes Percentages & Pre-2018 Box Score Guards", "category": "Analytics & Bug Fix", "changes": ["Added total-weeks tracking and hover tooltips showing 1st/last-place weekly finish percentages in 1st & Last Place Scoring Finishes.", "Added hasPlayers guards in Matchup Box Score modals so pre-2018 historical seasons without player-level box scores display clean dashes instead of 0.0 Max PF / Bench / Efficiency and hide empty Moving Graph buttons."]}, {"version": "V5.94", "title": "Rivalry Matrix Fixed Grid & Manager Overview Header", "category": "UI & Layout", "changes": ["Converted the Desktop Rivalry Matrix table to a fixed-layout uniform grid with consistent cell heights, centered headers, and ellipsis truncation for clean alignment.", "Centered the Manager Overview and Accolades header and selector layout on Desktop."]}, {"version": "V5.93", "title": "Draft Tab Streamlining & Concise Sub-Menu Titles", "category": "Draft & UI", "changes": ["Shortened Draft tab card titles for cleaner Desktop sub-menu navigation (Draftboard, Draft Retention, Avg Finish vs Draft Pos, Draft Breakdown by Manager, Best Sleepers, Typ Mngr Draft Strategy, Avg First Picks).", "Removed the redundant Draft Position vs. Finish Heatmap card to streamline the Draft tab."]}, {"version": "V5.92", "title": "Baseline Archived Build in Current Workspace", "category": "Archive Baseline", "changes": ["Earliest archived build retained in this workspace container (includes Desktop Command-Center sidebar + secondary sub-menu rail, inline Desktop Draft Board, Rivalry Matrix, Add/Drop Overview, Manager Overview, and Moving Matchup Graph).", "Note: V5.88–V5.91 archive files were rotated out of the container before this export; you can append those earlier notes directly in changelog.json."]}];
+    const DEFAULT_CHANGELOG_ENTRIES = [{"version": "V5.113", "title": "Mobile Seasonal Progression Boxes, Draft Scatter Fix, Next Move Counts & NFL Tendency Heatmap", "category": "UI & Draft Analytics", "changes": ["Fixed Seasonal Progression player rows on mobile so the acquisition pill sits cleanly underneath the player name without covering it, and enforced identical fixed width and height across every player box on both mobile and desktop.", "Fixed Finish vs. Draft Position Scatter breaking and dumping raw tooltip markup below the chart on mobile by switching to index-based tooltip lookups (showDraftScatterTipByIdx) with no inline double-quoted HTML inside SVG attributes.", "Updated Expected Next Move cells to display both the occurrence count and percentage together (e.g., 3X (75%)) across both the primary round column and every expected next-round position column.", "Added a continuous color gradient heatmap (blue → emerald green → warm gold) and scale legend to the NFL Team Draft Tendency matrix.", "Removed the Draft Pick Breakdown List and its list-only sort selector from the NFL Team Draft Tendency card."]}, {"version": "V5.112", "title": "Global NFL Roster % & Start % on Player Usage Scatter", "category": "Rosters & Bug Fix", "changes": ["Fixed the vertical column banding on Player Points vs. Roster / Start % (where dividing by 3 or 5 league weeks forced every dot into 3 or 5 discrete columns).", "Switched default X-axis Roster % and Start % to pull live platform-wide NFL ownership (percentOwned and percentStarted) from ESPN's public kona_player_info endpoint—averaged across the selected Full Year, Last 3 Weeks, Last 5 Weeks, or specific week window and mapped to both Sleeper and ESPN player IDs.", "Removed artificial horizontal jitter, added optional League Weeks Rostered/Started % choices in the X-axis dropdown, and updated hover tooltips to show both global NFL ownership % and your league's rostered/started weeks."]}, {"version": "V5.111", "title": "100% Live Waivers Tab (Sleeper Trending Adds & Drops)", "category": "Waivers", "changes": ["Removed the hardcoded Week 13 EXPERT_WAIVER_TARGETS list so the Waivers tab is now 100% live.", "Wired refreshWaiverWireIntel to fetch both live 24h Sleeper Trending Adds and Trending Drops (top 50 each) alongside real-time league roster availability for Sleeper and ESPN leagues.", "Replaced the static expert-source filter with a Trend Mode selector (Trending Adds, Trending Drops, Net Trending), added Kicker (K) to the position filter, and wired player names to open the in-app weekly scoring breakdown modal."]}, {"version": "V5.110", "title": "Desktop Dropdown Fix, Merged Draft Scatter, Usage Scatter Spread, Sankey & Player Log Tags", "category": "UI & Analytics", "changes": ["Fixed desktop <select> dropdowns not expanding by removing permanent will-change compositing layers on tab panels, setting overflow-x: visible on the desktop container, and avoiding CSS zoom: 1 at 100% scale.", "Updated Finish vs. Draft Position Scatter to combine overlapping dots at each (Draft Slot, Final Finish) intersection with scaled dot sizes, count labels inside merged dots, color-coding by each draft slot's average finishing position, and a compact gradient legend instead of manager pills.", "Defaulted Player Points vs. Roster / Start % scatter plot to the current season and added deterministic horizontal spread so players at discrete week fractions no longer stack in rigid vertical columns.", "Fixed Seasonal Progression Sankey falsely flagging players as Unlogged by incorporating commissioner transactions plus weekly timeline inference (Week 1 Draft/Keeper, prior-owner Trade, or FA/Waiver).", "Added minimal inline acquisition indicators—(D) Draft, (W) Waiver, (FA) Free Agent, (T) Trade—on the ownership bar inside the individual player weekly scoring log popup."]}, {"version": "V5.109", "title": "Standing Zip + Changelog Workflow", "category": "Workflow & Tooling", "changes": ["Established standing workflow to always include changelog.json inside the project zip archive alongside index.html and keep changelog entries updated with every software release.", "Verified clean syntax, zero duplicate declarations, and bundled changelog.json + index.html in league-ledger-v5.109-full-html.zip."]}, {"version": "V5.108", "title": "Top-Bar Release Notes & Importable Changelog", "category": "UI & Tooling", "changes": ["Made the top-bar version badge clickable to open a new Release Notes & Update History modal so league members can browse updates directly in the app.", "Added search filtering, Newest/Oldest order toggle, and one-click JSON export inside the Release Notes modal.", "Added external changelog.json auto-loading (with built-in offline fallback) so future update notes can be edited outside index.html and imported automatically on GitHub Pages."]}, {"version": "V5.107", "title": "Player Usage Scatter Hover & Click-to-Profile", "category": "Rosters", "changes": ["Upgraded scatter plot tooltips on Player Points vs. Roster / Start % to show player name, position, NFL team, fantasy manager, total points, healthy played-week PPG, roster %, and start % using index-based lookups (preventing apostrophe escaping bugs).", "Added an enlarged invisible hit target around each dot for smoother hovering.", "Wired clicking any scatter plot dot to open that player's full profile modal with their Actual vs. Projected weekly graph and game log."]}, {"version": "V5.106", "title": "Player Scatter Roster % & Start % Denominator Fix", "category": "Bug Fix", "changes": ["Fixed a multi-season denominator bug in Player Points vs. Roster / Start % where total league weeks were pooled across seasons (previously capping 100%-rostered players near 25%).", "Switched Roster % and Start % calculations to per-manager completed weeks (mgrTotalWeeks) for the selected season and week window."]}, {"version": "V5.105", "title": "Player Usage Scatter Time Windows & Sortable Table", "category": "Rosters", "changes": ["Added Season Year (All-Time or specific year) and Week Scope (Full Year, Last 3 Weeks, Last 5 Weeks, or any specific completed week) dropdowns to the top of the Player Points vs. Roster / Start % card.", "Added a sortable breakdown table directly beneath the scatter plot for sorting plotted players by Player, Manager, active Y-axis metric, active X-axis metric, or Played / Starts."]}, {"version": "V5.104", "title": "Player Points vs. Roster / Start % Scatter Plot", "category": "Rosters", "changes": ["Added the Player Points vs. Roster / Start % scatter plot card under the Rosters tab right after Position Pt Avg.", "Added selectable Y-axis metrics (Total Points Scored or Healthy Played-Week PPG excluding bye/inactive weeks) and selectable X-axis metrics (Roster % or Start %).", "Included Position and Manager filters plus clickable manager legend pills."]}, {"version": "V5.103", "title": "Finish vs. Draft Position Scatter Plot", "category": "Draft", "changes": ["Added the Finish vs. Draft Position Scatter plot card under the Draft tab right after Avg Finish vs Draft Pos.", "Plotted every team and season by Draft Slot (X) vs. Final Finishing Position (Y) with a diagonal parity line, radial jitter for overlapping points, Manager and Year filters, clickable legend pills, and hover/tap tooltips."]}, {"version": "V5.102", "title": "NFL Team Draft Tendency Matrix & Breakdown", "category": "Draft", "changes": ["Added the NFL Team Draft Tendency card under the Draft tab showing a Manager vs. NFL Team draft matrix with clickable column sorting and a Tot column.", "Added a sortable Draft Pick Breakdown list and dropdown filters for Position, NFL Team, Manager, Single Round, and Rounds 1–5."]}, {"version": "V5.101", "title": "Side-by-Side Player Comparison in Player Modal", "category": "Players", "changes": ["Added a player comparison search bar and active player chips inside the Player Weekly Breakdown modal.", "Enabled comparing two players side by side with dual weekly scoring series on the chart and paired game logs on desktop."]}, {"version": "V5.100", "title": "Built-In Default ESPN CORS Relay", "category": "ESPN Integration", "changes": ["Hardcoded the default Cloudflare Workers CORS relay URL into ESPN auth settings and pre-filled the relay input.", "Added automatic CORS relay fallback for browser ESPN fetches when direct requests are blocked."]}, {"version": "V5.99", "title": "Seasonal Progression Sankey & Rosters Renaming", "category": "Rosters", "changes": ["Added the Seasonal Progression card under the Rosters tab featuring an interactive Sankey acquisition-flow diagram (Draft, Waiver, Free Agent, Trade) and slot-by-slot final/current roster view.", "Renamed the Positions card to Position Pt Avg and added single-week Sleeper/ESPN projection fetch helpers."]}, {"version": "V5.98", "title": "Desktop Sub-Menu Polish, Effective Starters & Avg Finish Rank", "category": "UI & Analytics", "changes": ["Tightened the Desktop secondary sub-menu rail spacing with two-line text clamping and expanded inline Draft Board vertical scrolling.", "Added resolveEffectiveStartersForEntry fallback logic for lineup slot resolution and computed league-wide Avg Finish rankings for manager career views."]}, {"version": "V5.97", "title": "Projection Deviation Analytics & Gamble Log", "category": "Rosters", "changes": ["Added the Projection Deviation card under the Rosters tab tracking how often managers deviated from their projected optimal lineup, Beat/Lost gamble win %, PPG impact, range, and matchup flips (Decision Won / Would've Won).", "Added the Projection Deviation Log popup modal with Manager, Event Type, and Season filters.", "Removed the redundant topbar Home button."]}, {"version": "V5.96", "title": "Live In-Progress Week Handling & ESPN D/ST Resolution", "category": "Live Data & Bug Fix", "changes": ["Added isWeekComplete and isWeekInProgress helpers so incomplete live NFL weeks do not skew completed-week averages or standings.", "Added ensureMatchupLiveDataLoaded for live in-progress matchup box scores.", "Added resolveEspnDefTeamAbbr to cleanly resolve negative ESPN D/ST player IDs to NFL team abbreviations and names."]}, {"version": "V5.95", "title": "Weekly Extremes Percentages & Pre-2018 Box Score Guards", "category": "Analytics & Bug Fix", "changes": ["Added total-weeks tracking and hover tooltips showing 1st/last-place weekly finish percentages in 1st & Last Place Scoring Finishes.", "Added hasPlayers guards in Matchup Box Score modals so pre-2018 historical seasons without player-level box scores display clean dashes instead of 0.0 Max PF / Bench / Efficiency and hide empty Moving Graph buttons."]}, {"version": "V5.94", "title": "Rivalry Matrix Fixed Grid & Manager Overview Header", "category": "UI & Layout", "changes": ["Converted the Desktop Rivalry Matrix table to a fixed-layout uniform grid with consistent cell heights, centered headers, and ellipsis truncation for clean alignment.", "Centered the Manager Overview and Accolades header and selector layout on Desktop."]}, {"version": "V5.93", "title": "Draft Tab Streamlining & Concise Sub-Menu Titles", "category": "Draft & UI", "changes": ["Shortened Draft tab card titles for cleaner Desktop sub-menu navigation (Draftboard, Draft Retention, Avg Finish vs Draft Pos, Draft Breakdown by Manager, Best Sleepers, Typ Mngr Draft Strategy, Avg First Picks).", "Removed the redundant Draft Position vs. Finish Heatmap card to streamline the Draft tab."]}, {"version": "V5.92", "title": "Baseline Archived Build in Current Workspace", "category": "Archive Baseline", "changes": ["Earliest archived build retained in this workspace container (includes Desktop Command-Center sidebar + secondary sub-menu rail, inline Desktop Draft Board, Rivalry Matrix, Add/Drop Overview, Manager Overview, and Moving Matchup Graph).", "Note: V5.88–V5.91 archive files were rotated out of the container before this export; you can append those earlier notes directly in changelog.json."]}];
     let loadedChangelogEntries = DEFAULT_CHANGELOG_ENTRIES;
     let changelogExternalChecked = false;
 
