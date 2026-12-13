@@ -1,5 +1,14 @@
 [
   {
+    "version": "V5.115",
+    "title": "Finish vs. Draft Position Heatmap Matrix (Transposed on Mobile)",
+    "category": "Draft Analytics",
+    "changes": [
+      "Committed to Option 2 (Metric Heatmap Matrix) as the sole Finish vs. Draft Position visualization and removed the 3-option mode switcher.",
+      "Transposed the matrix automatically on mobile so Draft Slots (#1–#N) run vertically down the Y-axis with Avg Finish, Playoff %, and Podium % columns across the top, while keeping the horizontal Draft Slot header layout on desktop."
+    ]
+  },
+  {
     "version": "V5.114",
     "title": "Finish vs. Draft Position (3 Views), Lopsided Trades & 1st-Round Exit Accolade",
     "category": "Draft, Trades & Accolades",
