@@ -1,5 +1,15 @@
 [
   {
+    "version": "V5.119",
+    "title": "Global Menu (Draft & Trades Database Submenus)",
+    "category": "Global Database",
+    "changes": [
+      "Added a new top-level Global menu tab with Draft and Trades submenus (integrated with the desktop sub-menu rail and mobile navigation).",
+      "Connected the Global Draft submenu directly to your Supabase PostgreSQL database (tatldntxseqyozogrggi.supabase.co) via PostgREST with local publishable/anon key storage, player name/ID search, Season, Position, Round, and Row Limit filters, plus ADP/range summary badges and clickable player results.",
+      "Added the Global Trades submenu wired to your Supabase trades table with a quick connection check and recent trades loader."
+    ]
+  },
+  {
     "version": "V5.118",
     "title": "Historical ESPN NFL Team Resolution for Draft Tendency",
     "category": "Draft Analytics & Bug Fix",
