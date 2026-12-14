@@ -1,5 +1,14 @@
 [
   {
+    "version": "V5.118",
+    "title": "Historical ESPN NFL Team Resolution for Draft Tendency",
+    "category": "Draft Analytics & Bug Fix",
+    "changes": [
+      "Fixed historical ESPN draft picks showing up as UNK in the NFL Team Draft Tendency matrix by adding multi-stage team resolution: name/position and D/ST nickname matching against Sleeper's directory, bulk per-season ESPN kona_player_info lookups (2018+), and ESPN public athlete API lookups for older/retired players (2011–2017), cached locally in localStorage.",
+      "Saved nfl_team directly on newly fetched ESPN draft_picks so future syncs resolve immediately."
+    ]
+  },
+  {
     "version": "V5.117",
     "title": "Clickable NFL Draft Tendency Cells, Relocation Sub-Labels & Player Scatter Fixes",
     "category": "Draft & Usage Analytics",
