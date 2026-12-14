@@ -1,5 +1,23 @@
 [
   {
+    "version": "V5.117",
+    "title": "Clickable NFL Draft Tendency Cells, Relocation Sub-Labels & Player Scatter Fixes",
+    "category": "Draft & Usage Analytics",
+    "changes": [
+      "Made every non-zero cell in the NFL Team Draft Tendency matrix clickable to open a popup listing all drafted players from that NFL team (including year, round, pick number, position, and link to player game logs), and included relocated franchise codes (OAK under LV, STL under LAR, SD under LAC) under column headers.",
+      "Expanded NFL Team Draft Tendency pick collection across supplemental drafts and fallback team/player lookups so drafted players are not omitted.",
+      "Updated Player Usage Scatter dots to color by player position (QB, RB, WR, TE, K, DEF) with position legend pills, updated hover tooltips to display current roster/Free Agent status instead of past manager, and blocked rendering for 2017 and older seasons where player-level tracking data is unavailable."
+    ]
+  },
+  {
+    "version": "V5.116",
+    "title": "Win % Added to Finish vs. Draft Position Matrix",
+    "category": "Draft Analytics",
+    "changes": [
+      "Added Win % (calculated from regular-season W-L-T records with W-L-T sub-labels and row/column Red → Green heatmap scaling) to the Finish vs. Draft Position matrix on both mobile (transposed column) and desktop (row)."
+    ]
+  },
+  {
     "version": "V5.115",
     "title": "Finish vs. Draft Position Heatmap Matrix (Transposed on Mobile)",
     "category": "Draft Analytics",
