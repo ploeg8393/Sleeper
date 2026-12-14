@@ -1,5 +1,14 @@
 [
   {
+    "version": "V5.122",
+    "title": "Fix Startup Freeze & Strict Lazy-Loading for Global Database",
+    "category": "Bug Fix",
+    "changes": [
+      "Fixed a JavaScript syntax error in the Global Top 40 ADP picker that prevented the app from initializing past the 'Initializing league sync...' banner by switching to safe index-based selection (pickGlobalAdpPlayerByIdx).",
+      "Confirmed and enforced strict lazy-loading for all Global Supabase queries and caches so nothing in the Global database runs until you open the Global tab."
+    ]
+  },
+  {
     "version": "V5.121",
     "title": "Global Top 40 ADP Picker, Full Season Span Fix & Clickable Global Trade Analyzer",
     "category": "Global Database",
