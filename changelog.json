@@ -1,5 +1,15 @@
 [
   {
+    "version": "V5.123",
+    "title": "Fix Global Draft Pos Graph Query & Top 40 ADP Timeout (HTTP 500)",
+    "category": "Global Database & Bug Fix",
+    "changes": [
+      "Fixed 'No Round 1 draft picks found for the selected leagues in Supabase' in Global → Draft Pos vs. Avg Finish by querying draft_picks directly for round=1 (instead of sampling uncrawled league IDs from the leagues table first).",
+      "Fixed Top 40 ADP HTTP 500 timeout by removing the full-table ORDER BY sort and querying pick_no <= 48 (limit 1000) so PostgreSQL returns fast, balanced Top-48 draft slices across leagues.",
+      "Added automatic no-order fallback retry on HTTP 500 in Global Draft Pick Search to prevent statement timeouts on broad queries."
+    ]
+  },
+  {
     "version": "V5.122",
     "title": "Fix Startup Freeze & Strict Lazy-Loading for Global Database",
     "category": "Bug Fix",
