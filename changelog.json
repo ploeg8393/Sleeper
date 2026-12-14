@@ -1,5 +1,15 @@
 [
   {
+    "version": "V5.121",
+    "title": "Global Top 40 ADP Picker, Full Season Span Fix & Clickable Global Trade Analyzer",
+    "category": "Global Database",
+    "changes": [
+      "Added a clickable Top 40 Players by ADP quick-picker inside Global → Draft → Rd 1 + Rd 2 Combo Finish so tapping any player automatically populates the R1 or R2 input slot.",
+      "Updated the Global live DB stats header to query both leagues and draft_picks with null-safe ordering (nullslast) so the full season span is always reported accurately.",
+      "Made every trade in Global → Trades → Recent Global Trades clickable to hydrate Sleeper league rosters/matchups and open the full Trade Visualizer / Analyzer modal."
+    ]
+  },
+  {
     "version": "V5.120",
     "title": "Global Draft Position vs. Finish Graph, Rd 1 + Rd 2 Combo Explorer & Live DB Stats",
     "category": "Global Database",
