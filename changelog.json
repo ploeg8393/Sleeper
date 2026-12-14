@@ -1,5 +1,16 @@
 [
   {
+    "version": "V5.124",
+    "title": "Global Paginated League Sampling, Custom League Count, Slot Stackup & Possible-Only Combo Picker",
+    "category": "Global Database",
+    "changes": [
+      "Upgraded Global → Draft Pos vs. Avg Finish to paginate through Supabase draft_picks until it reaches the full requested number of completed Sleeper leagues (instead of stopping at 2,000 rows).",
+      "Added a 'Custom #...' option with a manual numeric input to the # of Leagues selector, and shared the Season, League Size, and # of Leagues filter bar across both Draft Pos vs. Avg Finish and Rd 1 + Rd 2 Combo Finish.",
+      "Made every Draft Slot (#1–#N) on both the Draft Pos vs. Avg Finish graph and summary table clickable to open a Slot Pick Stackup panel below (e.g., 27x - Player A, 22x - Player B).",
+      "Replaced the static Top 40 ADP picker in Rd 1 + Rd 2 Combo Finish with a dynamic Filtered Database Player Picker that lists all Rd 1 players in the current filtered database, then narrows to only the Rd 2 players actually paired with your selected Rd 1 player."
+    ]
+  },
+  {
     "version": "V5.123",
     "title": "Fix Global Draft Pos Graph Query & Top 40 ADP Timeout (HTTP 500)",
     "category": "Global Database & Bug Fix",
