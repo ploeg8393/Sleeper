@@ -1,5 +1,25 @@
 [
   {
+    "version": "V5.129",
+    "title": "Fix Mobile Draft Tab Render Freeze (Best Draft Picks & Lower Cards)",
+    "category": "Bug Fix & Mobile Performance",
+    "changes": [
+      "Fixed an infinite Promise microtask re-render loop in renderNflTeamDraftTendency() and ensureEspnDraftTeamsForSeasons() that starved the mobile browser paint/event loop and stalled Best Draft Picks and all cards below it on the Draft tab.",
+      "Added attempted-key tracking (espnDraftTeamAttemptedKeys) and Sleeper league completion marking so unresolved historical NFL team lookups never re-trigger endlessly, and ensured renderNflTeamDraftTendency() only re-renders when new teams are actually hydrated.",
+      "Skipped hidden inline Desktop Draftboard rendering while in Mobile layout to eliminate unnecessary main-thread work on phones.",
+      "Isolated every Draft tab card inside renderDraftAnalysis() with per-section error guards and added flex-wrap on .inj-detail-top cards for cleaner narrow-screen wrapping."
+    ]
+  },
+  {
+    "version": "V5.128",
+    "title": "Compact Draft/Negotiator Accolades & Hover Explanations for All Accolades",
+    "category": "Accolades & UI",
+    "changes": [
+      "Formatted Best Draft, Negotiator of the Year, and Zero Bargaining Skills accolades to display cleanly as count + years in parentheses (e.g., 3x Best Draft (2023, 2019, 2015)).",
+      "Added instant hover tooltips (plus native title fallbacks) on every accolade in both the Desktop Manager Overview and Team Profile modal explaining what each accolade represents along with per-season point/net-move breakdowns."
+    ]
+  },
+  {
     "version": "V5.127",
     "title": "Global Trades Local JSON & Search/Filters, Draft-Year NFL Teams, Waiver Move Analyzer & Draft/Negotiator Accolades",
     "category": "Global Database, Draft, Waivers & Accolades",
