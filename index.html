@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="League Ledger" />
-  <title>League Ledger V5.126 — Multi-Season Analytics</title>
+  <title>League Ledger V5.127 — Multi-Season Analytics</title>
   <style>
     :root {
       color-scheme: dark;
@@ -3960,7 +3960,7 @@
 
   <div class="app-top-banner" id="topAppBanner">
     <span>League Ledger</span>
-    <button type="button" class="version-pill version-pill-btn" id="appVersionBadge" onclick="openChangelogModal()" title="View Release Notes &amp; Update History">V5.126 Beta Build • Updates</button>
+    <button type="button" class="version-pill version-pill-btn" id="appVersionBadge" onclick="openChangelogModal()" title="View Release Notes &amp; Update History">V5.127 Beta Build • Updates</button>
   </div>
 
   <div id="loadingSplashScreen" class="loading-splash hidden" role="status" aria-live="polite">
@@ -5635,23 +5635,88 @@
           </div>
         </div>
 
-        <!-- Card 2: Global Trades (Supabase trades) -->
+        <!-- Card 2: Global Trades (Supabase DB or Local Trades JSON) -->
         <div class="card" id="globalTradesCard" data-subnav-title="Trades">
           <div class="card-header">
             <div>
               <div class="card-title">Global Trades Database</div>
-              <div style="font-size:11.5px; color:var(--text-secondary);">
-                Market-wide Sleeper trade ledger from your Supabase <code>trades</code> table.
+              <div style="font-size:11.5px; color:var(--text-secondary);" id="globalTradesSub">
+                Search market-wide Sleeper trades from your Supabase database or a local <code>sleeper_live_trades.json</code> file.
               </div>
             </div>
-            <span class="badge badge-neutral" id="globalTradesStatusBadge">Ready</span>
-          </div>
-          <div id="globalTradesBody" style="font-size:12.5px; color:var(--text-secondary); line-height:1.5;">
-            Global trade search will pull from your Supabase <code>trades</code> table once trade data is populated. You can test the connection anytime below:
-            <div style="margin-top:10px;">
-              <button type="button" class="btn-icon" onclick="loadGlobalRecentTrades()">↻ Load Recent Global Trades</button>
+            <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
+              <span class="badge badge-win" id="globalTradesStatusBadge">Supabase DB</span>
+              <button type="button" class="btn-icon" id="globalTradesSourceToggleBtn" onclick="toggleGlobalTradesSource()" title="Switch between Supabase DB and Local JSON">
+                ⇄ Switch to Local JSON
+              </button>
+              <button type="button" class="btn-icon" onclick="document.getElementById('globalLocalTradesFileInput').click()" title="Load a local trades JSON file (e.g. sleeper_live_trades.json)">
+                📂 Load Local JSON
+              </button>
+              <input type="file" id="globalLocalTradesFileInput" accept=".json,application/json" class="hidden" onchange="handleGlobalLocalTradesFileUpload(event)" />
             </div>
-            <div id="globalTradesResultsArea" style="margin-top:10px;"></div>
+          </div>
+
+          <div id="globalTradesBody" style="font-size:12.5px; color:var(--text-secondary); line-height:1.5;">
+            <div class="controls-row" style="margin-bottom:8px;">
+              <input type="text" id="globalTradesPlayerInput" list="globalComboPlayerDatalist" class="grow"
+                placeholder="Select or type a player to view all associated trades..."
+                onkeydown="if(event.key==='Enter') runGlobalTradesSearch()" />
+              <select id="globalTradesAssetFilter" onchange="runGlobalTradesSearch()" aria-label="Asset Type">
+                <option value="ALL" selected>All Assets</option>
+                <option value="PLAYERS_ONLY">Players Only</option>
+                <option value="WITH_PICKS">Includes Draft Picks</option>
+                <option value="PICKS_ONLY">Draft Picks Only</option>
+              </select>
+              <select id="globalTradesPlayerCountFilter" onchange="runGlobalTradesSearch()" aria-label="Number of Players">
+                <option value="ALL" selected>Any # Players</option>
+                <option value="1">1 Player</option>
+                <option value="2">2 Players</option>
+                <option value="3">3 Players</option>
+                <option value="4">4 Players</option>
+                <option value="5+">5+ Players</option>
+              </select>
+              <select id="globalTradesLeagueTypeFilter" onchange="runGlobalTradesSearch()" aria-label="League Type">
+                <option value="ALL" selected>All Formats</option>
+                <option value="REDRAFT">Redraft</option>
+                <option value="KEEPER">Keeper</option>
+                <option value="DYNASTY">Dynasty</option>
+              </select>
+              <select id="globalTradesWeekFilter" onchange="runGlobalTradesSearch()" aria-label="Trade Week">
+                <option value="ALL" selected>All Weeks</option>
+                <option value="1">Week 1</option>
+                <option value="2">Week 2</option>
+                <option value="3">Week 3</option>
+                <option value="4">Week 4</option>
+                <option value="5">Week 5</option>
+                <option value="6">Week 6</option>
+                <option value="7">Week 7</option>
+                <option value="8">Week 8</option>
+                <option value="9">Week 9</option>
+                <option value="10">Week 10</option>
+                <option value="11">Week 11</option>
+                <option value="12">Week 12</option>
+                <option value="13">Week 13</option>
+                <option value="14">Week 14</option>
+                <option value="15">Week 15</option>
+                <option value="16">Week 16</option>
+                <option value="17">Week 17</option>
+                <option value="18">Week 18</option>
+              </select>
+              <select id="globalTradesYearFilter" onchange="runGlobalTradesSearch()" aria-label="Trade Year">
+                <option value="ALL" selected>All Years</option>
+                <option value="2026">2026</option>
+                <option value="2025">2025</option>
+                <option value="2024">2024</option>
+                <option value="2023">2023</option>
+                <option value="2022">2022</option>
+              </select>
+              <button type="button" class="btn-primary" onclick="runGlobalTradesSearch()">Search Trades</button>
+              <button type="button" class="btn-icon" onclick="clearGlobalTradesFilters()" title="Reset trade filters">✕ Clear</button>
+            </div>
+            <div id="globalTradesSummaryStrip" style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:8px;"></div>
+            <div id="globalTradesResultsArea" style="margin-top:6px;">
+              <p style="font-size:12px; color:var(--text-secondary);">Click <strong>Search Trades</strong> to query Supabase, or tap <strong>📂 Load Local JSON</strong> to inspect a local trades file.</p>
+            </div>
           </div>
         </div>
       </section>
@@ -6344,7 +6409,7 @@
     /* ==========================================================================
        1. HARDCODED LEAGUE ID, CACHE KEYS & AUTOMATIC THEME SYNC
        ========================================================================== */
-    const APP_VERSION = "V5.126";
+    const APP_VERSION = "V5.127";
     const CUSTOM_RULES_LEAGUE_ID = "";
     const TALLY_FEEDBACK_URL = "https://tally.so/r/Vp0dxE";
     const SLEEPER_BASE = "https://api.sleeper.app/v1";
@@ -7827,6 +7892,7 @@
                   owner_id: pk.picked_by || rosterOwnerMap[pk.roster_id],
                   player_id: pk.player_id,
                   pos: pk.metadata?.position || getPlayerPos(pk.player_id),
+                  nfl_team: normalizeNflTeamAbbr(pk.metadata?.team || ""),
                   player_name: pk.metadata
                     ? `${pk.metadata.first_name || ""} ${pk.metadata.last_name || ""}`.trim()
                     : getPlayerLabel(pk.player_id)
@@ -11998,6 +12064,79 @@
         );
       }
 
+      // 26. Best Draft (Per Year — highest yearly Draft-Only PF)
+      // 27. Negotiator of the Year (Per Year — highest positive Move Net: Actual PF - Draft-Only PF)
+      // 28. Zero Bargaining Skills (Per Year — worst Move Net: Actual PF - Draft-Only PF)
+      const bestDraftByUid = {};
+      const negotiatorByUid = {};
+      const zeroBargainByUid = {};
+
+      for (const s of seasons) {
+        const yrNum = Number(s.season || 0);
+        if (yrNum < 2018) continue;
+        const yr = String(s.season);
+        const { managerRows: yrDraftRows } = computeDraftAnalysis(yr);
+        const activeDraftRows = (yrDraftRows || []).filter(r => r.seasonsCount > 0 && r.draftOnlyPf > 0);
+        if (activeDraftRows.length === 0) continue;
+
+        const maxDraftPf = Math.max(...activeDraftRows.map(r => r.draftOnlyPf));
+        for (const r of activeDraftRows.filter(x => Math.abs(x.draftOnlyPf - maxDraftPf) < 0.05)) {
+          if (!bestDraftByUid[r.user_id]) bestDraftByUid[r.user_id] = [];
+          bestDraftByUid[r.user_id].push({ season: yr, val: r.draftOnlyPf });
+        }
+
+        const maxMoveNet = Math.max(...activeDraftRows.map(r => r.moveNet));
+        if (maxMoveNet > 0.05) {
+          for (const r of activeDraftRows.filter(x => Math.abs(x.moveNet - maxMoveNet) < 0.05)) {
+            if (!negotiatorByUid[r.user_id]) negotiatorByUid[r.user_id] = [];
+            negotiatorByUid[r.user_id].push({ season: yr, val: r.moveNet });
+          }
+        }
+
+        if (activeDraftRows.length >= 2) {
+          const minMoveNet = Math.min(...activeDraftRows.map(r => r.moveNet));
+          if (minMoveNet < maxMoveNet - 0.05) {
+            for (const r of activeDraftRows.filter(x => Math.abs(x.moveNet - minMoveNet) < 0.05)) {
+              if (!zeroBargainByUid[r.user_id]) zeroBargainByUid[r.user_id] = [];
+              zeroBargainByUid[r.user_id].push({ season: yr, val: r.moveNet });
+            }
+          }
+        }
+      }
+
+      for (const [uid, list] of Object.entries(bestDraftByUid)) {
+        const sorted = [...list].sort((a, b) => Number(b.season) - Number(a.season));
+        const desc = sorted.map(x => `${x.season}: ${x.val.toFixed(1)}`).join(", ");
+        addAccolade(
+          uid,
+          `${sorted.length > 1 ? `${sorted.length}× ` : ""}Best Draft (${desc} Draft-Only PF)`,
+          "gold",
+          26
+        );
+      }
+
+      for (const [uid, list] of Object.entries(negotiatorByUid)) {
+        const sorted = [...list].sort((a, b) => Number(b.season) - Number(a.season));
+        const desc = sorted.map(x => `${x.season}: +${x.val.toFixed(1)}`).join(", ");
+        addAccolade(
+          uid,
+          `${sorted.length > 1 ? `${sorted.length}× ` : ""}Negotiator of the Year (${desc} Net Move)`,
+          "win",
+          27
+        );
+      }
+
+      for (const [uid, list] of Object.entries(zeroBargainByUid)) {
+        const sorted = [...list].sort((a, b) => Number(b.season) - Number(a.season));
+        const desc = sorted.map(x => `${x.season}: ${x.val >= 0 ? "+" : ""}${x.val.toFixed(1)}`).join(", ");
+        addAccolade(
+          uid,
+          `${sorted.length > 1 ? `${sorted.length}× ` : ""}Zero Bargaining Skills (${desc} Net Move)`,
+          "loss",
+          28
+        );
+      }
+
       const podiumMedalRows = [...allList]
         .sort((a, b) =>
           b.titles - a.titles ||
@@ -13632,6 +13771,447 @@
       }
     }
 
+    let globalTradesSourceMode = "SUPABASE"; // "SUPABASE" | "LOCAL"
+    let globalLocalTradesRaw = [];
+    let globalLocalTradesFilename = "";
+    let globalTradesDisplayLimit = 50;
+    const globalTradeLeagueTypeCache = {}; // league_id -> 0|1|2
+
+    function inferTradeSeasonYear(tx) {
+      if (tx && tx.season && /^\d{4}$/.test(String(tx.season).trim())) {
+        return String(tx.season).trim();
+      }
+      if (tx && tx.created_at) {
+        const d = new Date(tx.created_at);
+        if (!Number.isNaN(d.getTime())) return String(d.getUTCFullYear());
+      }
+      if (tx && tx.created_ms) {
+        const d = new Date(Number(tx.created_ms));
+        if (!Number.isNaN(d.getTime())) return String(d.getUTCFullYear());
+      }
+      return "";
+    }
+
+    function normalizeGlobalTradeRow(raw, idx = 0) {
+      if (!raw || typeof raw !== "object") return null;
+      const adds = (raw.adds && typeof raw.adds === "object" && !Array.isArray(raw.adds)) ? raw.adds : {};
+      const drops = (raw.drops && typeof raw.drops === "object" && !Array.isArray(raw.drops)) ? raw.drops : {};
+      const draftPicks = Array.isArray(raw.draft_picks) ? raw.draft_picks : [];
+      const rosterIds = Array.isArray(raw.roster_ids) && raw.roster_ids.length > 0
+        ? raw.roster_ids.map(Number).filter(n => !Number.isNaN(n))
+        : [...new Set([...Object.values(adds), ...Object.values(drops)].map(Number).filter(n => !Number.isNaN(n)))];
+      const playerIds = [...new Set([...Object.keys(adds), ...Object.keys(drops)].map(String).filter(Boolean))];
+      const createdMs = raw.created_ms
+        ? Number(raw.created_ms)
+        : (raw.created_at ? new Date(raw.created_at).getTime() : 0);
+      const season = inferTradeSeasonYear(raw);
+      const lid = String(raw.league_id || "").trim();
+      const lt = (raw.league_type !== undefined && raw.league_type !== null)
+        ? Number(raw.league_type)
+        : (globalTradeLeagueTypeCache[lid] !== undefined
+            ? globalTradeLeagueTypeCache[lid]
+            : (getGlobalLeagueFinishCache()[lid]?.leagueType ?? null));
+
+      return {
+        transaction_id: String(raw.transaction_id || `trade_${idx}`),
+        league_id: lid,
+        season,
+        week: Number(raw.week || 0),
+        created_ms: Number.isFinite(createdMs) ? createdMs : 0,
+        created_at: raw.created_at || (createdMs ? new Date(createdMs).toISOString() : null),
+        roster_ids: rosterIds,
+        adds,
+        drops,
+        draft_picks: draftPicks,
+        player_ids: playerIds,
+        league_type: lt
+      };
+    }
+
+    function updateGlobalTradesSourceUI() {
+      const badge = document.getElementById("globalTradesStatusBadge");
+      const toggleBtn = document.getElementById("globalTradesSourceToggleBtn");
+      const subEl = document.getElementById("globalTradesSub");
+      const isLocal = globalTradesSourceMode === "LOCAL";
+
+      if (badge) {
+        if (isLocal) {
+          badge.textContent = `Local JSON (${globalLocalTradesRaw.length.toLocaleString()})`;
+          badge.className = "badge badge-gold";
+        } else {
+          badge.textContent = "Supabase DB";
+          badge.className = "badge badge-win";
+        }
+      }
+      if (toggleBtn) {
+        toggleBtn.textContent = isLocal ? "⇄ Switch to Supabase DB" : "⇄ Switch to Local JSON";
+      }
+      if (subEl) {
+        subEl.innerHTML = isLocal
+          ? `Searching <strong>${globalLocalTradesRaw.length.toLocaleString()}</strong> local trades from <code>${(globalLocalTradesFilename || "local file").replace(/</g, "&lt;")}</code>.`
+          : `Search market-wide Sleeper trades from your Supabase database or load a local <code>sleeper_live_trades.json</code> file.`;
+      }
+    }
+
+    function toggleGlobalTradesSource() {
+      if (globalTradesSourceMode === "SUPABASE") {
+        if (globalLocalTradesRaw.length === 0) {
+          document.getElementById("globalLocalTradesFileInput")?.click();
+          return;
+        }
+        globalTradesSourceMode = "LOCAL";
+      } else {
+        globalTradesSourceMode = "SUPABASE";
+      }
+      updateGlobalTradesSourceUI();
+      runGlobalTradesSearch();
+    }
+
+    function handleGlobalLocalTradesFileUpload(event) {
+      const file = event?.target?.files?.[0];
+      if (!file) return;
+      const area = document.getElementById("globalTradesResultsArea");
+      if (area) area.innerHTML = `<div style="font-size:12px; color:var(--accent);">⟳ Reading ${file.name.replace(/</g, "&lt;")}...</div>`;
+
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(String(reader.result || "{}"));
+          let rawList = [];
+          if (Array.isArray(parsed)) {
+            rawList = parsed;
+          } else if (parsed && Array.isArray(parsed.trades)) {
+            rawList = parsed.trades;
+          } else if (parsed && typeof parsed === "object") {
+            rawList = Object.values(parsed).filter(v => v && typeof v === "object" && (v.adds || v.drops || v.draft_picks));
+          }
+
+          const normalized = rawList
+            .map((r, idx) => normalizeGlobalTradeRow(r, idx))
+            .filter(Boolean)
+            .sort((a, b) => (b.created_ms || 0) - (a.created_ms || 0));
+
+          globalLocalTradesRaw = normalized;
+          globalLocalTradesFilename = file.name || "local_trades.json";
+          globalTradesSourceMode = "LOCAL";
+
+          // Populate year filter with years found in local file
+          const yrs = [...new Set(normalized.map(t => t.season).filter(Boolean))].sort((a, b) => Number(b) - Number(a));
+          const yrSel = document.getElementById("globalTradesYearFilter");
+          if (yrSel && yrs.length > 0) {
+            const prev = yrSel.value || "ALL";
+            yrSel.innerHTML = `<option value="ALL">All Years</option>` +
+              yrs.map(y => `<option value="${y}">${y}</option>`).join("");
+            yrSel.value = Array.from(yrSel.options).some(o => o.value === prev) ? prev : "ALL";
+          }
+
+          updateGlobalTradesSourceUI();
+          runGlobalTradesSearch();
+        } catch (err) {
+          if (area) {
+            area.innerHTML = `<div class="error-banner" style="margin-bottom:0;">Could not parse trades JSON: ${err.message || "Invalid JSON"}</div>`;
+          }
+        }
+      };
+      reader.readAsText(file);
+      event.target.value = "";
+    }
+
+    function clearGlobalTradesFilters() {
+      const setVal = (id, v) => { const el = document.getElementById(id); if (el) el.value = v; };
+      setVal("globalTradesPlayerInput", "");
+      setVal("globalTradesAssetFilter", "ALL");
+      setVal("globalTradesPlayerCountFilter", "ALL");
+      setVal("globalTradesLeagueTypeFilter", "ALL");
+      setVal("globalTradesWeekFilter", "ALL");
+      setVal("globalTradesYearFilter", "ALL");
+      runGlobalTradesSearch();
+    }
+
+    async function hydrateLeagueTypesForGlobalTrades(leagueIds, onStatus) {
+      const uniqueIds = [...new Set((leagueIds || []).map(String).filter(Boolean))];
+      const finCache = getGlobalLeagueFinishCache();
+      const needDb = [];
+
+      for (const lid of uniqueIds) {
+        if (globalTradeLeagueTypeCache[lid] !== undefined) continue;
+        if (finCache[lid] && finCache[lid].leagueType !== undefined) {
+          globalTradeLeagueTypeCache[lid] = Number(finCache[lid].leagueType);
+          continue;
+        }
+        needDb.push(lid);
+      }
+
+      if (needDb.length === 0) return;
+
+      // 1. Check Supabase leagues table first (fast, 0 Sleeper API calls)
+      const key = getGlobalSupabaseKey();
+      const stillMissing = [];
+      if (key && supabaseHasFinishesColumns) {
+        const CHUNK = 60;
+        for (let i = 0; i < needDb.length; i += CHUNK) {
+          const chunk = needDb.slice(i, i + CHUNK);
+          try {
+            const res = await fetch(`${GLOBAL_SUPABASE_URL}/rest/v1/leagues?select=league_id,league_type&league_id=in.(${chunk.map(encodeURIComponent).join(",")})`, {
+              headers: { apikey: key, Authorization: `Bearer ${key}`, Accept: "application/json" }
+            });
+            if (res.status === 400) {
+              supabaseHasFinishesColumns = false;
+              break;
+            }
+            if (res.ok) {
+              const rows = await res.json();
+              for (const r of (rows || [])) {
+                if (r.league_id && r.league_type !== null && r.league_type !== undefined) {
+                  globalTradeLeagueTypeCache[String(r.league_id)] = Number(r.league_type);
+                }
+              }
+            }
+          } catch (e) {}
+        }
+      }
+
+      for (const lid of needDb) {
+        if (globalTradeLeagueTypeCache[lid] === undefined) stillMissing.push(lid);
+      }
+
+      // 2. Fallback to rate-limited Sleeper /league/{id} for up to 80 uncached leagues
+      const capped = stillMissing.slice(0, 80);
+      const BATCH = 6;
+      let done = 0;
+      for (let i = 0; i < capped.length; i += BATCH) {
+        const chunk = capped.slice(i, i + BATCH);
+        if (onStatus) onStatus(done, capped.length);
+        await Promise.all(chunk.map(async lid => {
+          const meta = await fetchSleeperRateLimitedJson(`${SLEEPER_BASE}/league/${lid}`);
+          if (meta && meta.settings) {
+            globalTradeLeagueTypeCache[lid] = Number(meta.settings.type ?? 0);
+          }
+          done++;
+        }));
+        if (i + BATCH < capped.length) {
+          await new Promise(resolve => setTimeout(resolve, 180));
+        }
+      }
+    }
+
+    function renderGlobalTradesResultsList(keepLimit = false) {
+      const area = document.getElementById("globalTradesResultsArea");
+      const strip = document.getElementById("globalTradesSummaryStrip");
+      if (!area) return;
+      if (!keepLimit) globalTradesDisplayLimit = 50;
+
+      const list = activeGlobalRecentTradesList || [];
+      const uniqueLeagues = new Set(list.map(t => t.league_id).filter(Boolean)).size;
+      const withPicksCnt = list.filter(t => (t.draft_picks || []).length > 0).length;
+
+      if (strip) {
+        strip.innerHTML = `
+          <span class="badge ${globalTradesSourceMode === "LOCAL" ? "badge-gold" : "badge-win"}">
+            ${globalTradesSourceMode === "LOCAL" ? "📁 Local JSON" : "🗄️ Supabase DB"}
+          </span>
+          <span class="badge badge-neutral">${list.length.toLocaleString()} Matching Trade${list.length === 1 ? "" : "s"}</span>
+          <span class="badge badge-neutral">${uniqueLeagues.toLocaleString()} League${uniqueLeagues === 1 ? "" : "s"}</span>
+          ${withPicksCnt > 0 ? `<span class="badge badge-neutral">${withPicksCnt.toLocaleString()} With Picks</span>` : ""}
+        `;
+      }
+
+      if (list.length === 0) {
+        area.innerHTML = `<p style="font-size:12.5px; color:var(--text-secondary);">No trades matched your current search &amp; filter criteria.</p>`;
+        return;
+      }
+
+      const typeNames = { 0: "Redraft", 1: "Keeper", 2: "Dynasty" };
+      const typeClasses = { 0: "badge-win", 1: "badge-gold", 2: "badge-neutral" };
+      const esc = (s) => String(s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+
+      const visible = list.slice(0, globalTradesDisplayLimit);
+      const rowsHtml = visible.map((t, idx) => {
+        const byDest = {};
+        for (const [pid, destRid] of Object.entries(t.adds || {})) {
+          const k = String(destRid);
+          if (!byDest[k]) byDest[k] = [];
+          byDest[k].push(getPlayerLabel(pid));
+        }
+        for (const dp of (t.draft_picks || [])) {
+          const k = String(dp.owner_id ?? "pick");
+          if (!byDest[k]) byDest[k] = [];
+          byDest[k].push(`${dp.season || ""} Rd ${dp.round || "?"}`.trim());
+        }
+        const sideStrings = Object.values(byDest).map(arr => arr.join(" + ")).filter(Boolean);
+        let detailLine = "";
+        if (sideStrings.length >= 2) {
+          detailLine = sideStrings.join("  ↔  ");
+        } else {
+          const allP = (t.player_ids || []).map(pid => getPlayerLabel(pid)).join(", ");
+          const picksTxt = (t.draft_picks || []).length > 0
+            ? `${t.draft_picks.length} draft pick${t.draft_picks.length === 1 ? "" : "s"}`
+            : "";
+          detailLine = [allP, picksTxt].filter(Boolean).join(" • ") || "Trade Assets";
+        }
+
+        const lt = (t.league_type !== null && t.league_type !== undefined)
+          ? Number(t.league_type)
+          : (globalTradeLeagueTypeCache[t.league_id] ?? null);
+        const typePill = (lt !== null && typeNames[lt])
+          ? `<span class="badge ${typeClasses[lt]}" style="font-size:9.5px; padding:1px 5px;">${typeNames[lt]}</span>`
+          : "";
+        const dateTxt = t.created_ms
+          ? new Date(t.created_ms).toLocaleDateString([], { month: "short", day: "numeric", year: "numeric" })
+          : "";
+
+        return `
+          <div class="waiver-item-row" onclick="openGlobalTradeAnalyzer(${idx})" style="margin-bottom:6px; cursor:pointer; align-items:center;">
+            <div style="min-width:0; flex:1;">
+              <div class="waiver-player-name" style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+                <span>${esc(t.season || "")} Wk ${t.week || "?"} • League ${esc(t.league_id || "")}</span>
+                ${typePill}
+                ${dateTxt ? `<span style="font-size:10px; font-weight:500; color:var(--text-muted);">${esc(dateTxt)}</span>` : ""}
+              </div>
+              <div class="waiver-subtext">${esc(detailLine)}</div>
+            </div>
+            <span style="font-size:11px; color:var(--accent); font-weight:700; flex-shrink:0;">Analyze ›</span>
+          </div>
+        `;
+      }).join("");
+
+      const moreBtn = list.length > visible.length
+        ? `<div style="text-align:center; margin-top:8px;">
+             <button type="button" class="btn-icon" onclick="loadMoreGlobalTrades()">Show More (${Math.min(50, list.length - visible.length)} of ${list.length - visible.length} remaining)</button>
+           </div>`
+        : "";
+
+      area.innerHTML = rowsHtml + moreBtn;
+    }
+
+    function loadMoreGlobalTrades() {
+      globalTradesDisplayLimit += 50;
+      renderGlobalTradesResultsList(true);
+    }
+
+    async function runGlobalTradesSearch() {
+      const area = document.getElementById("globalTradesResultsArea");
+      const strip = document.getElementById("globalTradesSummaryStrip");
+      if (!area) return;
+
+      updateGlobalTradesSourceUI();
+      ensurePlayerDirectory(false).then(() => populateGlobalPlayerDatalist());
+
+      const playerQuery = String(document.getElementById("globalTradesPlayerInput")?.value || "").trim();
+      const assetFilter = document.getElementById("globalTradesAssetFilter")?.value || "ALL";
+      const countFilter = document.getElementById("globalTradesPlayerCountFilter")?.value || "ALL";
+      const leagueTypeFilter = document.getElementById("globalTradesLeagueTypeFilter")?.value || "ALL";
+      const weekFilter = document.getElementById("globalTradesWeekFilter")?.value || "ALL";
+      const yearFilter = document.getElementById("globalTradesYearFilter")?.value || "ALL";
+
+      const matchedPids = playerQuery ? resolveSleeperPlayerIdsByName(playerQuery) : [];
+      const matchedPidSet = new Set(matchedPids.map(String));
+      const qLower = playerQuery.toLowerCase();
+
+      let candidateTrades = [];
+
+      if (globalTradesSourceMode === "LOCAL") {
+        if (globalLocalTradesRaw.length === 0) {
+          area.innerHTML = `<p style="font-size:12.5px; color:var(--gold);">No local trades file loaded yet. Click <strong>📂 Load Local JSON</strong> above to select your <code>sleeper_live_trades.json</code> file.</p>`;
+          if (strip) strip.innerHTML = "";
+          return;
+        }
+        candidateTrades = globalLocalTradesRaw;
+      } else {
+        const key = getGlobalSupabaseKey();
+        if (!key) {
+          area.innerHTML = `<p style="font-size:12px; color:var(--gold);">Add your Supabase publishable/anon key under Global → Draft, or switch to Local JSON.</p>`;
+          return;
+        }
+        area.innerHTML = `<div style="font-size:12px; color:var(--accent);">⟳ Querying Supabase <code>trades</code> table...</div>`;
+        if (strip) strip.innerHTML = "";
+
+        try {
+          const params = [
+            "select=transaction_id,league_id,season,week,created_at,roster_ids,adds,drops,draft_picks",
+            "order=created_at.desc",
+            "limit=1000"
+          ];
+          if (yearFilter !== "ALL") params.push(`season=eq.${encodeURIComponent(yearFilter)}`);
+          if (weekFilter !== "ALL") params.push(`week=eq.${encodeURIComponent(weekFilter)}`);
+          if (matchedPids.length === 1) {
+            const pEsc = encodeURIComponent(matchedPids[0]);
+            params.push(`or=(adds->>${pEsc}.not.is.null,drops->>${pEsc}.not.is.null)`);
+          }
+
+          let res = await fetch(`${GLOBAL_SUPABASE_URL}/rest/v1/trades?${params.join("&")}`, {
+            headers: { apikey: key, Authorization: `Bearer ${key}`, Accept: "application/json" }
+          });
+          if (res.status === 500) {
+            const noOrderParams = params.filter(p => !p.startsWith("order="));
+            res = await fetch(`${GLOBAL_SUPABASE_URL}/rest/v1/trades?${noOrderParams.join("&")}`, {
+              headers: { apikey: key, Authorization: `Bearer ${key}`, Accept: "application/json" }
+            });
+          }
+          if (!res.ok) throw new Error(`Supabase error (${res.status})`);
+          const rows = await res.json();
+          candidateTrades = (Array.isArray(rows) ? rows : [])
+            .map((r, idx) => normalizeGlobalTradeRow(r, idx))
+            .filter(Boolean);
+        } catch (err) {
+          area.innerHTML = `<div class="error-banner" style="margin-bottom:0;">${err.message || "Failed to query trades."}</div>`;
+          return;
+        }
+      }
+
+      let filtered = candidateTrades.filter(t => {
+        if (yearFilter !== "ALL" && String(t.season) !== String(yearFilter)) return false;
+        if (weekFilter !== "ALL" && Number(t.week) !== Number(weekFilter)) return false;
+
+        const pCount = (t.player_ids || []).length;
+        const pickCount = (t.draft_picks || []).length;
+
+        if (assetFilter === "PLAYERS_ONLY" && (pickCount > 0 || pCount === 0)) return false;
+        if (assetFilter === "WITH_PICKS" && pickCount === 0) return false;
+        if (assetFilter === "PICKS_ONLY" && (pickCount === 0 || pCount > 0)) return false;
+
+        if (countFilter === "5+") {
+          if (pCount < 5) return false;
+        } else if (countFilter !== "ALL") {
+          if (pCount !== Number(countFilter)) return false;
+        }
+
+        if (playerQuery) {
+          const hitById = matchedPidSet.size > 0 && (t.player_ids || []).some(pid => matchedPidSet.has(String(pid)));
+          const hitByName = (t.player_ids || []).some(pid =>
+            getPlayerNameOnly(pid).toLowerCase().includes(qLower) ||
+            String(pid).toLowerCase() === qLower
+          );
+          if (!hitById && !hitByName) return false;
+        }
+
+        return true;
+      });
+
+      if (leagueTypeFilter !== "ALL" && filtered.length > 0) {
+        area.innerHTML = `<div style="font-size:12px; color:var(--accent);">⟳ Resolving league formats (Redraft / Keeper / Dynasty) for ${filtered.length} candidate trade(s)...</div>`;
+        const uniqueLids = [...new Set(filtered.map(t => t.league_id).filter(Boolean))];
+        await hydrateLeagueTypesForGlobalTrades(uniqueLids, (done, tot) => {
+          area.innerHTML = `<div style="font-size:12px; color:var(--accent);">⟳ Checking league formats (${done}/${tot} uncached leagues)...</div>`;
+        });
+
+        const targetLt = leagueTypeFilter === "REDRAFT" ? 0 : leagueTypeFilter === "KEEPER" ? 1 : 2;
+        filtered = filtered.filter(t => {
+          const lt = (t.league_type !== null && t.league_type !== undefined)
+            ? Number(t.league_type)
+            : (globalTradeLeagueTypeCache[t.league_id] ?? null);
+          return lt === targetLt;
+        });
+      }
+
+      activeGlobalRecentTradesList = filtered;
+      renderGlobalTradesResultsList(false);
+    }
+
+    async function loadGlobalRecentTrades() {
+      return runGlobalTradesSearch();
+    }
+
     async function openGlobalTradeAnalyzer(tradeIdx) {
       const tx = activeGlobalRecentTradesList[tradeIdx];
       if (!tx || !tx.league_id) return;
@@ -13655,8 +14235,8 @@
 
         if (!synthSeason) {
           const [users, rosters] = await Promise.all([
-            fetch(`${SLEEPER_BASE}/league/${lid}/users`).then(r => r.ok ? r.json() : []).catch(() => []),
-            fetch(`${SLEEPER_BASE}/league/${lid}/rosters`).then(r => r.ok ? r.json() : []).catch(() => [])
+            fetchSleeperRateLimitedJson(`${SLEEPER_BASE}/league/${lid}/users`).then(d => Array.isArray(d) ? d : []),
+            fetchSleeperRateLimitedJson(`${SLEEPER_BASE}/league/${lid}/rosters`).then(d => Array.isArray(d) ? d : [])
           ]);
 
           const rosterOwnerMap = {};
@@ -13676,11 +14256,15 @@
             }
           }
 
-          // Fetch weekly matchups (Weeks 1-17) in parallel to power the Trade Visualizer chart
           const wkNums = Array.from({ length: 17 }, (_, i) => i + 1);
-          const rawWeeks = await Promise.all(
-            wkNums.map(w => fetch(`${SLEEPER_BASE}/league/${lid}/matchups/${w}`).then(r => r.ok ? r.json() : []).catch(() => []))
-          );
+          const rawWeeks = [];
+          for (let i = 0; i < wkNums.length; i += 6) {
+            const chunk = wkNums.slice(i, i + 6);
+            const batchRes = await Promise.all(
+              chunk.map(w => fetchSleeperRateLimitedJson(`${SLEEPER_BASE}/league/${lid}/matchups/${w}`).then(d => Array.isArray(d) ? d : []))
+            );
+            rawWeeks.push(...batchRes);
+          }
 
           const matchupsByWeek = {};
           rawWeeks.forEach((wkData, idx) => {
@@ -13714,7 +14298,7 @@
         const normalizedTx = {
           transaction_id: tx.transaction_id || `g_${tradeIdx}`,
           week: Number(tx.week || 1),
-          created: tx.created_at ? new Date(tx.created_at).getTime() : 0,
+          created: tx.created_ms || (tx.created_at ? new Date(tx.created_at).getTime() : 0),
           roster_ids: rids,
           adds: tx.adds || {},
           drops: tx.drops || {},
@@ -13726,52 +14310,6 @@
         openTradeVizModal(tradeKey);
       } catch (err) {
         body.innerHTML = `<div class="error-banner">${err.message || "Unable to load global trade into Trade Analyzer."}</div>`;
-      }
-    }
-
-    async function loadGlobalRecentTrades() {
-      const area = document.getElementById("globalTradesResultsArea");
-      const key = getGlobalSupabaseKey();
-      if (!area) return;
-      if (!key) {
-        area.innerHTML = `<p style="font-size:12px; color:var(--gold);">Add your Supabase publishable/anon key under Global → Draft first.</p>`;
-        return;
-      }
-      area.innerHTML = `<div style="font-size:12px; color:var(--accent);">⟳ Loading recent trades from Supabase <code>trades</code> table...</div>`;
-      try {
-        const res = await fetch(`${GLOBAL_SUPABASE_URL}/rest/v1/trades?select=transaction_id,league_id,season,week,created_at,roster_ids,adds,drops,draft_picks&order=created_at.desc&limit=25`, {
-          headers: {
-            apikey: key,
-            Authorization: `Bearer ${key}`,
-            Accept: "application/json"
-          }
-        });
-        if (!res.ok) throw new Error(`Supabase error (${res.status})`);
-        const rows = await res.json();
-        activeGlobalRecentTradesList = Array.isArray(rows) ? rows : [];
-        if (activeGlobalRecentTradesList.length === 0) {
-          area.innerHTML = `<p style="font-size:12px; color:var(--text-secondary);">Connected! No trades are in the <code>trades</code> table yet.</p>`;
-          return;
-        }
-        area.innerHTML = `<p style="font-size:12px; color:var(--win); margin-bottom:6px;">Loaded ${activeGlobalRecentTradesList.length} recent trade${activeGlobalRecentTradesList.length === 1 ? "" : "s"} — tap any trade to open the Trade Analyzer:</p>` +
-          activeGlobalRecentTradesList.map((t, idx) => {
-            const addedNames = Object.keys(t.adds || {}).map(pid => getPlayerLabel(pid)).join(", ");
-            const picksTxt = Array.isArray(t.draft_picks) && t.draft_picks.length > 0
-              ? `${t.draft_picks.length} draft pick${t.draft_picks.length === 1 ? "" : "s"}`
-              : "";
-            const detailLine = [addedNames, picksTxt].filter(Boolean).join(" • ") || "Trade Assets";
-            return `
-              <div class="waiver-item-row" onclick="openGlobalTradeAnalyzer(${idx})" style="margin-bottom:6px; cursor:pointer; align-items:center;">
-                <div style="min-width:0;">
-                  <div class="waiver-player-name">${t.season || ""} Wk ${t.week || "?"} • League ${t.league_id || ""}</div>
-                  <div class="waiver-subtext">${detailLine}</div>
-                </div>
-                <span style="font-size:11px; color:var(--accent); font-weight:700; flex-shrink:0;">Analyze ›</span>
-              </div>
-            `;
-          }).join("");
-      } catch (err) {
-        area.innerHTML = `<div class="error-banner" style="margin-bottom:0;">${err.message || "Failed to query trades."}</div>`;
       }
     }
 
@@ -17879,7 +18417,7 @@
     function normalizePlayerLookupName(rawName) {
       return String(rawName || "")
         .replace(/\s*\([^)]*\)\s*/g, " ")
-        .replace(/(jr|sr|ii|iii|iv|v)\.?$/i, "")
+        .replace(/\b(jr|sr|ii|iii|iv|v)\.?$/i, "")
         .toLowerCase()
         .replace(/[^a-z0-9]/g, "")
         .trim();
@@ -21430,13 +21968,22 @@
       }
 
       const visibleMoves = moves.slice(0, desktopAddsOverviewLimit);
-      listEl.innerHTML = visibleMoves.map(m => {
+      listEl.innerHTML = visibleMoves.map((m, mIdx) => {
         const dateTxt = m.created
           ? new Date(m.created).toLocaleDateString([], { month: "short", day: "numeric", year: "numeric" })
           : "";
         const typeBadgeCls = m.isWaiver ? "badge-win" : m.isDropOnly ? "badge-loss" : "badge-gold";
         const bidTxt = m.isWaiver && m.waiverBid !== null && Number(m.waiverBid) > 0 ? ` • $${m.waiverBid}` : "";
         const typeTxt = m.isWaiver ? `Waiver${bidTxt}` : m.isDropOnly ? "Drop" : "FA Add";
+        const canAnalyze = m.addedPids.length > 0 && m.droppedPids.length > 0;
+        let clickAttr = "";
+        let analyzeBadge = "";
+        if (canAnalyze) {
+          const wKey = `DESK_${m.seasonStr}_${m.week}_${m.uid}_${mIdx}`;
+          waiverVizRegistry[wKey] = m;
+          clickAttr = `onclick="openWaiverVizModal('${wKey}')" style="cursor:pointer;" title="Click to compare Added vs. Dropped player points before &amp; after move"`;
+          analyzeBadge = `<span class="badge badge-neutral" style="color:var(--accent); border-color:rgba(99,164,219,0.45); font-size:10px;">📊 Analyze ›</span>`;
+        }
 
         const addsHtml = m.addedPids.map(pid =>
           `<div class="trade-asset"><span style="color:var(--win); font-weight:600;">+ ${getPlayerLabel(pid)}</span></div>`
@@ -21452,13 +21999,16 @@
           : "";
 
         return `
-          <div class="inj-detail-card">
+          <div class="inj-detail-card ${canAnalyze ? "clickable-row" : ""}" ${clickAttr}>
             <div class="inj-detail-top">
               <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
                 <span class="badge ${typeBadgeCls}">${typeTxt}</span>
                 <strong style="font-size:12.5px;">${m.ownerName}</strong>
               </div>
-              <span style="font-size:11px; color:var(--text-secondary);">${m.seasonStr} • Wk ${m.week}${dateTxt ? ` (${dateTxt})` : ""}</span>
+              <div style="display:flex; align-items:center; gap:6px;">
+                <span style="font-size:11px; color:var(--text-secondary);">${m.seasonStr} • Wk ${m.week}${dateTxt ? ` (${dateTxt})` : ""}</span>
+                ${analyzeBadge}
+              </div>
             </div>
             ${addsHtml}
             ${dropsHtml}
@@ -22032,8 +22582,12 @@
     }
 
     let activeModalTradeVizKey = "";
+    let activeModalVizMode = "TRADE"; // "TRADE" | "WAIVER"
+    let activeModalWaiverVizKey = "";
+    const waiverVizRegistry = {};
 
     function openTradeVizModal(tradeKey) {
+      activeModalVizMode = "TRADE";
       activeModalTradeVizKey = tradeKey;
       const found = findTradeByKey(tradeKey);
       const metricSel = document.getElementById("modalTradeVizMetricSelect");
@@ -22048,19 +22602,304 @@
       renderModalTradeVisualizer();
     }
 
+    function openWaiverVizModal(waiverKey) {
+      const move = waiverVizRegistry[waiverKey];
+      if (!move) return;
+      activeModalVizMode = "WAIVER";
+      activeModalWaiverVizKey = waiverKey;
+      const metricSel = document.getElementById("modalTradeVizMetricSelect");
+      if (metricSel) {
+        metricSel.value = (move.addedPids.length > 1 || move.droppedPids.length > 1) ? "TOTAL" : "AVG";
+      }
+      document.getElementById("tradeVizModalBackdrop").classList.remove("hidden");
+      renderModalTradeVisualizer();
+    }
+
     function closeTradeVizModal() {
       document.getElementById("tradeVizModalBackdrop").classList.add("hidden");
+    }
+
+    function buildWaiverVisualizerHtml(seasonObj, move, metricMode = "AVG") {
+      const moveWeek = Number(move.week || 1);
+      const addedPids = move.addedPids || [];
+      const droppedPids = move.droppedPids || [];
+      const weekNums = Object.keys(seasonObj.matchups_by_week || {})
+        .map(Number)
+        .filter(w => (seasonObj.matchups_by_week[String(w)] || []).some(e => Number(e.points || 0) > 0))
+        .sort((a, b) => a - b);
+      const allWeeks = weekNums.length > 0 ? weekNums : Array.from({ length: 17 }, (_, i) => i + 1);
+
+      const weeklyPlayerPts = {};
+      const weeklyPlayerInLeague = {};
+      const addedStarterPtsByWk = {};
+
+      for (const wk of allWeeks) {
+        weeklyPlayerPts[wk] = {};
+        weeklyPlayerInLeague[wk] = new Set();
+        for (const entry of (seasonObj.matchups_by_week[String(wk)] || [])) {
+          for (const pid of (entry.players || [])) weeklyPlayerInLeague[wk].add(pid);
+          for (const [pid, pts] of Object.entries(entry.players_points || {})) {
+            weeklyPlayerInLeague[wk].add(pid);
+            const numPts = Number(pts || 0);
+            if (weeklyPlayerPts[wk][pid] === undefined || numPts !== 0) {
+              weeklyPlayerPts[wk][pid] = numPts;
+            }
+          }
+          if (entry.owner_id === move.uid && wk >= moveWeek) {
+            for (const pid of addedPids) {
+              if ((entry.starters || []).includes(pid)) {
+                addedStarterPtsByWk[wk] = (addedStarterPtsByWk[wk] || 0) + Number(entry.players_points?.[pid] || 0);
+              }
+            }
+          }
+        }
+      }
+
+      const evalSideWeek = (pids, wk) => {
+        if (!pids || pids.length === 0) return { val: null, details: [] };
+        let sum = 0, cnt = 0;
+        const details = [];
+        for (const pid of pids) {
+          const raw = weeklyPlayerPts[wk]?.[pid];
+          const present = raw !== undefined || weeklyPlayerInLeague[wk]?.has(pid);
+          if (present) {
+            const ptsVal = Number(raw || 0);
+            sum += ptsVal;
+            cnt++;
+            details.push(`${getPlayerNameOnly(pid)}: ${ptsVal.toFixed(1)}`);
+          } else {
+            details.push(`${getPlayerNameOnly(pid)}: —`);
+          }
+        }
+        if (cnt === 0) return { val: null, details };
+        return { val: metricMode === "TOTAL" ? sum : (sum / cnt), details };
+      };
+
+      const seriesAdd = allWeeks.map(wk => ({ wk, ...evalSideWeek(addedPids, wk) }));
+      const seriesDrop = allWeeks.map(wk => ({ wk, ...evalSideWeek(droppedPids, wk) }));
+
+      const sumRange = (ser, pred) => ser.filter(d => pred(d.wk) && d.val !== null).reduce((s, d) => s + d.val, 0);
+      const avgRange = (ser, pred) => {
+        const vals = ser.filter(d => pred(d.wk) && d.val !== null).map(d => d.val);
+        return vals.length > 0 ? vals.reduce((s, v) => s + v, 0) / vals.length : null;
+      };
+
+      const addPreAvg = avgRange(seriesAdd, wk => wk < moveWeek);
+      const addPostAvg = avgRange(seriesAdd, wk => wk >= moveWeek);
+      const dropPreAvg = avgRange(seriesDrop, wk => wk < moveWeek);
+      const dropPostAvg = avgRange(seriesDrop, wk => wk >= moveWeek);
+
+      const addPostTot = sumRange(seriesAdd, wk => wk >= moveWeek);
+      const dropPostTot = sumRange(seriesDrop, wk => wk >= moveWeek);
+      const netPostTot = addPostTot - dropPostTot;
+      const netPostPpg = (addPostAvg !== null && dropPostAvg !== null) ? (addPostAvg - dropPostAvg) : null;
+      const starterPtsEarned = Object.values(addedStarterPtsByWk).reduce((s, v) => s + v, 0);
+      const starterWksCount = Object.keys(addedStarterPtsByWk).length;
+
+      const allVals = [
+        ...seriesAdd.map(d => d.val),
+        ...seriesDrop.map(d => d.val),
+        addPreAvg, addPostAvg, dropPreAvg, dropPostAvg
+      ].filter(v => v !== null && v !== undefined && !Number.isNaN(v));
+
+      const rawMax = allVals.length ? Math.max(...allVals) : 25;
+      const rawMin = allVals.length ? Math.min(...allVals) : 0;
+      const maxY = Math.max(20, Math.ceil((rawMax + 1) / 5) * 5);
+      const minY = Math.min(0, Math.floor(rawMin / 5) * 5);
+      const ySpan = Math.max(1, maxY - minY);
+
+      const W = 680, H = 225, padL = 38, padR = 16, padT = 20, padB = 28;
+      const plotW = W - padL - padR;
+      const plotH = H - padT - padB;
+
+      const xForIdx = (idx) => allWeeks.length <= 1 ? padL + plotW / 2 : padL + (idx / (allWeeks.length - 1)) * plotW;
+      const yForVal = (v) => padT + plotH - ((v - minY) / ySpan) * plotH;
+
+      const moveIdx = allWeeks.findIndex(w => w >= moveWeek);
+      const moveX = moveIdx <= 0 ? padL : moveIdx >= allWeeks.length ? padL + plotW : (xForIdx(moveIdx - 1) + xForIdx(moveIdx)) / 2;
+
+      const yTicks = [minY, minY + ySpan * 0.5, maxY];
+      const gridHtml = yTicks.map(tv => {
+        const yy = yForVal(tv).toFixed(1);
+        return `
+          <line x1="${padL}" y1="${yy}" x2="${W - padR}" y2="${yy}" stroke="rgba(162, 174, 188, 0.16)" stroke-width="1" />
+          <text x="${padL - 6}" y="${Number(yy) + 3.5}" text-anchor="end" fill="#7b8896" font-size="10" font-family="sans-serif">${tv.toFixed(0)}</text>
+        `;
+      }).join("");
+
+      const xLabelsHtml = allWeeks.map((wk, idx) => {
+        const xx = xForIdx(idx).toFixed(1);
+        const showLbl = allWeeks.length <= 12 || idx % 2 === 0 || wk === moveWeek;
+        return showLbl
+          ? `<text x="${xx}" y="${H - 7}" text-anchor="middle" fill="${wk === moveWeek ? "#e6ebf0" : "#7b8896"}" font-weight="${wk === moveWeek ? "700" : "400"}" font-size="10" font-family="sans-serif">W${wk}</text>`
+          : "";
+      }).join("");
+
+      const buildLine = (ser, hex) => {
+        const segs = [];
+        let cur = [];
+        ser.forEach((d, idx) => {
+          if (d.val === null) {
+            if (cur.length > 0) { segs.push(cur); cur = []; }
+          } else {
+            cur.push({ ...d, x: xForIdx(idx), y: yForVal(d.val) });
+          }
+        });
+        if (cur.length > 0) segs.push(cur);
+        return segs.map(seg =>
+          `<polyline points="${seg.map(p => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(" ")}" fill="none" stroke="${hex}" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" />`
+        ).join("");
+      };
+
+      const escAttr = (str) => String(str || "").split("\\").join("\\\\").replace(/'/g, "&#39;").replace(/"/g, "&quot;");
+      const panelId = "waiverVizMain";
+
+      const dotsHtml = allWeeks.map((wk, idx) => {
+        const aPt = seriesAdd[idx];
+        const dPt = seriesDrop[idx];
+        const cx = xForIdx(idx).toFixed(1);
+        const phase = wk < moveWeek ? "Pre-Move" : "Post-Move";
+        const aTxt = aPt.val !== null ? aPt.val.toFixed(1) : "—";
+        const dTxt = dPt.val !== null ? dPt.val.toFixed(1) : "—";
+        const tipLine = `W${wk} (${phase}) • +Added: ${aTxt} | -Dropped: ${dTxt}`;
+        const detailLine = `+ ${aPt.details.join(", ")} | - ${dPt.details.join(", ")}`;
+        const dotA = aPt.val !== null
+          ? `<circle cx="${cx}" cy="${yForVal(aPt.val).toFixed(1)}" r="4.2" fill="#4cc38a" stroke="#161a1f" stroke-width="1.3" />`
+          : "";
+        const dotD = dPt.val !== null
+          ? `<circle cx="${cx}" cy="${yForVal(dPt.val).toFixed(1)}" r="4.2" fill="#e57373" stroke="#161a1f" stroke-width="1.3" />`
+          : "";
+        return `
+          <g style="cursor:pointer;"
+             onmouseenter="showTradeVizPointTip(event, '${panelId}', '${escAttr(tipLine)}', '${escAttr(detailLine)}')"
+             onmousemove="showTradeVizPointTip(event, '${panelId}', '${escAttr(tipLine)}', '${escAttr(detailLine)}')"
+             onmouseleave="hideTradeVizPointTip('${panelId}')"
+             onclick="showTradeVizPointTip(event, '${panelId}', '${escAttr(tipLine)}', '${escAttr(detailLine)}')">
+            <rect x="${(Number(cx) - 10).toFixed(1)}" y="${padT}" width="20" height="${plotH}" fill="transparent" />
+            ${dotA}
+            ${dotD}
+          </g>
+        `;
+      }).join("");
+
+      const postAvgAddLine = (addPostAvg !== null && moveX < W - padR - 8)
+        ? `<line x1="${moveX.toFixed(1)}" y1="${yForVal(addPostAvg).toFixed(1)}" x2="${W - padR}" y2="${yForVal(addPostAvg).toFixed(1)}" stroke="#4cc38a" stroke-width="1.4" stroke-dasharray="4 3" opacity="0.7" />`
+        : "";
+      const postAvgDropLine = (dropPostAvg !== null && moveX < W - padR - 8)
+        ? `<line x1="${moveX.toFixed(1)}" y1="${yForVal(dropPostAvg).toFixed(1)}" x2="${W - padR}" y2="${yForVal(dropPostAvg).toFixed(1)}" stroke="#e57373" stroke-width="1.4" stroke-dasharray="4 3" opacity="0.7" />`
+        : "";
+
+      const netBadgeCls = netPostTot >= 0.05 ? "badge-win" : netPostTot <= -0.05 ? "badge-loss" : "badge-neutral";
+      const addNames = addedPids.map(pid => getPlayerLabel(pid)).join(" + ");
+      const dropNames = droppedPids.map(pid => getPlayerLabel(pid)).join(" + ");
+
+      const wkRowsHtml = allWeeks.filter(wk => wk >= moveWeek).map(wk => {
+        const idx = allWeeks.indexOf(wk);
+        const aVal = seriesAdd[idx]?.val;
+        const dVal = seriesDrop[idx]?.val;
+        const diff = (aVal !== null && dVal !== null) ? (aVal - dVal) : null;
+        const stPts = addedStarterPtsByWk[wk];
+        return `
+          <tr>
+            <td style="text-align:center;"><strong>Wk ${wk}</strong></td>
+            <td class="num" style="color:var(--win); font-weight:700;">${aVal !== null ? aVal.toFixed(1) : "—"}</td>
+            <td class="num" style="color:var(--loss);">${dVal !== null ? dVal.toFixed(1) : "—"}</td>
+            <td class="num" style="color:${diff === null ? "var(--text-muted)" : diff >= 0 ? "var(--win)" : "var(--loss)"}; font-weight:700;">
+              ${diff === null ? "—" : `${diff >= 0 ? "+" : ""}${diff.toFixed(1)}`}
+            </td>
+            <td class="num" style="color:var(--text-secondary);">${stPts !== undefined ? `${stPts.toFixed(1)} (Started)` : "Bench / Off"}</td>
+          </tr>
+        `;
+      }).join("");
+
+      return `
+        <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(140px, 1fr)); gap:8px; margin-bottom:10px;">
+          <div class="team-kpi-box" style="padding:8px; border-color:rgba(76,195,138,0.45);">
+            <div class="team-kpi-label">+ Picked Up (Post)</div>
+            <div class="team-kpi-val" style="color:var(--win); font-size:16px;">${addPostTot.toFixed(1)} pts</div>
+            <div class="team-kpi-sub">${addPostAvg !== null ? `${addPostAvg.toFixed(1)} PPG` : "—"} • ${starterWksCount} Start${starterWksCount === 1 ? "" : "s"} (${starterPtsEarned.toFixed(1)})</div>
+          </div>
+          <div class="team-kpi-box" style="padding:8px; border-color:rgba(229,115,115,0.45);">
+            <div class="team-kpi-label">- Dropped (Post)</div>
+            <div class="team-kpi-val" style="color:var(--loss); font-size:16px;">${dropPostTot.toFixed(1)} pts</div>
+            <div class="team-kpi-sub">${dropPostAvg !== null ? `${dropPostAvg.toFixed(1)} PPG` : "—"} (Pre: ${dropPreAvg !== null ? dropPreAvg.toFixed(1) : "—"})</div>
+          </div>
+          <div class="team-kpi-box" style="padding:8px;">
+            <div class="team-kpi-label">Post-Move Net</div>
+            <div class="team-kpi-val" style="color:${netPostTot >= 0 ? "var(--win)" : "var(--loss)"}; font-size:16px;">
+              ${netPostTot >= 0 ? "+" : ""}${netPostTot.toFixed(1)} pts
+            </div>
+            <div class="team-kpi-sub">${netPostPpg !== null ? `${netPostPpg >= 0 ? "+" : ""}${netPostPpg.toFixed(1)} PPG diff` : "—"}</div>
+          </div>
+        </div>
+
+        <div class="trade-viz-panel" style="--team-color:#4cc38a; margin-bottom:10px;">
+          <div class="trade-viz-panel-head">
+            <div style="font-size:12px;">
+              <div style="color:var(--win); font-weight:700;">● + ${addNames}</div>
+              <div style="color:var(--loss); font-weight:700;">● - ${dropNames}</div>
+            </div>
+            <span class="badge ${netBadgeCls}">${netPostTot >= 0 ? "Good Pickup" : "Regret Drop"} (${netPostTot >= 0 ? "+" : ""}${netPostTot.toFixed(1)})</span>
+          </div>
+          <div class="trade-viz-svg-wrap" id="${panelId}_wrap">
+            <div class="trade-viz-hover-tip hidden" id="${panelId}_tip"></div>
+            <svg class="trade-viz-svg" viewBox="0 0 ${W} ${H}">
+              ${gridHtml}
+              <line x1="${moveX.toFixed(1)}" y1="${padT}" x2="${moveX.toFixed(1)}" y2="${padT + plotH}" stroke="#e0b354" stroke-width="1.6" stroke-dasharray="4 3" />
+              <text x="${moveX.toFixed(1)}" y="${padT - 5}" text-anchor="middle" fill="#e0b354" font-size="9.5" font-weight="800" font-family="sans-serif">Wk ${moveWeek} Move</text>
+              ${postAvgAddLine}
+              ${postAvgDropLine}
+              ${buildLine(seriesAdd, "#4cc38a")}
+              ${buildLine(seriesDrop, "#e57373")}
+              ${dotsHtml}
+              ${xLabelsHtml}
+            </svg>
+          </div>
+        </div>
+
+        <div class="table-wrap" style="border:1px solid var(--border); border-radius:9px;">
+          <table>
+            <thead>
+              <tr>
+                <th style="text-align:center;">Post-Move Wk</th>
+                <th class="num">+ Added Pts</th>
+                <th class="num">- Dropped Pts</th>
+                <th class="num">Net Diff</th>
+                <th class="num">Owner Usage</th>
+              </tr>
+            </thead>
+            <tbody>${wkRowsHtml || `<tr><td colspan="5" style="text-align:center; color:var(--text-secondary);">No post-move weeks recorded yet.</td></tr>`}</tbody>
+          </table>
+        </div>
+      `;
     }
 
     function renderModalTradeVisualizer() {
       const body = document.getElementById("tradeVizModalBody");
       if (!body) return;
+      const metric = document.getElementById("modalTradeVizMetricSelect")?.value || "AVG";
+
+      if (activeModalVizMode === "WAIVER") {
+        const move = waiverVizRegistry[activeModalWaiverVizKey];
+        const seasonObj = move ? (appData.seasons || []).find(s => String(s.season) === String(move.seasonStr)) : null;
+        if (!move || !seasonObj) {
+          body.innerHTML = `<p style="font-size:13px; color:var(--text-secondary);">Unable to load waiver move visualization.</p>`;
+          return;
+        }
+        const typeLbl = move.isWaiver ? "Waiver" : "FA Add/Drop";
+        document.getElementById("tradeVizModalTitle").textContent =
+          `📊 ${move.ownerName} • ${typeLbl} Analyzer`;
+        document.getElementById("tradeVizModalSub").textContent =
+          `${move.seasonStr} Season • Week ${move.week} (+${move.addedPids.map(getPlayerNameOnly).join(", ")} / -${move.droppedPids.map(getPlayerNameOnly).join(", ")})`;
+        body.innerHTML = buildWaiverVisualizerHtml(seasonObj, move, metric);
+        return;
+      }
+
       const found = findTradeByKey(activeModalTradeVizKey);
       if (!found) {
         body.innerHTML = `<p style="font-size:13px; color:var(--text-secondary);">Unable to load trade visualization.</p>`;
         return;
       }
-      const metric = document.getElementById("modalTradeVizMetricSelect")?.value || "AVG";
       const vizData = buildTradeSeriesData(found.season, found.tx, metric);
       document.getElementById("tradeVizModalTitle").textContent =
         `📊 ${vizData.metaA.name} ↔ ${vizData.metaB.name}`;
@@ -22458,13 +23297,22 @@
         return;
       }
 
-      container.innerHTML = moves.slice(0, 150).map(m => {
+      container.innerHTML = moves.slice(0, 150).map((m, mIdx) => {
         const dateTxt = m.created
           ? new Date(m.created).toLocaleDateString([], { month: "short", day: "numeric", year: "numeric" })
           : "";
         const typeBadgeCls = m.isWaiver ? "badge-win" : m.isDropOnly ? "badge-loss" : "badge-gold";
         const bidTxt = m.isWaiver && m.waiverBid !== null && Number(m.waiverBid) > 0 ? ` • $${m.waiverBid}` : "";
         const typeTxt = m.isWaiver ? `Waiver${bidTxt}` : m.isDropOnly ? "Drop" : "FA Add";
+        const canAnalyze = m.addedPids.length > 0 && m.droppedPids.length > 0;
+        let clickAttr = "";
+        let analyzeBadge = "";
+        if (canAnalyze) {
+          const wKey = `MOD_${m.seasonStr}_${m.week}_${m.uid}_${mIdx}`;
+          waiverVizRegistry[wKey] = m;
+          clickAttr = `onclick="openWaiverVizModal('${wKey}')" style="cursor:pointer;" title="Click to compare Added vs. Dropped player points before &amp; after move"`;
+          analyzeBadge = `<span class="badge badge-neutral" style="color:var(--accent); border-color:rgba(99,164,219,0.45); font-size:10px;">📊 Analyze ›</span>`;
+        }
 
         const addsHtml = m.addedPids.map(pid =>
           `<div class="trade-asset"><span style="color:var(--win); font-weight:600;">+ ${getPlayerLabel(pid)}</span></div>`
@@ -22480,13 +23328,16 @@
           : "";
 
         return `
-          <div class="inj-detail-card">
+          <div class="inj-detail-card ${canAnalyze ? "clickable-row" : ""}" ${clickAttr}>
             <div class="inj-detail-top">
               <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
                 <span class="badge ${typeBadgeCls}">${typeTxt}</span>
                 ${isAllOwners ? `<strong style="font-size:12.5px;">${m.ownerName}</strong>` : ""}
               </div>
-              <span style="font-size:11px; color:var(--text-secondary);">${m.seasonStr} • Wk ${m.week}${dateTxt ? ` (${dateTxt})` : ""}</span>
+              <div style="display:flex; align-items:center; gap:6px;">
+                <span style="font-size:11px; color:var(--text-secondary);">${m.seasonStr} • Wk ${m.week}${dateTxt ? ` (${dateTxt})` : ""}</span>
+                ${analyzeBadge}
+              </div>
             </div>
             ${addsHtml}
             ${dropsHtml}
@@ -23513,11 +24364,12 @@
       renderNflTeamDraftTendency();
     }
 
-    const ESPN_DRAFT_TEAM_CACHE_KEY = "league_ledger_espn_draft_teams_v1";
+    const ESPN_DRAFT_TEAM_CACHE_KEY = "league_ledger_hist_draft_teams_v2";
     let espnDraftTeamCache = (() => {
       try { return JSON.parse(localStorage.getItem(ESPN_DRAFT_TEAM_CACHE_KEY) || "{}"); } catch (e) { return {}; }
     })();
     const espnDraftTeamFetchedSeasons = new Set();
+    const sleeperDraftTeamFetchedLeagues = new Set();
     let espnDraftTeamResolveInFlight = false;
 
     const NFL_DEF_NAME_TO_ABBR = {
@@ -23530,44 +24382,64 @@
       titans: "TEN", commanders: "WAS", redskins: "WAS", footballteam: "WAS"
     };
 
+    function normalizePlayerNameForDraftTeam(rawName) {
+      return String(rawName || "")
+        .replace(/\s*\([^)]+\)\s*$/, "")
+        .toLowerCase()
+        .replace(/\b(jr|sr|ii|iii|iv|v)\.?\b/g, "")
+        .replace(/[^a-z0-9]/g, "");
+    }
+
     function resolvePickNflTeamAbbr(pk, seasonYear = "") {
       const yr = String(seasonYear || pk?.season || "");
       const pid = String(pk?.player_id || "").trim();
+      const pos = String(pk?.pos || getPlayerPos(pid) || "").toUpperCase();
+      const rawName = String(pk?.player_name || getPlayerNameOnly(pid) || "")
+        .replace(/\s*\([^)]+\)\s*$/, "")
+        .trim();
+      const normName = normalizePlayerNameForDraftTeam(rawName);
+      const linkedEspnId = appData.players?.[pid]?.eid ? String(appData.players[pid].eid) : "";
 
-      // 1. Season-specific cached ESPN draft team (most accurate for players who changed teams)
-      if (yr && pid && espnDraftTeamCache[`${yr}|${pid}`]) {
-        return normalizeNflTeamAbbr(espnDraftTeamCache[`${yr}|${pid}`]);
+      // 1. Season-specific historical draft-time team cache (exact pid, linked espn_id, or name+pos)
+      if (yr) {
+        if (pid && espnDraftTeamCache[`${yr}|${pid}`]) {
+          return normalizeNflTeamAbbr(espnDraftTeamCache[`${yr}|${pid}`]);
+        }
+        if (linkedEspnId && espnDraftTeamCache[`${yr}|espn_${linkedEspnId}`]) {
+          return normalizeNflTeamAbbr(espnDraftTeamCache[`${yr}|espn_${linkedEspnId}`]);
+        }
+        if (normName && pos && espnDraftTeamCache[`${yr}|name_${normName}|${pos}`]) {
+          return normalizeNflTeamAbbr(espnDraftTeamCache[`${yr}|name_${normName}|${pos}`]);
+        }
+        if (normName && espnDraftTeamCache[`${yr}|name_${normName}`]) {
+          return normalizeNflTeamAbbr(espnDraftTeamCache[`${yr}|name_${normName}`]);
+        }
       }
 
-      // 2. Direct team metadata on the pick
-      const direct = normalizeNflTeamAbbr(pk?.nfl_team || pk?.team || pk?.metadata?.team || "");
+      // 2. Direct draft-time metadata on the pick (Sleeper snapshots metadata.team when drafted)
+      const direct = normalizeNflTeamAbbr(pk?.metadata?.team || pk?.nfl_team || pk?.team || "");
       if (direct) return direct;
 
-      // 3. Generic cached ESPN player team (from athlete API)
+      // 3. Defense nickname matching
+      if (rawName && (pos === "DEF" || rawName.toLowerCase().includes("d/st") || rawName.toLowerCase().includes("dst"))) {
+        const cleanDef = rawName.toLowerCase().replace(/d\/st|dst|defense/g, "").replace(/[^a-z0-9]/g, "");
+        for (const [nick, abbr] of Object.entries(NFL_DEF_NAME_TO_ABBR)) {
+          if (cleanDef.includes(nick)) return abbr;
+        }
+      }
+
+      // 4. Generic cached ESPN player team (from athlete API)
       if (pid && espnDraftTeamCache[`ANY|${pid}`]) {
         return normalizeNflTeamAbbr(espnDraftTeamCache[`ANY|${pid}`]);
       }
 
-      // 4. Current player directory / ESPN D/ST ID mapping
+      // 5. Fallback: current player directory (only used until historical season lookup finishes)
       const fromDir = normalizeNflTeamAbbr(getPlayerNflTeam(pid));
       if (fromDir) return fromDir;
 
-      // 5. Fallback: match by normalized player name (+ pos) in Sleeper player directory or DEF nickname
-      const rawName = String(pk?.player_name || getPlayerNameOnly(pid) || "")
-        .replace(/\s*\([^)]+\)\s*$/, "")
-        .trim();
-      const pos = String(pk?.pos || getPlayerPos(pid) || "").toUpperCase();
-      if (rawName) {
-        const lowerName = rawName.toLowerCase();
-        if (pos === "DEF" || lowerName.includes("d/st") || lowerName.includes("dst")) {
-          const cleanDef = lowerName.replace(/d\/st|dst|defense/g, "").replace(/[^a-z0-9]/g, "");
-          for (const [nick, abbr] of Object.entries(NFL_DEF_NAME_TO_ABBR)) {
-            if (cleanDef.includes(nick)) return abbr;
-          }
-        }
+      if (normName) {
         const idx = ensurePlayerIndexes();
-        const norm = lowerName.replace(/(jr|sr|ii|iii|iv|v)\.?/g, "").replace(/[^a-z0-9]/g, "");
-        const matchedKey = (pos && idx.byNormNamePos[`${norm}|${pos}`]) || idx.byNormName[norm] || idx.defByNormName[norm];
+        const matchedKey = (pos && idx.byNormNamePos[`${normName}|${pos}`]) || idx.byNormName[normName] || idx.defByNormName[normName];
         if (matchedKey && appData.players[matchedKey]?.t) {
           return normalizeNflTeamAbbr(appData.players[matchedKey].t);
         }
@@ -23579,45 +24451,92 @@
     async function ensureEspnDraftTeamsForSeasons(targetSeasons) {
       if (espnDraftTeamResolveInFlight || !Array.isArray(targetSeasons) || targetSeasons.length === 0) return false;
 
-      // Collect missing ESPN picks grouped by season and unique espnId
+      const currentNflYr = Number(appData.nflState?.season || new Date().getFullYear());
+      const seasonsToBulkFetch = [];
+      const sleeperSeasonsMissingTeam = [];
       const missingBySeason = {};
-      const missingIdsSet = new Set();
+
       for (const s of targetSeasons) {
+        const yrNum = Number(s.season || 0);
         const yr = String(s.season || "");
-        if (!yr) continue;
+        if (!yr || !yrNum) continue;
+
         const picks = [
           ...(s.draft_picks || []),
           ...((s.drafts_list || []).flatMap(d => d?.picks || []))
         ];
+        if (picks.length === 0) continue;
+
+        // Fetch historical Week 1 rosters (kona_player_info) for EVERY season >= 2018 not yet hydrated
+        // so players who switched teams (e.g. Kenneth Walker SEA -> KC) resolve to their true draft-year team!
+        if (yrNum >= 2018 && !espnDraftTeamFetchedSeasons.has(yrNum)) {
+          seasonsToBulkFetch.push(yrNum);
+        }
+
+        // For Sleeper seasons whose cached picks didn't store nfl_team yet, also pull draft pick metadata.team
+        if (s.source === "SLEEPER" && s.league_id && !sleeperDraftTeamFetchedLeagues.has(String(s.league_id))) {
+          const needsSleeperTeam = picks.some(pk => pk.player_id && !espnDraftTeamCache[`${yr}|${pk.player_id}`] && !pk.nfl_team);
+          if (needsSleeperTeam) sleeperSeasonsMissingTeam.push(s);
+        }
+
         for (const pk of picks) {
           const pid = String(pk?.player_id || "");
-          if (!pid.startsWith("espn_")) continue;
-          if (resolvePickNflTeamAbbr(pk, yr)) continue;
-          const eid = pid.slice(5);
-          if (!/^\d+$/.test(eid)) continue;
-          if (!missingBySeason[yr]) missingBySeason[yr] = new Set();
-          missingBySeason[yr].add(eid);
-          missingIdsSet.add(eid);
+          const linkedEid = pid.startsWith("espn_") ? pid.slice(5) : (appData.players?.[pid]?.eid ? String(appData.players[pid].eid) : "");
+          if (!linkedEid || !/^\d+$/.test(linkedEid)) continue;
+          const pKey = `espn_${linkedEid}`;
+          if (espnDraftTeamCache[`${yr}|${pid}`] || espnDraftTeamCache[`${yr}|${pKey}`]) continue;
+          if (yrNum < 2018 || (yrNum < currentNflYr && !espnDraftTeamFetchedSeasons.has(yrNum))) {
+            if (!missingBySeason[yr]) missingBySeason[yr] = new Set();
+            missingBySeason[yr].add(linkedEid);
+          }
         }
       }
 
-      if (missingIdsSet.size === 0) return false;
+      if (seasonsToBulkFetch.length === 0 && sleeperSeasonsMissingTeam.length === 0 && Object.keys(missingBySeason).length === 0) {
+        return false;
+      }
+
       espnDraftTeamResolveInFlight = true;
       let updatedAny = false;
 
       try {
-        // Step A: For 2018+ seasons not yet queried, pull kona_player_info once per season (fast bulk resolution)
-        const bulkSeasons = Object.keys(missingBySeason)
-          .map(Number)
-          .filter(y => y >= 2018 && !espnDraftTeamFetchedSeasons.has(y))
-          .sort((a, b) => b - a);
+        // Step A: Sleeper draft pick snapshot metadata.team (exact team on draft day)
+        for (const s of sleeperSeasonsMissingTeam) {
+          const lid = String(s.league_id);
+          const yr = String(s.season);
+          sleeperDraftTeamFetchedLeagues.add(lid);
+          try {
+            const drafts = await fetchSleeperRateLimitedJson(`${SLEEPER_BASE}/league/${lid}/drafts`);
+            if (Array.isArray(drafts)) {
+              for (const d of drafts) {
+                if (!d?.draft_id) continue;
+                const rawPicks = await fetchSleeperRateLimitedJson(`${SLEEPER_BASE}/draft/${d.draft_id}/picks`);
+                if (!Array.isArray(rawPicks)) continue;
+                for (const rp of rawPicks) {
+                  const tm = normalizeNflTeamAbbr(rp?.metadata?.team || "");
+                  if (!tm || !rp?.player_id) continue;
+                  const pid = String(rp.player_id);
+                  espnDraftTeamCache[`${yr}|${pid}`] = tm;
+                  const rName = `${rp.metadata?.first_name || ""} ${rp.metadata?.last_name || ""}`.trim();
+                  const norm = normalizePlayerNameForDraftTeam(rName);
+                  const pos = String(rp.metadata?.position || "").toUpperCase();
+                  if (norm && pos) espnDraftTeamCache[`${yr}|name_${norm}|${pos}`] = tm;
+                  if (norm) espnDraftTeamCache[`${yr}|name_${norm}`] = tm;
+                  updatedAny = true;
+                }
+              }
+            }
+          } catch (e) {}
+        }
 
-        for (const yr of bulkSeasons) {
+        // Step B: Bulk ESPN kona_player_info (scoringPeriodId=1) for every 2018+ season
+        const uniqueBulkSeasons = [...new Set(seasonsToBulkFetch)].sort((a, b) => b - a);
+        for (const yr of uniqueBulkSeasons) {
           espnDraftTeamFetchedSeasons.add(yr);
           try {
             const url = `${ESPN_BASE}/seasons/${yr}/segments/0/leaguedefaults/3?scoringPeriodId=1&view=kona_player_info`;
             const filterHeader = JSON.stringify({
-              players: { limit: 1000, sortPercOwned: { sortPriority: 1, sortAsc: false } }
+              players: { limit: 1200, sortPercOwned: { sortPriority: 1, sortAsc: false } }
             });
             let payload = null;
             try {
@@ -23641,24 +24560,28 @@
               if (!tm) continue;
               const pKey = `espn_${p.id}`;
               espnDraftTeamCache[`${yr}|${pKey}`] = tm;
+              const fullName = p.fullName || `${p.firstName || ""} ${p.lastName || ""}`.trim();
+              const norm = normalizePlayerNameForDraftTeam(fullName);
+              const pos = ESPN_DEFAULT_POS_MAP[Number(p.defaultPositionId)] || "";
+              if (norm && pos) espnDraftTeamCache[`${yr}|name_${norm}|${pos}`] = tm;
+              if (norm && !espnDraftTeamCache[`${yr}|name_${norm}`]) espnDraftTeamCache[`${yr}|name_${norm}`] = tm;
               if (!espnDraftTeamCache[`ANY|${pKey}`]) espnDraftTeamCache[`ANY|${pKey}`] = tm;
               updatedAny = true;
             }
           } catch (e) {}
         }
 
-        // Step B: For remaining unresolved ESPN IDs (including 2011–2017 retired players), query ESPN public athlete endpoint
+        // Step C: Season-specific ESPN core athlete endpoint for remaining unresolved picks (including 2011–2017)
         const stillMissing = [];
         for (const [yr, idSet] of Object.entries(missingBySeason)) {
           for (const eid of idSet) {
             const pKey = `espn_${eid}`;
-            if (espnDraftTeamCache[`${yr}|${pKey}`] || espnDraftTeamCache[`ANY|${pKey}`]) continue;
+            if (espnDraftTeamCache[`${yr}|${pKey}`]) continue;
             stillMissing.push({ yr, eid, pKey });
           }
         }
 
-        // Deduplicate by (yr, eid) and cap per pass to keep UI snappy
-        const batchList = stillMissing.slice(0, 120);
+        const batchList = stillMissing.slice(0, 140);
         const BATCH_SIZE = 10;
         for (let i = 0; i < batchList.length; i += BATCH_SIZE) {
           const chunk = batchList.slice(i, i + BATCH_SIZE);
@@ -23671,7 +24594,7 @@
               let teamIdMatch = teamRef.match(/\/teams\/(\d+)/);
               let abbr = teamIdMatch ? normalizeNflTeamAbbr(ESPN_PRO_TEAM_MAP[Number(teamIdMatch[1])] || "") : "";
 
-              if (!abbr) {
+              if (!abbr && Number(yr) < 2018) {
                 const aUrl = `https://site.web.api.espn.com/apis/common/v3/sports/football/nfl/athletes/${eid}`;
                 res = await fetch(aUrl, { credentials: "omit" });
                 data = res.ok ? await res.json() : null;
@@ -23852,10 +24775,17 @@
         }
       }
 
-      const hasUnkEspnPicks = rawPicks.some(p => p.nflTeam === "UNK" && p.pid.startsWith("espn_"));
-      if (hasUnkEspnPicks && !espnDraftTeamResolveInFlight) {
+      const needsHistoricalTeamSync = targetSeasons.some(s => {
+        const y = Number(s.season || 0);
+        if (y >= 2018 && !espnDraftTeamFetchedSeasons.has(y)) return true;
+        if (s.source === "SLEEPER" && s.league_id && !sleeperDraftTeamFetchedLeagues.has(String(s.league_id))) return true;
+        return false;
+      }) || rawPicks.some(p => p.nflTeam === "UNK");
+
+      if (needsHistoricalTeamSync && !espnDraftTeamResolveInFlight) {
+        if (spanBadge) spanBadge.textContent = "⟳ Syncing draft-year NFL teams...";
         ensureEspnDraftTeamsForSeasons(targetSeasons).then(didUpdate => {
-          if (didUpdate) renderNflTeamDraftTendency();
+          if (didUpdate || spanBadge) renderNflTeamDraftTendency();
         });
       }
 
@@ -30143,7 +31073,7 @@
     function normalizePlayerNameKey(name) {
       return String(name || "")
         .toLowerCase()
-        .replace(/(jr|sr|ii|iii|iv|v)/g, "")
+        .replace(/\b(jr|sr|ii|iii|iv|v)\b/g, "")
         .replace(/[^a-z0-9]/g, "");
     }
 
@@ -30625,7 +31555,7 @@
     /* ==========================================================================
        RELEASE NOTES / CHANGELOG MODAL (AUTO-LOADS ./changelog.json WITH FALLBACK)
        ========================================================================== */
-    const DEFAULT_CHANGELOG_ENTRIES = [{"version": "V5.126", "title": "Supabase-First League Finishes, Sleeper API Rate-Limit Cap & Python Uploader Upgrades", "category": "Global Database & Performance", "changes": ["Upgraded Global finish hydration in index.html to query league_type, is_best_ball, max_keepers, total_keepers, and finishes directly from Supabase first (0 Sleeper API calls for migrated leagues).", "Added a sliding-window Sleeper API rate limiter (<720 requests/min), 250ms inter-batch pacing, and automatic HTTP 429 Retry-After backoff for any leagues falling back to live Sleeper hydration.", "Updated both sleeper_trade_monitor_gui-v2.py and reset_and_upload_season_drafts.py to compute and upsert league_type, is_best_ball, max_keepers, total_keepers, finishes (jsonb), and draft_picks.is_keeper into Supabase, alongside supabase_schema_migration.sql."]}, {"version": "V5.125", "title": "Global League Type (Redraft / Keeper / Dynasty) & Max Keepers Filters", "category": "Global Database", "changes": ["Updated Global Sleeper hydration (fetchSleeperLeagueFinishes) to pull league settings.type (0=Redraft, 1=Keeper, 2=Dynasty) and per-roster keeper counts in parallel, caching them in league_ledger_global_finishes_v2.", "Added a League Type filter (All Types, Redraft Only, Keeper Only, Dynasty Only, No Dynasty) to the shared Global Draft filter bar.", "Added a Keeper Limit filter (Any Keepers, No Keepers (0), Max 1, Max 2, Max 3, Max 4, or Custom Max Keepers) that filters both Draft Pos vs. Avg Finish and Rd 1 + Rd 2 Combo Finish."]}, {"version": "V5.124", "title": "Global Paginated League Sampling, Custom League Count, Slot Stackup & Possible-Only Combo Picker", "category": "Global Database", "changes": ["Upgraded Global → Draft Pos vs. Avg Finish to paginate through Supabase draft_picks until it reaches the full requested number of completed Sleeper leagues (instead of stopping at 2,000 rows).", "Added a 'Custom #...' option with a manual numeric input to the # of Leagues selector, and shared the Season, League Size, and # of Leagues filter bar across both Draft Pos vs. Avg Finish and Rd 1 + Rd 2 Combo Finish.", "Made every Draft Slot (#1–#N) on both the Draft Pos vs. Avg Finish graph and summary table clickable to open a Slot Pick Stackup panel below (e.g., 27x - Player A, 22x - Player B).", "Replaced the static Top 40 ADP picker in Rd 1 + Rd 2 Combo Finish with a dynamic Filtered Database Player Picker that lists all Rd 1 players in the current filtered database, then narrows to only the Rd 2 players actually paired with your selected Rd 1 player."]}, {"version": "V5.123", "title": "Fix Global Draft Pos Graph Query & Top 40 ADP Timeout (HTTP 500)", "category": "Global Database & Bug Fix", "changes": ["Fixed 'No Round 1 draft picks found for the selected leagues in Supabase' in Global → Draft Pos vs. Avg Finish by querying draft_picks directly for round=1 (instead of sampling uncrawled league IDs from the leagues table first).", "Fixed Top 40 ADP HTTP 500 timeout by removing the full-table ORDER BY sort and querying pick_no <= 48 (limit 1000) so PostgreSQL returns fast, balanced Top-48 draft slices across leagues.", "Added automatic no-order fallback retry on HTTP 500 in Global Draft Pick Search to prevent statement timeouts on broad queries."]}, {"version": "V5.122", "title": "Fix Startup Freeze & Strict Lazy-Loading for Global Database", "category": "Bug Fix", "changes": ["Fixed a JavaScript syntax error in the Global Top 40 ADP picker that prevented the app from initializing past the 'Initializing league sync...' banner by switching to safe index-based selection (pickGlobalAdpPlayerByIdx).", "Confirmed and enforced strict lazy-loading for all Global Supabase queries and caches so nothing in the Global database runs until you open the Global tab."]}, {"version": "V5.121", "title": "Global Top 40 ADP Picker, Full Season Span Fix & Clickable Global Trade Analyzer", "category": "Global Database", "changes": ["Added a clickable Top 40 Players by ADP quick-picker inside Global → Draft → Rd 1 + Rd 2 Combo Finish so tapping any player automatically populates the R1 or R2 input slot.", "Updated the Global live DB stats header to query both leagues and draft_picks with null-safe ordering (nullslast) so the full season span is always reported accurately.", "Made every trade in Global → Trades → Recent Global Trades clickable to hydrate Sleeper league rosters/matchups and open the full Trade Visualizer / Analyzer modal."]}, {"version": "V5.120", "title": "Global Draft Position vs. Finish Graph, Rd 1 + Rd 2 Combo Explorer & Live DB Stats", "category": "Global Database", "changes": ["Built in your read-only Supabase publishable key as the default for the Global tab (with an optional override via 🔑 DB Key) and added a live database stats header showing exact row counts for leagues, draft_picks, trades, and available seasons.", "Added an interactive Draft Position vs. Average Finish line graph under Global → Draft with Season, League Size, and Sample Size controls, inverted finish Y-axis (#1 at top), parity & league midpoint reference lines, hover tooltips, and a summary table powered by Supabase Round 1 picks + cached Sleeper final standings hydration.", "Added a Round 1 + Round 2 Draft Combo Finish Explorer under Global → Draft so you can pick Player A (Rd 1) and Player B (Rd 2, optional) to see average finishing position, title/podium/playoff rates, finish distribution cards, and every matching team across global Sleeper leagues."]}, {"version": "V5.119", "title": "Global Menu (Draft & Trades Database Submenus)", "category": "Global Database", "changes": ["Added a new top-level Global menu tab with Draft and Trades submenus (integrated with the desktop sub-menu rail and mobile navigation).", "Connected the Global Draft submenu directly to your Supabase PostgreSQL database (tatldntxseqyozogrggi.supabase.co) via PostgREST with local publishable/anon key storage, player name/ID search, Season, Position, Round, and Row Limit filters, plus ADP/range summary badges and clickable player results.", "Added the Global Trades submenu wired to your Supabase trades table with a quick connection check and recent trades loader."]}, {"version": "V5.118", "title": "Historical ESPN NFL Team Resolution for Draft Tendency", "category": "Draft Analytics & Bug Fix", "changes": ["Fixed historical ESPN draft picks showing up as UNK in the NFL Team Draft Tendency matrix by adding multi-stage team resolution: name/position and D/ST nickname matching against Sleeper's directory, bulk per-season ESPN kona_player_info lookups (2018+), and ESPN public athlete API lookups for older/retired players (2011–2017), cached locally in localStorage.", "Saved nfl_team directly on newly fetched ESPN draft_picks so future syncs resolve immediately."]}, {"version": "V5.117", "title": "Clickable NFL Draft Tendency Cells, Relocation Sub-Labels & Player Scatter Fixes", "category": "Draft & Usage Analytics", "changes": ["Made every non-zero cell in the NFL Team Draft Tendency matrix clickable to open a popup listing all drafted players from that NFL team (including year, round, pick number, position, and link to player game logs), and included relocated franchise codes (OAK under LV, STL under LAR, SD under LAC) under column headers.", "Expanded NFL Team Draft Tendency pick collection across supplemental drafts and fallback team/player lookups so drafted players are not omitted.", "Updated Player Usage Scatter dots to color by player position (QB, RB, WR, TE, K, DEF) with position legend pills, updated hover tooltips to display current roster/Free Agent status instead of past manager, and blocked rendering for 2017 and older seasons where player-level tracking data is unavailable."]}, {"version": "V5.116", "title": "Win % Added to Finish vs. Draft Position Matrix", "category": "Draft Analytics", "changes": ["Added Win % (calculated from regular-season W-L-T records with W-L-T sub-labels and row/column Red → Green heatmap scaling) to the Finish vs. Draft Position matrix on both mobile (transposed column) and desktop (row)."]}, {"version": "V5.115", "title": "Finish vs. Draft Position Heatmap Matrix (Transposed on Mobile)", "category": "Draft Analytics", "changes": ["Committed to Option 2 (Metric Heatmap Matrix) as the sole Finish vs. Draft Position visualization and removed the 3-option mode switcher.", "Transposed the matrix automatically on mobile so Draft Slots (#1–#N) run vertically down the Y-axis with Avg Finish, Playoff %, and Podium % columns across the top, while keeping the horizontal Draft Slot header layout on desktop."]}, {"version": "V5.114", "title": "Finish vs. Draft Position (3 Views), Lopsided Trades & 1st-Round Exit Accolade", "category": "Draft, Trades & Accolades", "changes": ["Replaced the Finish vs. Draft Position scatter plot with a 3-option view switcher (defaulting to a single-line chart of Average Finishing Position vs. Draft Slot with a parity line), alongside a row-gradient Metric Heatmap Matrix (Avg Finish, Playoff %, and Podium % scaled Red → Green per row) and an Over/Under Parity Diverging Bar Chart.", "Upgraded computeDraftPositionFinishAnalysis to track Playoff % and Podium % per draft slot across both all-league and single-manager filters.", "Added a new Lopsided Trades card under the Trades tab ranking the largest post-trade cumulative point gaps from the trade week through season end, with Player Swaps Only / Include Pick Trades, Cumulative vs. Starter Points, and Manager filters plus one-click Trade Visualizer access.", "Added the Most 1st-Round Playoff Eliminations accolade (counting Round 1 winners-bracket losses with years) and crimson loss-pill styling on manager profiles and overview cards."]}, {"version": "V5.113", "title": "Mobile Seasonal Progression Boxes, Draft Scatter Fix, Next Move Counts & NFL Tendency Heatmap", "category": "UI & Draft Analytics", "changes": ["Fixed Seasonal Progression player rows on mobile so the acquisition pill sits cleanly underneath the player name without covering it, and enforced identical fixed width and height across every player box on both mobile and desktop.", "Fixed Finish vs. Draft Position Scatter breaking and dumping raw tooltip markup below the chart on mobile by switching to index-based tooltip lookups (showDraftScatterTipByIdx) with no inline double-quoted HTML inside SVG attributes.", "Updated Expected Next Move cells to display both the occurrence count and percentage together (e.g., 3X (75%)) across both the primary round column and every expected next-round position column.", "Added a continuous color gradient heatmap (blue → emerald green → warm gold) and scale legend to the NFL Team Draft Tendency matrix.", "Removed the Draft Pick Breakdown List and its list-only sort selector from the NFL Team Draft Tendency card."]}, {"version": "V5.112", "title": "Global NFL Roster % & Start % on Player Usage Scatter", "category": "Rosters & Bug Fix", "changes": ["Fixed the vertical column banding on Player Points vs. Roster / Start % (where dividing by 3 or 5 league weeks forced every dot into 3 or 5 discrete columns).", "Switched default X-axis Roster % and Start % to pull live platform-wide NFL ownership (percentOwned and percentStarted) from ESPN's public kona_player_info endpoint—averaged across the selected Full Year, Last 3 Weeks, Last 5 Weeks, or specific week window and mapped to both Sleeper and ESPN player IDs.", "Removed artificial horizontal jitter, added optional League Weeks Rostered/Started % choices in the X-axis dropdown, and updated hover tooltips to show both global NFL ownership % and your league's rostered/started weeks."]}, {"version": "V5.111", "title": "100% Live Waivers Tab (Sleeper Trending Adds & Drops)", "category": "Waivers", "changes": ["Removed the hardcoded Week 13 EXPERT_WAIVER_TARGETS list so the Waivers tab is now 100% live.", "Wired refreshWaiverWireIntel to fetch both live 24h Sleeper Trending Adds and Trending Drops (top 50 each) alongside real-time league roster availability for Sleeper and ESPN leagues.", "Replaced the static expert-source filter with a Trend Mode selector (Trending Adds, Trending Drops, Net Trending), added Kicker (K) to the position filter, and wired player names to open the in-app weekly scoring breakdown modal."]}, {"version": "V5.110", "title": "Desktop Dropdown Fix, Merged Draft Scatter, Usage Scatter Spread, Sankey & Player Log Tags", "category": "UI & Analytics", "changes": ["Fixed desktop <select> dropdowns not expanding by removing permanent will-change compositing layers on tab panels, setting overflow-x: visible on the desktop container, and avoiding CSS zoom: 1 at 100% scale.", "Updated Finish vs. Draft Position Scatter to combine overlapping dots at each (Draft Slot, Final Finish) intersection with scaled dot sizes, count labels inside merged dots, color-coding by each draft slot's average finishing position, and a compact gradient legend instead of manager pills.", "Defaulted Player Points vs. Roster / Start % scatter plot to the current season and added deterministic horizontal spread so players at discrete week fractions no longer stack in rigid vertical columns.", "Fixed Seasonal Progression Sankey falsely flagging players as Unlogged by incorporating commissioner transactions plus weekly timeline inference (Week 1 Draft/Keeper, prior-owner Trade, or FA/Waiver).", "Added minimal inline acquisition indicators—(D) Draft, (W) Waiver, (FA) Free Agent, (T) Trade—on the ownership bar inside the individual player weekly scoring log popup."]}, {"version": "V5.109", "title": "Standing Zip + Changelog Workflow", "category": "Workflow & Tooling", "changes": ["Established standing workflow to always include changelog.json inside the project zip archive alongside index.html and keep changelog entries updated with every software release.", "Verified clean syntax, zero duplicate declarations, and bundled changelog.json + index.html in league-ledger-v5.109-full-html.zip."]}, {"version": "V5.108", "title": "Top-Bar Release Notes & Importable Changelog", "category": "UI & Tooling", "changes": ["Made the top-bar version badge clickable to open a new Release Notes & Update History modal so league members can browse updates directly in the app.", "Added search filtering, Newest/Oldest order toggle, and one-click JSON export inside the Release Notes modal.", "Added external changelog.json auto-loading (with built-in offline fallback) so future update notes can be edited outside index.html and imported automatically on GitHub Pages."]}, {"version": "V5.107", "title": "Player Usage Scatter Hover & Click-to-Profile", "category": "Rosters", "changes": ["Upgraded scatter plot tooltips on Player Points vs. Roster / Start % to show player name, position, NFL team, fantasy manager, total points, healthy played-week PPG, roster %, and start % using index-based lookups (preventing apostrophe escaping bugs).", "Added an enlarged invisible hit target around each dot for smoother hovering.", "Wired clicking any scatter plot dot to open that player's full profile modal with their Actual vs. Projected weekly graph and game log."]}, {"version": "V5.106", "title": "Player Scatter Roster % & Start % Denominator Fix", "category": "Bug Fix", "changes": ["Fixed a multi-season denominator bug in Player Points vs. Roster / Start % where total league weeks were pooled across seasons (previously capping 100%-rostered players near 25%).", "Switched Roster % and Start % calculations to per-manager completed weeks (mgrTotalWeeks) for the selected season and week window."]}, {"version": "V5.105", "title": "Player Usage Scatter Time Windows & Sortable Table", "category": "Rosters", "changes": ["Added Season Year (All-Time or specific year) and Week Scope (Full Year, Last 3 Weeks, Last 5 Weeks, or any specific completed week) dropdowns to the top of the Player Points vs. Roster / Start % card.", "Added a sortable breakdown table directly beneath the scatter plot for sorting plotted players by Player, Manager, active Y-axis metric, active X-axis metric, or Played / Starts."]}, {"version": "V5.104", "title": "Player Points vs. Roster / Start % Scatter Plot", "category": "Rosters", "changes": ["Added the Player Points vs. Roster / Start % scatter plot card under the Rosters tab right after Position Pt Avg.", "Added selectable Y-axis metrics (Total Points Scored or Healthy Played-Week PPG excluding bye/inactive weeks) and selectable X-axis metrics (Roster % or Start %).", "Included Position and Manager filters plus clickable manager legend pills."]}, {"version": "V5.103", "title": "Finish vs. Draft Position Scatter Plot", "category": "Draft", "changes": ["Added the Finish vs. Draft Position Scatter plot card under the Draft tab right after Avg Finish vs Draft Pos.", "Plotted every team and season by Draft Slot (X) vs. Final Finishing Position (Y) with a diagonal parity line, radial jitter for overlapping points, Manager and Year filters, clickable legend pills, and hover/tap tooltips."]}, {"version": "V5.102", "title": "NFL Team Draft Tendency Matrix & Breakdown", "category": "Draft", "changes": ["Added the NFL Team Draft Tendency card under the Draft tab showing a Manager vs. NFL Team draft matrix with clickable column sorting and a Tot column.", "Added a sortable Draft Pick Breakdown list and dropdown filters for Position, NFL Team, Manager, Single Round, and Rounds 1–5."]}, {"version": "V5.101", "title": "Side-by-Side Player Comparison in Player Modal", "category": "Players", "changes": ["Added a player comparison search bar and active player chips inside the Player Weekly Breakdown modal.", "Enabled comparing two players side by side with dual weekly scoring series on the chart and paired game logs on desktop."]}, {"version": "V5.100", "title": "Built-In Default ESPN CORS Relay", "category": "ESPN Integration", "changes": ["Hardcoded the default Cloudflare Workers CORS relay URL into ESPN auth settings and pre-filled the relay input.", "Added automatic CORS relay fallback for browser ESPN fetches when direct requests are blocked."]}, {"version": "V5.99", "title": "Seasonal Progression Sankey & Rosters Renaming", "category": "Rosters", "changes": ["Added the Seasonal Progression card under the Rosters tab featuring an interactive Sankey acquisition-flow diagram (Draft, Waiver, Free Agent, Trade) and slot-by-slot final/current roster view.", "Renamed the Positions card to Position Pt Avg and added single-week Sleeper/ESPN projection fetch helpers."]}, {"version": "V5.98", "title": "Desktop Sub-Menu Polish, Effective Starters & Avg Finish Rank", "category": "UI & Analytics", "changes": ["Tightened the Desktop secondary sub-menu rail spacing with two-line text clamping and expanded inline Draft Board vertical scrolling.", "Added resolveEffectiveStartersForEntry fallback logic for lineup slot resolution and computed league-wide Avg Finish rankings for manager career views."]}, {"version": "V5.97", "title": "Projection Deviation Analytics & Gamble Log", "category": "Rosters", "changes": ["Added the Projection Deviation card under the Rosters tab tracking how often managers deviated from their projected optimal lineup, Beat/Lost gamble win %, PPG impact, range, and matchup flips (Decision Won / Would've Won).", "Added the Projection Deviation Log popup modal with Manager, Event Type, and Season filters.", "Removed the redundant topbar Home button."]}, {"version": "V5.96", "title": "Live In-Progress Week Handling & ESPN D/ST Resolution", "category": "Live Data & Bug Fix", "changes": ["Added isWeekComplete and isWeekInProgress helpers so incomplete live NFL weeks do not skew completed-week averages or standings.", "Added ensureMatchupLiveDataLoaded for live in-progress matchup box scores.", "Added resolveEspnDefTeamAbbr to cleanly resolve negative ESPN D/ST player IDs to NFL team abbreviations and names."]}, {"version": "V5.95", "title": "Weekly Extremes Percentages & Pre-2018 Box Score Guards", "category": "Analytics & Bug Fix", "changes": ["Added total-weeks tracking and hover tooltips showing 1st/last-place weekly finish percentages in 1st & Last Place Scoring Finishes.", "Added hasPlayers guards in Matchup Box Score modals so pre-2018 historical seasons without player-level box scores display clean dashes instead of 0.0 Max PF / Bench / Efficiency and hide empty Moving Graph buttons."]}, {"version": "V5.94", "title": "Rivalry Matrix Fixed Grid & Manager Overview Header", "category": "UI & Layout", "changes": ["Converted the Desktop Rivalry Matrix table to a fixed-layout uniform grid with consistent cell heights, centered headers, and ellipsis truncation for clean alignment.", "Centered the Manager Overview and Accolades header and selector layout on Desktop."]}, {"version": "V5.93", "title": "Draft Tab Streamlining & Concise Sub-Menu Titles", "category": "Draft & UI", "changes": ["Shortened Draft tab card titles for cleaner Desktop sub-menu navigation (Draftboard, Draft Retention, Avg Finish vs Draft Pos, Draft Breakdown by Manager, Best Sleepers, Typ Mngr Draft Strategy, Avg First Picks).", "Removed the redundant Draft Position vs. Finish Heatmap card to streamline the Draft tab."]}, {"version": "V5.92", "title": "Baseline Archived Build in Current Workspace", "category": "Archive Baseline", "changes": ["Earliest archived build retained in this workspace container (includes Desktop Command-Center sidebar + secondary sub-menu rail, inline Desktop Draft Board, Rivalry Matrix, Add/Drop Overview, Manager Overview, and Moving Matchup Graph).", "Note: V5.88–V5.91 archive files were rotated out of the container before this export; you can append those earlier notes directly in changelog.json."]}];
+    const DEFAULT_CHANGELOG_ENTRIES = [{"version": "V5.127", "title": "Global Trades Local JSON & Search/Filters, Draft-Year NFL Teams, Waiver Move Analyzer & Draft/Negotiator Accolades", "category": "Global Database, Draft, Waivers & Accolades", "changes": ["Added Local Trades JSON file loading (supporting sleeper_live_trades.json) and a one-click Supabase DB ↔ Local JSON toggle button inside Global → Trades.", "Added a full Global Trades search & filter suite: player autocomplete search, Asset Type (All, Players Only, Includes Draft Picks, Draft Picks Only), Number of Players (1–5+), Format (Redraft, Keeper, Dynasty), Week (1–18), and Year — all clickable into the Trade Analyzer.", "Fixed NFL Team Draft Tendency to resolve each player's actual NFL team from the draft year (e.g., Kenneth Walker as SEA in 2025 instead of current team KC) using Sleeper draft metadata snapshots and season-specific Week 1 ESPN kona_player_info lookups.", "Made every waiver or free-agent move with both an added and dropped player clickable in Add/Drop → Overview and the Waivers, Adds & Drops popup to open an interactive Waiver Move Analyzer comparing pre-move vs. post-move weekly points and net gain/loss.", "Added three new yearly manager accolades: Best Draft (highest yearly Draft-Only PF), Negotiator of the Year (highest yearly Net Move), and Zero Bargaining Skills (worst yearly Net Move)."]}, {"version": "V5.126", "title": "Supabase-First League Finishes, Sleeper API Rate-Limit Cap & Python Uploader Upgrades", "category": "Global Database & Performance", "changes": ["Upgraded Global finish hydration in index.html to query league_type, is_best_ball, max_keepers, total_keepers, and finishes directly from Supabase first (0 Sleeper API calls for migrated leagues).", "Added a sliding-window Sleeper API rate limiter (<720 requests/min), 250ms inter-batch pacing, and automatic HTTP 429 Retry-After backoff for any leagues falling back to live Sleeper hydration.", "Updated both sleeper_trade_monitor_gui-v2.py and reset_and_upload_season_drafts.py to compute and upsert league_type, is_best_ball, max_keepers, total_keepers, finishes (jsonb), and draft_picks.is_keeper into Supabase, alongside supabase_schema_migration.sql."]}, {"version": "V5.125", "title": "Global League Type (Redraft / Keeper / Dynasty) & Max Keepers Filters", "category": "Global Database", "changes": ["Updated Global Sleeper hydration (fetchSleeperLeagueFinishes) to pull league settings.type (0=Redraft, 1=Keeper, 2=Dynasty) and per-roster keeper counts in parallel, caching them in league_ledger_global_finishes_v2.", "Added a League Type filter (All Types, Redraft Only, Keeper Only, Dynasty Only, No Dynasty) to the shared Global Draft filter bar.", "Added a Keeper Limit filter (Any Keepers, No Keepers (0), Max 1, Max 2, Max 3, Max 4, or Custom Max Keepers) that filters both Draft Pos vs. Avg Finish and Rd 1 + Rd 2 Combo Finish."]}, {"version": "V5.124", "title": "Global Paginated League Sampling, Custom League Count, Slot Stackup & Possible-Only Combo Picker", "category": "Global Database", "changes": ["Upgraded Global → Draft Pos vs. Avg Finish to paginate through Supabase draft_picks until it reaches the full requested number of completed Sleeper leagues (instead of stopping at 2,000 rows).", "Added a 'Custom #...' option with a manual numeric input to the # of Leagues selector, and shared the Season, League Size, and # of Leagues filter bar across both Draft Pos vs. Avg Finish and Rd 1 + Rd 2 Combo Finish.", "Made every Draft Slot (#1–#N) on both the Draft Pos vs. Avg Finish graph and summary table clickable to open a Slot Pick Stackup panel below (e.g., 27x - Player A, 22x - Player B).", "Replaced the static Top 40 ADP picker in Rd 1 + Rd 2 Combo Finish with a dynamic Filtered Database Player Picker that lists all Rd 1 players in the current filtered database, then narrows to only the Rd 2 players actually paired with your selected Rd 1 player."]}, {"version": "V5.123", "title": "Fix Global Draft Pos Graph Query & Top 40 ADP Timeout (HTTP 500)", "category": "Global Database & Bug Fix", "changes": ["Fixed 'No Round 1 draft picks found for the selected leagues in Supabase' in Global → Draft Pos vs. Avg Finish by querying draft_picks directly for round=1 (instead of sampling uncrawled league IDs from the leagues table first).", "Fixed Top 40 ADP HTTP 500 timeout by removing the full-table ORDER BY sort and querying pick_no <= 48 (limit 1000) so PostgreSQL returns fast, balanced Top-48 draft slices across leagues.", "Added automatic no-order fallback retry on HTTP 500 in Global Draft Pick Search to prevent statement timeouts on broad queries."]}, {"version": "V5.122", "title": "Fix Startup Freeze & Strict Lazy-Loading for Global Database", "category": "Bug Fix", "changes": ["Fixed a JavaScript syntax error in the Global Top 40 ADP picker that prevented the app from initializing past the 'Initializing league sync...' banner by switching to safe index-based selection (pickGlobalAdpPlayerByIdx).", "Confirmed and enforced strict lazy-loading for all Global Supabase queries and caches so nothing in the Global database runs until you open the Global tab."]}, {"version": "V5.121", "title": "Global Top 40 ADP Picker, Full Season Span Fix & Clickable Global Trade Analyzer", "category": "Global Database", "changes": ["Added a clickable Top 40 Players by ADP quick-picker inside Global → Draft → Rd 1 + Rd 2 Combo Finish so tapping any player automatically populates the R1 or R2 input slot.", "Updated the Global live DB stats header to query both leagues and draft_picks with null-safe ordering (nullslast) so the full season span is always reported accurately.", "Made every trade in Global → Trades → Recent Global Trades clickable to hydrate Sleeper league rosters/matchups and open the full Trade Visualizer / Analyzer modal."]}, {"version": "V5.120", "title": "Global Draft Position vs. Finish Graph, Rd 1 + Rd 2 Combo Explorer & Live DB Stats", "category": "Global Database", "changes": ["Built in your read-only Supabase publishable key as the default for the Global tab (with an optional override via 🔑 DB Key) and added a live database stats header showing exact row counts for leagues, draft_picks, trades, and available seasons.", "Added an interactive Draft Position vs. Average Finish line graph under Global → Draft with Season, League Size, and Sample Size controls, inverted finish Y-axis (#1 at top), parity & league midpoint reference lines, hover tooltips, and a summary table powered by Supabase Round 1 picks + cached Sleeper final standings hydration.", "Added a Round 1 + Round 2 Draft Combo Finish Explorer under Global → Draft so you can pick Player A (Rd 1) and Player B (Rd 2, optional) to see average finishing position, title/podium/playoff rates, finish distribution cards, and every matching team across global Sleeper leagues."]}, {"version": "V5.119", "title": "Global Menu (Draft & Trades Database Submenus)", "category": "Global Database", "changes": ["Added a new top-level Global menu tab with Draft and Trades submenus (integrated with the desktop sub-menu rail and mobile navigation).", "Connected the Global Draft submenu directly to your Supabase PostgreSQL database (tatldntxseqyozogrggi.supabase.co) via PostgREST with local publishable/anon key storage, player name/ID search, Season, Position, Round, and Row Limit filters, plus ADP/range summary badges and clickable player results.", "Added the Global Trades submenu wired to your Supabase trades table with a quick connection check and recent trades loader."]}, {"version": "V5.118", "title": "Historical ESPN NFL Team Resolution for Draft Tendency", "category": "Draft Analytics & Bug Fix", "changes": ["Fixed historical ESPN draft picks showing up as UNK in the NFL Team Draft Tendency matrix by adding multi-stage team resolution: name/position and D/ST nickname matching against Sleeper's directory, bulk per-season ESPN kona_player_info lookups (2018+), and ESPN public athlete API lookups for older/retired players (2011–2017), cached locally in localStorage.", "Saved nfl_team directly on newly fetched ESPN draft_picks so future syncs resolve immediately."]}, {"version": "V5.117", "title": "Clickable NFL Draft Tendency Cells, Relocation Sub-Labels & Player Scatter Fixes", "category": "Draft & Usage Analytics", "changes": ["Made every non-zero cell in the NFL Team Draft Tendency matrix clickable to open a popup listing all drafted players from that NFL team (including year, round, pick number, position, and link to player game logs), and included relocated franchise codes (OAK under LV, STL under LAR, SD under LAC) under column headers.", "Expanded NFL Team Draft Tendency pick collection across supplemental drafts and fallback team/player lookups so drafted players are not omitted.", "Updated Player Usage Scatter dots to color by player position (QB, RB, WR, TE, K, DEF) with position legend pills, updated hover tooltips to display current roster/Free Agent status instead of past manager, and blocked rendering for 2017 and older seasons where player-level tracking data is unavailable."]}, {"version": "V5.116", "title": "Win % Added to Finish vs. Draft Position Matrix", "category": "Draft Analytics", "changes": ["Added Win % (calculated from regular-season W-L-T records with W-L-T sub-labels and row/column Red → Green heatmap scaling) to the Finish vs. Draft Position matrix on both mobile (transposed column) and desktop (row)."]}, {"version": "V5.115", "title": "Finish vs. Draft Position Heatmap Matrix (Transposed on Mobile)", "category": "Draft Analytics", "changes": ["Committed to Option 2 (Metric Heatmap Matrix) as the sole Finish vs. Draft Position visualization and removed the 3-option mode switcher.", "Transposed the matrix automatically on mobile so Draft Slots (#1–#N) run vertically down the Y-axis with Avg Finish, Playoff %, and Podium % columns across the top, while keeping the horizontal Draft Slot header layout on desktop."]}, {"version": "V5.114", "title": "Finish vs. Draft Position (3 Views), Lopsided Trades & 1st-Round Exit Accolade", "category": "Draft, Trades & Accolades", "changes": ["Replaced the Finish vs. Draft Position scatter plot with a 3-option view switcher (defaulting to a single-line chart of Average Finishing Position vs. Draft Slot with a parity line), alongside a row-gradient Metric Heatmap Matrix (Avg Finish, Playoff %, and Podium % scaled Red → Green per row) and an Over/Under Parity Diverging Bar Chart.", "Upgraded computeDraftPositionFinishAnalysis to track Playoff % and Podium % per draft slot across both all-league and single-manager filters.", "Added a new Lopsided Trades card under the Trades tab ranking the largest post-trade cumulative point gaps from the trade week through season end, with Player Swaps Only / Include Pick Trades, Cumulative vs. Starter Points, and Manager filters plus one-click Trade Visualizer access.", "Added the Most 1st-Round Playoff Eliminations accolade (counting Round 1 winners-bracket losses with years) and crimson loss-pill styling on manager profiles and overview cards."]}, {"version": "V5.113", "title": "Mobile Seasonal Progression Boxes, Draft Scatter Fix, Next Move Counts & NFL Tendency Heatmap", "category": "UI & Draft Analytics", "changes": ["Fixed Seasonal Progression player rows on mobile so the acquisition pill sits cleanly underneath the player name without covering it, and enforced identical fixed width and height across every player box on both mobile and desktop.", "Fixed Finish vs. Draft Position Scatter breaking and dumping raw tooltip markup below the chart on mobile by switching to index-based tooltip lookups (showDraftScatterTipByIdx) with no inline double-quoted HTML inside SVG attributes.", "Updated Expected Next Move cells to display both the occurrence count and percentage together (e.g., 3X (75%)) across both the primary round column and every expected next-round position column.", "Added a continuous color gradient heatmap (blue → emerald green → warm gold) and scale legend to the NFL Team Draft Tendency matrix.", "Removed the Draft Pick Breakdown List and its list-only sort selector from the NFL Team Draft Tendency card."]}, {"version": "V5.112", "title": "Global NFL Roster % & Start % on Player Usage Scatter", "category": "Rosters & Bug Fix", "changes": ["Fixed the vertical column banding on Player Points vs. Roster / Start % (where dividing by 3 or 5 league weeks forced every dot into 3 or 5 discrete columns).", "Switched default X-axis Roster % and Start % to pull live platform-wide NFL ownership (percentOwned and percentStarted) from ESPN's public kona_player_info endpoint—averaged across the selected Full Year, Last 3 Weeks, Last 5 Weeks, or specific week window and mapped to both Sleeper and ESPN player IDs.", "Removed artificial horizontal jitter, added optional League Weeks Rostered/Started % choices in the X-axis dropdown, and updated hover tooltips to show both global NFL ownership % and your league's rostered/started weeks."]}, {"version": "V5.111", "title": "100% Live Waivers Tab (Sleeper Trending Adds & Drops)", "category": "Waivers", "changes": ["Removed the hardcoded Week 13 EXPERT_WAIVER_TARGETS list so the Waivers tab is now 100% live.", "Wired refreshWaiverWireIntel to fetch both live 24h Sleeper Trending Adds and Trending Drops (top 50 each) alongside real-time league roster availability for Sleeper and ESPN leagues.", "Replaced the static expert-source filter with a Trend Mode selector (Trending Adds, Trending Drops, Net Trending), added Kicker (K) to the position filter, and wired player names to open the in-app weekly scoring breakdown modal."]}, {"version": "V5.110", "title": "Desktop Dropdown Fix, Merged Draft Scatter, Usage Scatter Spread, Sankey & Player Log Tags", "category": "UI & Analytics", "changes": ["Fixed desktop <select> dropdowns not expanding by removing permanent will-change compositing layers on tab panels, setting overflow-x: visible on the desktop container, and avoiding CSS zoom: 1 at 100% scale.", "Updated Finish vs. Draft Position Scatter to combine overlapping dots at each (Draft Slot, Final Finish) intersection with scaled dot sizes, count labels inside merged dots, color-coding by each draft slot's average finishing position, and a compact gradient legend instead of manager pills.", "Defaulted Player Points vs. Roster / Start % scatter plot to the current season and added deterministic horizontal spread so players at discrete week fractions no longer stack in rigid vertical columns.", "Fixed Seasonal Progression Sankey falsely flagging players as Unlogged by incorporating commissioner transactions plus weekly timeline inference (Week 1 Draft/Keeper, prior-owner Trade, or FA/Waiver).", "Added minimal inline acquisition indicators—(D) Draft, (W) Waiver, (FA) Free Agent, (T) Trade—on the ownership bar inside the individual player weekly scoring log popup."]}, {"version": "V5.109", "title": "Standing Zip + Changelog Workflow", "category": "Workflow & Tooling", "changes": ["Established standing workflow to always include changelog.json inside the project zip archive alongside index.html and keep changelog entries updated with every software release.", "Verified clean syntax, zero duplicate declarations, and bundled changelog.json + index.html in league-ledger-v5.109-full-html.zip."]}, {"version": "V5.108", "title": "Top-Bar Release Notes & Importable Changelog", "category": "UI & Tooling", "changes": ["Made the top-bar version badge clickable to open a new Release Notes & Update History modal so league members can browse updates directly in the app.", "Added search filtering, Newest/Oldest order toggle, and one-click JSON export inside the Release Notes modal.", "Added external changelog.json auto-loading (with built-in offline fallback) so future update notes can be edited outside index.html and imported automatically on GitHub Pages."]}, {"version": "V5.107", "title": "Player Usage Scatter Hover & Click-to-Profile", "category": "Rosters", "changes": ["Upgraded scatter plot tooltips on Player Points vs. Roster / Start % to show player name, position, NFL team, fantasy manager, total points, healthy played-week PPG, roster %, and start % using index-based lookups (preventing apostrophe escaping bugs).", "Added an enlarged invisible hit target around each dot for smoother hovering.", "Wired clicking any scatter plot dot to open that player's full profile modal with their Actual vs. Projected weekly graph and game log."]}, {"version": "V5.106", "title": "Player Scatter Roster % & Start % Denominator Fix", "category": "Bug Fix", "changes": ["Fixed a multi-season denominator bug in Player Points vs. Roster / Start % where total league weeks were pooled across seasons (previously capping 100%-rostered players near 25%).", "Switched Roster % and Start % calculations to per-manager completed weeks (mgrTotalWeeks) for the selected season and week window."]}, {"version": "V5.105", "title": "Player Usage Scatter Time Windows & Sortable Table", "category": "Rosters", "changes": ["Added Season Year (All-Time or specific year) and Week Scope (Full Year, Last 3 Weeks, Last 5 Weeks, or any specific completed week) dropdowns to the top of the Player Points vs. Roster / Start % card.", "Added a sortable breakdown table directly beneath the scatter plot for sorting plotted players by Player, Manager, active Y-axis metric, active X-axis metric, or Played / Starts."]}, {"version": "V5.104", "title": "Player Points vs. Roster / Start % Scatter Plot", "category": "Rosters", "changes": ["Added the Player Points vs. Roster / Start % scatter plot card under the Rosters tab right after Position Pt Avg.", "Added selectable Y-axis metrics (Total Points Scored or Healthy Played-Week PPG excluding bye/inactive weeks) and selectable X-axis metrics (Roster % or Start %).", "Included Position and Manager filters plus clickable manager legend pills."]}, {"version": "V5.103", "title": "Finish vs. Draft Position Scatter Plot", "category": "Draft", "changes": ["Added the Finish vs. Draft Position Scatter plot card under the Draft tab right after Avg Finish vs Draft Pos.", "Plotted every team and season by Draft Slot (X) vs. Final Finishing Position (Y) with a diagonal parity line, radial jitter for overlapping points, Manager and Year filters, clickable legend pills, and hover/tap tooltips."]}, {"version": "V5.102", "title": "NFL Team Draft Tendency Matrix & Breakdown", "category": "Draft", "changes": ["Added the NFL Team Draft Tendency card under the Draft tab showing a Manager vs. NFL Team draft matrix with clickable column sorting and a Tot column.", "Added a sortable Draft Pick Breakdown list and dropdown filters for Position, NFL Team, Manager, Single Round, and Rounds 1–5."]}, {"version": "V5.101", "title": "Side-by-Side Player Comparison in Player Modal", "category": "Players", "changes": ["Added a player comparison search bar and active player chips inside the Player Weekly Breakdown modal.", "Enabled comparing two players side by side with dual weekly scoring series on the chart and paired game logs on desktop."]}, {"version": "V5.100", "title": "Built-In Default ESPN CORS Relay", "category": "ESPN Integration", "changes": ["Hardcoded the default Cloudflare Workers CORS relay URL into ESPN auth settings and pre-filled the relay input.", "Added automatic CORS relay fallback for browser ESPN fetches when direct requests are blocked."]}, {"version": "V5.99", "title": "Seasonal Progression Sankey & Rosters Renaming", "category": "Rosters", "changes": ["Added the Seasonal Progression card under the Rosters tab featuring an interactive Sankey acquisition-flow diagram (Draft, Waiver, Free Agent, Trade) and slot-by-slot final/current roster view.", "Renamed the Positions card to Position Pt Avg and added single-week Sleeper/ESPN projection fetch helpers."]}, {"version": "V5.98", "title": "Desktop Sub-Menu Polish, Effective Starters & Avg Finish Rank", "category": "UI & Analytics", "changes": ["Tightened the Desktop secondary sub-menu rail spacing with two-line text clamping and expanded inline Draft Board vertical scrolling.", "Added resolveEffectiveStartersForEntry fallback logic for lineup slot resolution and computed league-wide Avg Finish rankings for manager career views."]}, {"version": "V5.97", "title": "Projection Deviation Analytics & Gamble Log", "category": "Rosters", "changes": ["Added the Projection Deviation card under the Rosters tab tracking how often managers deviated from their projected optimal lineup, Beat/Lost gamble win %, PPG impact, range, and matchup flips (Decision Won / Would've Won).", "Added the Projection Deviation Log popup modal with Manager, Event Type, and Season filters.", "Removed the redundant topbar Home button."]}, {"version": "V5.96", "title": "Live In-Progress Week Handling & ESPN D/ST Resolution", "category": "Live Data & Bug Fix", "changes": ["Added isWeekComplete and isWeekInProgress helpers so incomplete live NFL weeks do not skew completed-week averages or standings.", "Added ensureMatchupLiveDataLoaded for live in-progress matchup box scores.", "Added resolveEspnDefTeamAbbr to cleanly resolve negative ESPN D/ST player IDs to NFL team abbreviations and names."]}, {"version": "V5.95", "title": "Weekly Extremes Percentages & Pre-2018 Box Score Guards", "category": "Analytics & Bug Fix", "changes": ["Added total-weeks tracking and hover tooltips showing 1st/last-place weekly finish percentages in 1st & Last Place Scoring Finishes.", "Added hasPlayers guards in Matchup Box Score modals so pre-2018 historical seasons without player-level box scores display clean dashes instead of 0.0 Max PF / Bench / Efficiency and hide empty Moving Graph buttons."]}, {"version": "V5.94", "title": "Rivalry Matrix Fixed Grid & Manager Overview Header", "category": "UI & Layout", "changes": ["Converted the Desktop Rivalry Matrix table to a fixed-layout uniform grid with consistent cell heights, centered headers, and ellipsis truncation for clean alignment.", "Centered the Manager Overview and Accolades header and selector layout on Desktop."]}, {"version": "V5.93", "title": "Draft Tab Streamlining & Concise Sub-Menu Titles", "category": "Draft & UI", "changes": ["Shortened Draft tab card titles for cleaner Desktop sub-menu navigation (Draftboard, Draft Retention, Avg Finish vs Draft Pos, Draft Breakdown by Manager, Best Sleepers, Typ Mngr Draft Strategy, Avg First Picks).", "Removed the redundant Draft Position vs. Finish Heatmap card to streamline the Draft tab."]}, {"version": "V5.92", "title": "Baseline Archived Build in Current Workspace", "category": "Archive Baseline", "changes": ["Earliest archived build retained in this workspace container (includes Desktop Command-Center sidebar + secondary sub-menu rail, inline Desktop Draft Board, Rivalry Matrix, Add/Drop Overview, Manager Overview, and Moving Matchup Graph).", "Note: V5.88–V5.91 archive files were rotated out of the container before this export; you can append those earlier notes directly in changelog.json."]}];
     let loadedChangelogEntries = DEFAULT_CHANGELOG_ENTRIES;
     let changelogExternalChecked = false;
 

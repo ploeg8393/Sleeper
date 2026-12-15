@@ -2,43 +2,26 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>League Ledger V5.25 — Redirecting...</title>
+  <title>Redirecting to League Ledger...</title>
   <script>
     (function () {
       var loc = window.location;
       var path = loc.pathname || "/";
-      var search = loc.search || "";
-      var hash = loc.hash || "";
-
-      var viewMatch = path.match(/\/(my-league|my-season|player-research|league|season|research)\/?$/i);
-      var idMatch = path.match(/\/(?:(espn|sleeper)[:_-])?(\d{3,25})(?:\/(?:my-league|my-season|player-research|league|season|research))?\/?$/i);
-
-      var basePath = path
-        .replace(/\/(?:my-league|my-season|player-research|league|season|research)\/?$/i, "/")
-        .replace(/\/(?:(?:espn|sleeper)[:_-])?\d{3,25}\/?$/i, "/");
-      if (!basePath.endsWith("/")) basePath += "/";
-
-      var queryParts = [];
-      if (idMatch) {
-        var token = (idMatch[1] ? idMatch[1].toLowerCase() + ":" : "") + idMatch[2];
-        queryParts.push(token);
-      }
-      if (viewMatch) {
-        queryParts.push("view=" + encodeURIComponent(viewMatch[1].toLowerCase()));
-      }
-      if (search.length > 1) {
-        queryParts.push(search.slice(1));
-      }
-
-      var target = basePath + (queryParts.length ? "?" + queryParts.join("&") : "") + hash;
-      if (target !== path + search + hash) {
-        loc.replace(target);
+      var match = path.match(/^(.*?)\/((?:(?:espn|sleeper)[:_-])?\d{1,25})\/?$/i);
+      if (match) {
+        var base = match[1] ? (match[1] + "/") : "/";
+        var token = match[2];
+        var extraQuery = loc.search ? ("&" + loc.search.slice(1)) : "";
+        loc.replace(base + "?" + encodeURIComponent(token) + extraQuery + (loc.hash || ""));
+      } else {
+        var segments = path.split("/").filter(Boolean);
+        var rootBase = segments.length > 0 ? ("/" + segments[0] + "/") : "/";
+        loc.replace(rootBase + (loc.search || "") + (loc.hash || ""));
       }
     })();
   </script>
 </head>
-<body style="background:#161a1f;color:#e6ebf0;font-family:sans-serif;display:flex;align-items:center;justify-content:center;min-height:100vh;margin:0;">
-  <div>Loading League Ledger...</div>
+<body style="background:#161a1f; color:#e6ebf0; font-family:sans-serif; padding:24px;">
+  Redirecting to League Ledger...
 </body>
 </html>
