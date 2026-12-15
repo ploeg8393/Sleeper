@@ -1,5 +1,17 @@
 [
   {
+    "version": "V5.131",
+    "title": "Restore Missing Tab Functions, Full-Season Inline Waiver Analyzer, Week Filter & Global Password Lock",
+    "category": "Bug Fix, Waivers & Security",
+    "changes": [
+      "Restored all 46 functions accidentally truncated in V5.130, fixing Rosters cards below Player Usage Scatter, Trades > Overview clicks, Trades > Manager Specific (All Managers + All Partners & Visualize), Add/Drop > Commissioner Transactions Moves pop-up, Draft tab, and Injuries tab.",
+      "Updated switchTab() and renderTabByName() to render the Desktop secondary sub-menu rail before tab content with per-card error isolation so clicking Rosters always shows the secondary menu on the very first click.",
+      "Added a Week filter dropdown (All Weeks / Week 1–18) and Week High→Low / Low→High sort options to Add/Drop > Overview.",
+      "Upgraded the Waiver Move Analyzer to load full-season weekly NFL points (including Free Agent weeks via external player logs), denote Started / Benched / FA / Other Team status for every week, fix chart hover tooltips, and expand inline right inside the clicked waiver card in both Add/Drop > Overview and the Processed Waivers pop-up.",
+      "Added a password gate (1235) to the Global tab so nothing in Global loads or queries Supabase until unlocked."
+    ]
+  },
+  {
     "version": "V5.130",
     "title": "Inline Waiver Move Analyzer Inside Waivers Pop-Up",
     "category": "Waivers & UI",
