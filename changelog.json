@@ -1,5 +1,13 @@
 [
   {
+    "version": "V5.130",
+    "title": "Inline Waiver Move Analyzer Inside Waivers Pop-Up",
+    "category": "Waivers & UI",
+    "changes": [
+      "Updated the Processed Waivers, Adds & Drops pop-up so clicking Analyze opens the Waiver Move Analyzer inline in the same pop-up right below the selected waiver card, complete with an Avg Weekly / Combined Total switcher and collapse toggle."
+    ]
+  },
+  {
     "version": "V5.129",
     "title": "Fix Mobile Draft Tab Render Freeze (Best Draft Picks & Lower Cards)",
     "category": "Bug Fix & Mobile Performance",
