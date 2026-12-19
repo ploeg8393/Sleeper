@@ -1,5 +1,15 @@
 [
   {
+    "version": "V5.132",
+    "title": "Deduplicate Player Usage Scatter & Combined Accolades Overview (Medals Left + The Good & The Bad Right)",
+    "category": "Rosters & Accolades",
+    "changes": [
+      "Fixed duplicate players appearing on the Player Usage Scatter plot by normalizing Sleeper and ESPN player IDs to a single canonical player key (via espn_id, defense team code, and name+position) and merging multi-manager stints into one unique entry per player when All Managers is selected.",
+      "Combined League Overview & All-Time Accolades and Podium & Medal Count into a single 'Overview' page under the Accolades tab with Medal Counts running down the left and Accolades organized on the right.",
+      "Added The Good accolades (All-Time Champ with exact Silvers → Bronzes → All-Time Wins → Points tie-breaker, Most Podiums, Highest Avg Score, Most Wins, Most Efficient, Best Draft Manager by yearly Draft-Only PF, and Luckiest Manager) and The Bad accolades (Lowest Win %, Most Playoffs Missed, Lowest Average Score, Least Efficient Manager, Worst Drafter, and Unluckiest Manager)."
+    ]
+  },
+  {
     "version": "V5.131",
     "title": "Restore Missing Tab Functions, Full-Season Inline Waiver Analyzer, Week Filter & Global Password Lock",
     "category": "Bug Fix, Waivers & Security",
